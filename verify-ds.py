@@ -63,6 +63,23 @@ def read(p):
     return p.read_text(encoding="utf-8") if p.exists() else ""
 
 
+def own_files(pattern="*"):
+    """Every file of THIS checkout matching pattern, sorted. A folder below the root
+    that holds its own .git is another checkout (a git worktree under
+    .claude/worktrees/, a clone) and is never read: its files are another branch's.
+    v6.2.0: with parallel sessions in worktrees under .claude/worktrees/, check 40
+    went red in the main checkout on a stale index.html of another branch. The
+    root-wide walks use this, never ROOT.rglob (check 139)."""
+    import fnmatch, os
+    out = []
+    for d, dirs, files in os.walk(ROOT):
+        here = Path(d)
+        dirs[:] = [x for x in dirs if x != ".git" and not (here / x / ".git").exists()
+                   and (here / x).relative_to(ROOT).as_posix() != ".claude/worktrees"]
+        out += [here / f for f in files if fnmatch.fnmatch(f, pattern)]
+    return sorted(out)
+
+
 def _changelog(design):
     """The body of § Changelog, anchored on the heading at line start.
 
@@ -1474,6 +1491,16 @@ def c138():
         fails.append(f"index.html:{html.count(chr(10), 0, pos) + 1}: {what} — paint it with a var(--token)")
     return fails
 
+@check("139", "The harness reads only this checkout: no walk of the root reaches a nested worktree",
+       "v6.2.0: the release ran in parallel sessions, each in a git worktree under .claude/worktrees/ inside the "
+       "repo. Check 40 walked ROOT.rglob('*.html') and, in the main checkout, failed on the index.html of another "
+       "session's stale branch: a false red that every parallel session saw. Check 62 walked the same tree. A walk of "
+       "the root now goes through own_files(), which never enters a folder that is a checkout of its own.")
+def c139():
+    src = read(Path(__file__))
+    n = len(re.findall(r"ROOT\.rglob\(", src)) - 1      # this line's own pattern
+    return [f"verify-ds.py: {n} walk(s) of the root with ROOT.rglob; use own_files()"] if n > 0 else []
+
 @check("118", "The owner's name is never demo content",
        "v5.3.0: the Top navigation demo used the owner's name as its brand. Demo content is invented (DESIGN.md, the "
        "site's own conduct); the name appears only where the site credits or installs itself.")
@@ -2240,7 +2267,7 @@ def c40():
     # only what a page loads: a <link> tag. The changelog quotes old keys (?v=82) as text.
     link = re.compile(r'<link\b[^>]*\bhref="(?:\./)?styles/([\w.-]+\.css)(?:\?v=([^"]*))?"')
     skip = {".git", ".release", "Claude outputs", "node_modules"}
-    pages = [p for p in ROOT.rglob("*.html") if not (set(p.relative_to(ROOT).parts) & skip)]
+    pages = [p for p in own_files("*.html") if not (set(p.relative_to(ROOT).parts) & skip)]
     fails, seen = [], 0
     for page in pages:
         rel = page.relative_to(ROOT).as_posix()
@@ -3221,7 +3248,7 @@ def _closed_hits(text):
        "as hashes, words and word pairs, in every text file and inside every download archive.")
 def c62():
     fails = []
-    for f in sorted(ROOT.rglob("*")):
+    for f in own_files():
         rel = f.relative_to(ROOT)
         if any(part in _SKIP_DIRS for part in rel.parts) or not f.is_file():
             continue
