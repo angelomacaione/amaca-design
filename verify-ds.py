@@ -5193,7 +5193,7 @@ def _stroke_gap(p, q):
 
 # Drawings that came before the one-unit rule (2026-10-17), waiting for a redraw. Closed list: a drawing is taken
 # off when it is redrawn, and the check fails if one of these already passes. Backlog: P2, 2026-10-17.
-_GAP_DEBT = {"triangle-alert", "info", "calendar", "crown", "trash", "settings"}
+_GAP_DEBT = set()  # emptied in v6.2.0: triangle-alert, info, calendar, crown, trash and settings redrawn
 
 
 @check("84", "Two strokes of an icon either touch or keep one unit of air between them",
