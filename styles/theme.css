@@ -130,6 +130,10 @@
   --font-weight-medium: var(--fw-medium);
   --font-weight-bold: var(--fw-bold);
   --font-weight-black: var(--fw-black);
+  /* Tailwind's default font-semibold asks for 600, a face Satoshi does not
+     have: the browser drew it in Bold. It names that face now, so the class
+     keeps working and its value comes from a token (v6.2.0). */
+  --font-weight-semibold: var(--fw-bold);
 
   /* — SPACING (4px base, § 2 scale numbers preserved) — */
   --spacing-0: var(--s-0);

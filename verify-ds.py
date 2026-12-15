@@ -1722,6 +1722,9 @@ def c132():
         for m in pat.finditer(text):
             line = text.count("\n", 0, m.start()) + 1
             fails.append(f"{f.name}: font-weight: {m.group(1)} written by hand (line {line} without @font-face) - use a --fw-* token")
+    # v6.2.0: Tailwind's own font-semibold (600) stayed in the theme and asked for a face Satoshi does not have
+    if not re.search(r"--font-weight-semibold\s*:\s*var\(--fw-bold\)", read(THEME)):
+        fails.append("theme.css: --font-weight-semibold is not var(--fw-bold); Tailwind's font-semibold asks for a 600 face Satoshi lacks")
     return fails
 
 @check("133", "A component writes text and borders through their roles: --text-*, --border-*, never the obsidian step they resolve to",
