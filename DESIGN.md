@@ -157,7 +157,7 @@ Role aliases on the obsidian ramp: no new values, a name for what each step does
 
 **A component reaches for the role by meaning, not by value (v6.1.0).** A text colour reads `--text`, `--text-secondary` or `--text-muted`; a border reads `--border-subtle`, `--border` or `--border-strong`; the resting fill of a page, a well, a field or a raised panel reads its `--surface-*`. Two names can share a value and mean different things: `--obsidian-800` is the fill of a card and the line of a divider, `--obsidian-850` the rest of a field and the head of a table. The ramp stays where no role holds the meaning, and that is not drift:
 
-- **A state fill**: hover, active, selected and current steps (`.btn-ghost:hover`, `.pagination-link[aria-current="page"]`). A state is one step along the ramp, not a surface.
+- **A state fill**: hover, active, selected and current steps (`.btn-secondary:hover`, `.pagination-link[aria-current="page"]`). A state is one step along the ramp, not a surface.
 - **A part that is not a surface**: avatars, dots, swatches, media placeholders, skeleton bars, a line drawn as a fill.
 - **A panel with a fill of its own**: toast, alert, popover, the head of a table, the demo stages of the site.
 - **A border on `--obsidian-100`, `--obsidian-400` or `--obsidian-500`**, which no border role names.
@@ -675,12 +675,12 @@ The aggregate of every ratified state row. A generator reads this table and neve
 | `.btn-primary` | default | `--primary-500` | `--primary-500` | `--obsidian-050` | `--sh-2` | — | § 6.3 · light label on primary, 2.83 : 1 |
 | `.btn-primary` | hover | `--primary-500` | `--primary-500` | `--obsidian-050` | `--sh-glow` + `--sh-3` | fill is bounded, no lighten — § 6.3 | § 6.3 · light label on primary, 2.83 : 1 |
 | `.btn-primary` | active | `--primary-600` | `--primary-600` | — | `--sh-1` | `transform: scale(.97)` on `--d-quick` · `--ease-spring` (L8) · no scale under reduced motion · label 4.09 : 1 | — |
-| `.btn-secondary` | default | `--surface-raised` | `--border` | `--text` | — | | — |
-| `.btn-secondary` | hover | `--obsidian-700` | `--border-strong` | — | — | | — |
-| `.btn-secondary` | active | `--obsidian-600` | `--obsidian-500` | — | — | one step past hover | — |
+| `.btn-secondary` | default | `--obsidian-700` | `--border-strong` | `--text` | — | one step above a card: fill and edge both outweigh `.btn-outline`'s edge, on the page and on a card | — |
+| `.btn-secondary` | hover | `--obsidian-600` | `--obsidian-500` | — | — | | — |
+| `.btn-secondary` | active | `--obsidian-500` | `--obsidian-400` | — | — | one step past hover | — |
 | `.btn-ghost` | default | transparent | transparent | `--text` | — | sits inside cards | — |
-| `.btn-ghost` | hover | `--obsidian-800` | — | — | — | | — |
-| `.btn-ghost` | active | `--obsidian-700` | — | — | — | one step past hover | — |
+| `.btn-ghost` | hover | `--text` × `--tint-fill` | — | — | — | a wash of the label, so it shows on any ground: 1.15 : 1 on the page, 1.22 : 1 on a card | — |
+| `.btn-ghost` | active | `--text` × `--tint-fill-deep` | — | — | — | one step past hover | — |
 | `.btn-outline` | default | transparent | `--border-strong` | `--text` | — | | — |
 | `.btn-outline` | hover | — | `--primary-500` | `--primary-400` | — | | — |
 | `.btn-outline` | active | — | `--primary-600` | `--primary-500` | — | the link's pressed magenta | — |
@@ -1120,7 +1120,7 @@ A small drawing that **names an action or a state** beside a label, or in place 
 | Variant | Background | Text | Use |
 |---|---|---|---|
 | `.btn-primary` | `--primary-500` | `--obsidian-050` | One per screen — the affirmative action |
-| `.btn-secondary` | `--obsidian-800` | `--obsidian-100` | Neutral action |
+| `.btn-secondary` | `--obsidian-700` | `--obsidian-100` | Neutral action — weighs more than outline, less than primary |
 | `.btn-ghost` | transparent | `--obsidian-100` | Tertiary — sits inside cards |
 | `.btn-outline` | transparent | `--obsidian-100` | Bordered tertiary — hover borrows the magenta edge |
 | `.btn-danger` | `--danger` | `--obsidian-950` | Destructive only |
@@ -1128,6 +1128,7 @@ A small drawing that **names an action or a state** beside a label, or in place 
 
 **Rules:**
 - One `.btn-primary` per screen. Everything else recedes.
+- **Weight, in order: primary, secondary, outline, ghost.** Secondary carries a fill one step above a card and the strong edge, so it outweighs the outline's bare edge on the page and on a card alike; ghost has neither until hover. Pick the variant by how much the action matters, never by the ground it sits on.
 - **Sizes: 32 · 40 · 48.** `.btn-sm` is `--s-8` tall, the default `--s-10`, `.btn-lg` `--s-12` — declared as `min-height` with no block padding, so the height is the number and not a sum of padding and line-height. Inline padding `--s-4` · `--s-6` · `--s-8`; label `--t-small` on `.btn-sm`, `--t-body` on the other two. Size signals density, not importance: the variant does that.
 - **Touch.** On a coarse pointer every `.btn` grows to at least 44px tall and every `.btn-icon` 44px wide — the § 6 floor. `.btn-lg` already clears it; dense desktop keeps 32.
 - **Icon + label.** `<svg class="icon">` leading or trailing, 14px, `currentColor`, `aria-hidden="true"`; the gap is `--s-2`, always, and the label stays.
@@ -2134,25 +2135,25 @@ A window that **interrupts the page to ask for a decision or to collect a piece 
 | Wide panel | `.modal-wide` | 720px, for a form of several fields or a table. The only other width |
 | Head | `.modal-head` `.modal-title` | Title at `--t-h6`, weight 700; the close is a small ghost icon button, § 3.6, its glyph on the content edge, level with the title, and its 32px target reaching into the padding (§ Size › Inline symmetry). Its focus ring is drawn inside the button (`outline-offset: -2px`, no halo): the one place the focus ring leaves the standard offset |
 | Body | `.modal-body` | `--t-body`, `--obsidian-200` |
-| Foot | `.modal-foot` | Actions at the end, `--s-2` apart; the primary action last |
+| Foot | `.modal-foot` | Up to three actions at the end, `--s-2` apart; the filled action last |
 
 **Rules.**
 - **The panel is the card's surface, not a new one.** Same fill, border and radius; what lifts it off the page is `--sh-4` and the `--scrim` behind it. A modal with a radius of its own is a second card shape.
 - **`--scrim` is a veil.** The page stays visible, dimmed and softened by `--blur-veil` (the Veil material). The Lightbox takes the Bar material, darker and more blurred, because it is a viewer.
 - **Open it with `showModal()`.** The browser then traps focus, makes the rest of the page inert, and closes on `Esc`; none of that is rebuilt. It rides `--z-overlay`, and the page behind does not scroll.
 - **The title is the name.** `aria-labelledby` points at `.modal-title`. A confirmation that needs the answer to proceed uses `role="alertdialog"` and `aria-describedby` on the body.
-- **Focus goes to a control, never to the panel.** The first control, or for a destructive confirmation the *least* destructive one (Cancel). On close it returns to the control that opened the modal.
+- **Focus goes to a control, never to the panel.** The first control, or for a destructive confirmation the *least* destructive one (Cancel), or with changes not yet saved the one that keeps them (Keep editing). On close it returns to the control that opened the modal.
 - **Closing (RIGID).** `Esc` always closes. A click on the scrim closes too, **except** in a `role="alertdialog"` and whenever the modal holds data not yet saved. The close button is always present, so the way out never depends on a gesture.
-- **Actions: one primary, at the end.** A destructive action is `.btn-danger` and is never the default focus. A modal has at most two actions and no third "learn more" link; that goes in the body.
+- **Actions: at most three, one filled, at the end (6.2.0).** One action is filled, `.btn-primary`, or `.btn-danger` for a destructive one, which is never the default focus, and it comes last. The others are quiet and go lightest first, so the safe action sits beside the filled one: with three, `.btn-ghost`, `.btn-secondary`, the filled one, all `.btn-sm`, so they hold one line at 480px (at the default size the last one wraps). The case three are for, drawn on the site, is leaving with changes not yet saved: *Discard and leave* (`.btn-ghost`, not `.btn-danger`: it drops an edit and deletes nothing), *Keep editing* (`.btn-secondary`, the initial focus), *Save and leave* (`.btn-primary`); `Esc` and the close button count as *Keep editing*, and it is a `role="alertdialog"`, so the scrim does not close it. A "learn more" link is never an action; it goes in the body.
 - **Never stack.** A modal opened from a modal is a flow that wants a page.
-- **Small screens:** at ≤480px the panel keeps `--s-4` of margin on each side, the actions stack at full width, and the body scrolls inside the panel. A panel anchored to the bottom is a different component and is not this one.
+- **Small screens:** at ≤480px the panel keeps `--s-4` of margin on each side, the actions stack at full width in the same order, so the filled one ends at the bottom, and the body scrolls inside the panel. A panel anchored to the bottom is a different component and is not this one.
 - **Motion.** In: the panel fades in and grows from 0.96 about its centre, the Lightbox's entrance; out: the same, faster. Reduced motion: instant. Rows in the § 06.4 index.
 - **No state matrix beyond `default`.** The panel is never focused or pressed itself (§ 3.0.1); the controls inside carry their own states.
 
 
 **Variants.**
 - `size` — 480 (default) · `.modal-wide`
-**Do / Don't.** Do ask one thing and give it two clear answers. Don't use a modal to show a message that needs no reply: that is an Alert or a Toast.
+**Do / Don't.** Do ask one thing and give it two or three clear answers, one of them filled. Don't use a modal to show a message that needs no reply: that is an Alert or a Toast.
 
 ### Lightbox
 
@@ -3461,14 +3462,15 @@ A gantt: workstreams on one shared time axis, so overlap and sequence read at a 
 | Grid | a `<g>` of lines | `--border-subtle`, one line every two weeks; it does not move |
 | Axes | `.chart-label-axis` `.chart-label-center` · `.chart-label-end` | weeks above, dates below, `--t-caption` label `--obsidian-200`; the last date ends on the last gridline |
 | Lane label | `.timeline-lane` · `.timeline-meta` | `--t-small` 500 `--obsidian-100`; the meta `--t-micro` label uppercase `--obsidian-200` |
-| Bar | `rect[data-bar-h]` | a gradient of the sequential palette (`gantt-bar-1` `-2` `-3`), radius 4 on the 700 viewBox; grows from its start |
-| Bar label | `.timeline-bar-label` · `.timeline-bar-label-dark` | `--t-micro` 700: `--primary-950` on the light bars, `--primary-100` on the dark ones |
+| Bar | `rect[data-bar-h]` | a gradient of the sequential palette on its light steps: `gantt-bar-1` `--primary-200` → `--primary-400`, `-2` `--primary-400` → `--primary-500`, `-3` `--primary-500` → `--primary-600`, so every end clears 3 : 1 on `--primary-950` (4.35 : 1 at the darkest, 6.2.0); radius 4 on the 700 viewBox; grows from its start |
+| Bar label | `.timeline-bar-label` · `.timeline-bar-label-dark` | `--t-micro` 700 `--primary-950`, at least 5.59 : 1 under every label. `-dark` (`--primary-100`) stays for compatibility; since 6.2.0 no bar is drawn on the dark steps that needed it |
 | Today | a dashed line · `.timeline-today` | `--primary-200` dashed 3 3; the pill is HTML, `--t-micro` label uppercase on `--primary-200`, `--r-xs` |
 
 - **Text is HTML, never inside the svg (RIGID)**: the § 3.40 rule, unchanged. Labels centre with the `translate` property, so the entrance reveal's `transform` adds to it instead of replacing it.
 - **Scroll, don't shrink.** Under 640px the plot keeps its size and the reader scrolls it sideways. A lane label smaller than its token is a defect.
 - **The plot is not interactive.** No hover, no focus, no state but `default` (state index); dates and lanes are written as text.
 - **Colour never carries the work alone**: the bar label names it (§ 6 floor #1).
+- **A bar clears 3 : 1 against the canvas at both ends (6.2.0).** Its extent is the only place the dates of the work are drawn, so the bar is a graphic the reader needs (§ 6, WCAG 1.4.11): `--primary-700` and `--primary-800` fall under it on `--primary-950` (2.85 and 1.70 : 1) and stay out of the bars.
 
 | Trigger | Property (type) | Motion | Reduced motion |
 |---|---|---|---|
@@ -4293,7 +4295,6 @@ The B checks run in `release/behaviour.py`, called by the review sheet: the page
 - `!important`: forbidden except in `prefers-reduced-motion` overrides and the ratified exceptions below (v4.3.2). The list is closed and check 50 holds it; each entry names what it has to outrank.
   - `.card-media > *` — `margin` — outranks a media child's own margin, inline or from an element rule, so nothing offsets the child inside the clip (§ Card).
   - `.doc-row` (≤720px) — `grid-template-columns` · `gap` · `padding` — outranks the inline grid the site's install rows carry, to stack them in one column on mobile.
-  - `.spec-card` (≤720px) — `grid-template-columns` · `gap` — no instance on the site since v2.4.1; ratified as it stands, and removing the rule is its own decision.
   - `.btn.is-loading` — `color: transparent` — outranks every variant's label colour, hover included, so the label keeps its width without showing (§ 3.19).
 
 ### Browser chrome
