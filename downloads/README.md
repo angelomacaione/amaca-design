@@ -19,7 +19,7 @@ The rules as a Claude skill, tokens bundled, and amaca.md for Claude Code.
 **What's inside**
 
 - `README.md` · 795 B
-- `amaca-frontend.zip` · 212 KB
+- `amaca-frontend.zip` · 213 KB
 - `claude-code/amaca.md` · 17 KB
 - `claude-code/DESIGN.md` · 479 KB
 - `claude-code/tokens.css` · 16 KB
@@ -38,11 +38,11 @@ One package, two manifests, one skill: Agent Plugins for Cursor, Codex, Copilot,
 
 **What's inside**
 
-- `amaca-design/README.md` · 2 KB
-- `amaca-design/plugin.json` · 545 B
-- `amaca-design/skills/amaca-frontend/ · 9 files` · 611 KB
-- `amaca-design/.claude-plugin/plugin.json` · 642 B
 - `amaca-design/LICENSE` · 1 KB
+- `amaca-design/plugin.json` · 545 B
+- `amaca-design/README.md` · 2 KB
+- `amaca-design/.claude-plugin/plugin.json` · 642 B
+- `amaca-design/skills/amaca-frontend/ · 9 files` · 612 KB
 
 ---
 
@@ -118,7 +118,7 @@ Scoped rules: amaca-core always on, amaca-html and amaca-react on the files they
 - `.github/copilot-instructions.md` · 5 KB
 - `.github/instructions/amaca-html.instructions.md` · 2 KB
 - `.github/instructions/amaca-react.instructions.md` · 2 KB
-- `.agents/skills/amaca-frontend/ · 9 files` · 611 KB
+- `.agents/skills/amaca-frontend/ · 9 files` · 612 KB
 - `AGENTS.md` · 18 KB
 - `DESIGN.md` · 479 KB
 - `tokens.css` · 16 KB
