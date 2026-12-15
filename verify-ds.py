@@ -1434,6 +1434,46 @@ def c137():
                 fails.append(f"{rel}: a browser context is opened without offline(ctx)")
     return fails
 
+# Painted hex the site still carries, waiting for a decision. Each names what it paints; tolerated until the 6.3.0
+# frontmatter, then they block. A new one is never added here to make the check pass.
+SITE_PENDING_HEX = {
+    r"\.slide-frame\{[^}]*\}": "#000, the letterbox of the presentation demo: --obsidian-950 is a visible change, "
+                               "Angelo's call",
+    r"<svg\b(?:(?!</svg>)[\s\S])*?id=\"princ-decel\"[\s\S]*?</svg>": "the Principles easing drawing: stops, dot and "
+        "axis labels in palette hex, with its rgba, 9px labels and 2.4s loop; redrawn whole, not token by token",
+}
+
+
+@check("138", "The site paints no hex outside the token file: no <style>, SVG paint or script colour by hand",
+       "v6.2.0: check 02 reads components.css and the inline style attributes, check 28 rgb() in the two CSS files. "
+       "A card-media gradient wrote three primary steps by value in an inline style (the swatch exemption let a palette "
+       "hex through), the <style> blocks of index.html and the SVG paint attributes were read by nothing, and a canvas "
+       "had painted #fff in a script. Hex shown as text (code, swatch labels, the token tables, prose) is content. "
+       "Two drawings wait for a decision in SITE_PENDING_HEX, dated 6.3.0.")
+def c138():
+    html, fails = read(INDEX), []
+    # a bundler's thumbnail, never rendered: blanked so line numbers stay true
+    html = re.sub(r'<template id="__bundler_thumbnail"[\s\S]*?</template>', lambda m: re.sub(r"[^\n]", " ", m.group(0)), html)
+    HEX = r"#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\b"
+    pending = [(m.start(), m.end()) for k in SITE_PENDING_HEX for m in re.finditer(k, html)] if debt_is_live("6.3.0") else []
+    found = []
+    for m in re.finditer(r"<style\b[^>]*>([\s\S]*?)</style>", html):
+        for r in re.finditer(r"[^{}]*\{[^{}]*\}", m.group(1)):
+            sel = re.sub(r"/\*[\s\S]*?\*/", "", r.group(0)).strip().split("{")[0].strip()
+            for h in re.finditer(HEX, r.group(0)):
+                found.append((m.start(1) + r.start() + h.start(), f"<style> {sel[:40]} paints {h.group(0)}"))
+    for m in re.finditer(r'\s(style|fill|stroke|stop-color|flood-color|lighting-color|color)="([^"]*)"', html):
+        for h in re.findall(HEX, m.group(2)):
+            found.append((m.start(), f'{m.group(1)}="…{h}…"'))
+    for m in re.finditer(r"<script\b[^>]*>([\s\S]*?)</script>", html):
+        for q in re.finditer(r"(['\"`])(" + HEX + r")\1", m.group(1)):
+            found.append((m.start(1) + q.start(), f"script: the colour {q.group(2)} written by hand"))
+    for pos, what in found:
+        if any(a <= pos < b for a, b in pending):
+            continue
+        fails.append(f"index.html:{html.count(chr(10), 0, pos) + 1}: {what} — paint it with a var(--token)")
+    return fails
+
 @check("118", "The owner's name is never demo content",
        "v5.3.0: the Top navigation demo used the owner's name as its brand. Demo content is invented (DESIGN.md, the "
        "site's own conduct); the name appears only where the site credits or installs itself.")
