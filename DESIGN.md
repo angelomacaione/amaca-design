@@ -162,7 +162,7 @@ Role aliases on the obsidian ramp: no new values, a name for what each step does
 - **A panel with a fill of its own**: toast, alert, popover, the head of a table, the demo stages of the site.
 - **A border on `--obsidian-100`, `--obsidian-400` or `--obsidian-500`**, which no border role names.
 
-`check_compliance` flags `raw-ramp-in-component` where code writes a step whose role has the same value and the same kind (a `color` on 100, 200 or 300; a border on 600, 700 or 800). It is a warning in v6.1.0 and an error from the next release.
+`check_compliance` flags `raw-ramp-in-component` where code writes a step whose role has the same value and the same kind (a `color` on 100, 200 or 300; a border on 600, 700 or 800). It was a warning for one release in v6.1.0; it is an error from v6.2.0.
 
 ### Color · brand (Magenta primary)
 
@@ -3898,7 +3898,7 @@ How the system is written: naming, structure, units, files. Each convention carr
 | C8 | Browser chrome: four surfaces styled, everything else native | `error` | `count` | § Code conventions · Browser chrome |
 | C9 | Code patterns by name: replay, staggered reveal, anchor-link routing, SVG attribute transforms, runtime-token anti-drift, collapse-to-zero | `info` | `none` | § Code conventions · JavaScript |
 | C10 | One number: a site section and its DESIGN.md § 3 entry share it | `info` | `parity` | § Components |
-| C11 | A component reaches for the role by meaning: text on `--text-*`, a border on `--border-*`; the ramp only where no role holds the meaning | `warn` | `lint` (check_compliance `raw-ramp-in-component`, check 133) | § Colors · semantic |
+| C11 | A component reaches for the role by meaning: text on `--text-*`, a border on `--border-*`; the ramp only where no role holds the meaning | `error` | `lint` (check_compliance `raw-ramp-in-component`, check 133) | § Colors · semantic |
 
 Each convention's check in a form a machine runs (v6.1.0), the same shape as the law's. `implemented: false` marks a kind declared and not yet run: the convention holds, the machine does not hold it yet.
 

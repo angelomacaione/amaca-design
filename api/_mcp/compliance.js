@@ -26,7 +26,7 @@ const LAW = { 'colour-literal': 'L4', 'raw-px': 'L4', 'raw-duration': 'L8', 'raw
   'loop-clock': 'L8', 'raw-delay': 'L8', 'one-primary': 'L3', 'reduced-motion': 'L7', 'class-off-registry': 'C2',
   'token-undeclared': 'L4', 'token-unknown': 'L4', 'raw-weight': 'L4', 'raw-ramp-in-component': 'C11' };
 // a step of the obsidian ramp whose role has the same value and the same kind: a component reaches for the role (v6.1.0).
-// A warning in 6.1.0, an error from the next release. Fills stay out: a hover or a part is a step, not a surface.
+// A warning in 6.1.0, an error from 6.2.0. Fills stay out: a hover or a part is a step, not a surface.
 const ROLE_TEXT = { '100': '--text', '200': '--text-secondary', '300': '--text-muted' };
 const ROLE_BORDER = { '600': '--border-strong', '700': '--border', '800': '--border-subtle' };
 // a weight is a --fw-* token, one per Satoshi face; 600 and 800 have no face and render one step up (v6.1.0)
@@ -215,7 +215,7 @@ function check(repo, source) {
     {
       const roles = /^(color|caret-color)$/.test(d.prop) ? ROLE_TEXT : /^(border|outline)(-(top|right|bottom|left|inline|block))?(-color)?$/.test(d.prop) ? ROLE_BORDER : null;
       if (roles) for (const x of v.matchAll(/var\(--obsidian-(\d+)\)/g)) {
-        if (roles[x[1]]) add(d.idx, 'warning', 'raw-ramp-in-component', `${d.prop}: ${x[0]}`, `var(${roles[x[1]]}): same value, named for what it does`, 'Colors › Color · semantic (v5.0.0)');
+        if (roles[x[1]]) add(d.idx, 'error', 'raw-ramp-in-component', `${d.prop}: ${x[0]}`, `var(${roles[x[1]]}): same value, named for what it does`, 'Colors › Color · semantic (v5.0.0)');
       }
     }
     if (d.prop === 'font-weight' && !/^@font-face/.test(selectorAt(code, d.idx))) {
