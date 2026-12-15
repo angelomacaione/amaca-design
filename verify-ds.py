@@ -2,10 +2,9 @@
 """
 Amaca — design system consistency verifier.
 
-Canonical location: the repo root of `angelomacaione/amaca-design`, alongside
-DESIGN.md. A copy lives in the vault at `_Crafting/Amaca/verify-ds.py` so the
-harness survives a lost session — that copy is a MIRROR. Edit here, sync there,
-never the other way round (same direction as DESIGN.md).
+Location: the repo root of `angelomacaione/amaca-design`, alongside DESIGN.md.
+The repo is the only copy: there is no mirror to sync, and no separate document
+describes the checks. Ask the harness itself (`--list`).
 
 Deterministic. No network, no LLM, no dependencies beyond the standard library.
 Run from the repo root:
@@ -13,6 +12,8 @@ Run from the repo root:
     python3 verify-ds.py              # human-readable report, exit 1 on failure
     python3 verify-ds.py --json       # machine-readable, for CI
     python3 verify-ds.py --only 03    # run a single check by id
+    python3 verify-ds.py --list       # every check: id, title, why, declared debt
+    python3 verify-ds.py --list --json
 
 Every check below exists because a real drift shipped. The id in brackets is the
 release that would have caught it. This file IS the harness: when a new class of
@@ -5167,9 +5168,39 @@ def c83():
     return fails
 
 
+def list_checks(as_json=False):
+    """The harness describes itself: every check in registry order, with the
+    drift that earned it and its declared debt, read from the @check decorators.
+    Runs no check. Debt here is the decorator's; a few checks also carry a
+    dated exemption inside their body (debt_is_live(...)), named in their why."""
+    rows = [{"id": c["id"], "title": c["title"], "why": c["why"], "debt": c["debt"],
+             "debt_live": debt_is_live(c["debt"]) if c["debt"] else None}
+            for c in CHECKS]
+    if as_json:
+        print(json.dumps({"count": len(rows), "checks": rows}, indent=2))
+        return 0
+    import textwrap
+    W = 74
+    print("\n  AMACA — design system verifier: the checks")
+    print("  " + "─" * W)
+    for r in rows:
+        print(f"  {r['id']}  {r['title']}")
+        for line in textwrap.wrap(f"why: {r['why']}", W - 6):
+            print(f"      {line}")
+        if r["debt"]:
+            state = "live" if r["debt_live"] else "come due"
+            print(f"      debt: cleared in {r['debt']} ({state})")
+    print("  " + "─" * W)
+    n_debt = sum(1 for r in rows if r["debt"])
+    print(f"  {len(rows)} checks · {n_debt} with a declared debt\n")
+    return 0
+
+
 def main():
     args = sys.argv[1:]
     as_json = "--json" in args
+    if "--list" in args:
+        return list_checks(as_json)
     only = None
     if "--only" in args:
         only = args[args.index("--only") + 1]
