@@ -23,6 +23,8 @@ for (const p of pages) {
   test(p.name, async ({ page }) => {
     // the date picker opens on today: a fixed day keeps its snapshot the same tomorrow
     await page.clock.setFixedTime(new Date('2026-11-22T10:00:00'));
+    // offline: the page's one network request is the analytics module, which draws nothing; every test fetched it again
+    await page.route(/^https?:/, (r) => r.abort());
     await page.goto(`${PAGE}#${p.id}`);
     await page.evaluate(() => document.fonts.ready);
     const section = page.locator(`section.section#${p.id}`);

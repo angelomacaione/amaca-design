@@ -1391,10 +1391,12 @@ def c116():
             fails.append(f"§ {m.group(1)}: {o} <div> open, {c} close — what follows leaves the section")
     return fails
 
-@check("117", "The site runs nothing from a CDN",
+@check("117", "The site runs nothing from a CDN but the analytics module, which it works without",
        "v5.3.0: Motion and Mermaid loaded from cdn.jsdelivr.net. On the owner's machine the CDN never answered: the line "
        "chart stood still with no area, the bars and the pie never drew, the progress bars stayed empty and every diagram "
-       "was a blank frame, while every check was green. A library the page needs to draw ships in assets/vendor.")
+       "was a blank frame, while every check was green. A library the page needs to draw ships in assets/vendor. "
+       "v6.2.0: the title said nothing loads from a CDN while the analytics module does, by name; measured, one load of "
+       "the page makes one request to cdn.jsdelivr.net, that module, and it imports nothing further.")
 def c117():
     html, fails = read(INDEX), []
     ALLOW = ("@vercel/analytics",)   # the page works without it
@@ -1406,6 +1408,30 @@ def c117():
             fails.append(f"index.html: runs {u[:90]} from the network — ship it in assets/vendor")
         elif not u.startswith(("http:", "https:", "//")) and not (ROOT / u.split("?")[0]).exists():
             fails.append(f"index.html: {u} does not exist")
+    return fails
+
+@check("137", "A tool that renders the site never reaches the network",
+       "v6.2.0: 147 connections to cdn.jsdelivr.net were seen from one release session while check 117 said the site "
+       "loads nothing from a CDN. The page makes one such request per load; the review sheet and the visual pass load it "
+       "dozens of times, and each fetched the analytics module again. behaviour.py already rendered offline; the others "
+       "now abort every http(s) request too, so a render measures the repo and nothing else.")
+def c137():
+    fails = []
+    for rel, pat in (("release/review-sheet.py", r"\.route\(\s*\"\*\*/\*\"[^\n]*abort"),
+                     ("release/behaviour.py", r"\.route\(\s*\"\*\*/\*\"[^\n]*abort"),
+                     ("tests/visual/demos.spec.mjs", r"page\.route\([^\n]*https\?[^\n]*abort")):
+        src = read(ROOT / rel)
+        if not src:
+            fails.append(f"{rel}: missing")
+            continue
+        if not re.search(pat, src):
+            fails.append(f"{rel}: renders index.html without aborting http(s) requests")
+        if rel.endswith(".py"):
+            n = len(re.findall(r"\bb\.new_page\(", src))
+            if n > (1 if "def offline_page" in src else 0):
+                fails.append(f"{rel}: opens a page with b.new_page outside offline_page / offline")
+            if len(re.findall(r"\.new_context\(", src)) > len(re.findall(r"^\s*offline\(ctx\)", src, re.M)):
+                fails.append(f"{rel}: a browser context is opened without offline(ctx)")
     return fails
 
 @check("118", "The owner's name is never demo content",
