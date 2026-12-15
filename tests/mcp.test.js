@@ -233,11 +233,11 @@ test('check_compliance treats loops and delays as warnings, and wants code', () 
   assert.equal(call('check_compliance', { code: '  ' }).isError, true);
 });
 
-test('check_compliance names the role where a component writes its step: text and borders, a warning (v6.1.0)', () => {
+test('check_compliance names the role where a component writes its step: text and borders, an error (v6.2.0)', () => {
   const r = scan('.a{color:var(--obsidian-300);border:var(--bw-1) solid var(--obsidian-700)}\n.b{background:var(--obsidian-800);color:var(--obsidian-400)}\n.c{color:var(--text-muted)}');
   const w = r.findings.filter((f) => f.rule === 'raw-ramp-in-component');
   assert.equal(w.length, 2, 'a text and a border; a fill and a step with no role are left alone');
-  assert.ok(w.every((f) => f.severity === 'warning'));
+  assert.ok(w.every((f) => f.severity === 'error'), 'a warning for one release in v6.1.0, an error from v6.2.0');
   assert.ok(find(r, 'raw-ramp-in-component', 'color: var(--obsidian-300)').fix.startsWith('var(--text-muted)'));
   assert.ok(find(r, 'raw-ramp-in-component', 'border: var(--obsidian-700)').fix.startsWith('var(--border)'));
 });

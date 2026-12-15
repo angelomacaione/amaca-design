@@ -35,6 +35,14 @@ def git(*a):
     return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout
 
 
+def offline_page(b, **kw):
+    """A page that never reaches the network: the sheet renders index.html dozens of times, and each load fetched the
+    analytics module from the CDN again (v6.2.0: 147 connections from one sheet). Nothing the sheet measures needs it."""
+    pg = b.new_page(**kw)
+    pg.route("**/*", lambda r: r.abort() if r.request.url.startswith(("http:", "https:")) else r.continue_())
+    return pg
+
+
 def section_ranges(src):
     """[(id, first_line, last_line)] for every <section class="section">."""
     lines = src.split("\n")
@@ -101,7 +109,7 @@ def host_pass(b, ids):
     """[(host, section, element, what moved)] for every section, inside each hostile host."""
     url = "file://" + os.path.join(ROOT, "index.html")
     def page(css):
-        pg = b.new_page(viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
+        pg = offline_page(b, viewport={"width": 1440, "height": 1000}, reduced_motion="reduce")
         if css:
             pg.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');"
                                "s.textContent=%r;document.head.appendChild(s)})" % css)
@@ -158,7 +166,7 @@ SYM_JS = r"""([sel])=>{
 
 def symmetry_pass(b):
     """[(section, selector, text, left, right)] for every measured instance, at 1440."""
-    pg = b.new_page(viewport={"width": 1440, "height": 1000})
+    pg = offline_page(b, viewport={"width": 1440, "height": 1000})
     pg.goto("file://" + os.path.join(ROOT, "index.html")); pg.wait_for_timeout(1000)
     rows = []
     for sec, sel in SYM_CASES:
@@ -233,7 +241,7 @@ def main():
                 for label, vp in (("desktop 1440", (1440, 1000)), ("phone 390", (390, 844))):
                     # reduced motion: the cards rise in on scroll, and a whole-section shot never scrolls, so
                     # without it every kit below the fold rendered empty (v6.0.0)
-                    pg = b.new_page(viewport={"width": vp[0], "height": vp[1]}, device_scale_factor=1, reduced_motion="reduce")
+                    pg = offline_page(b, viewport={"width": vp[0], "height": vp[1]}, device_scale_factor=1, reduced_motion="reduce")
                     errs = []
                     pg.on("pageerror", lambda e: errs.append(str(e)))
                     pg.goto("file://" + os.path.join(root, "index.html"))

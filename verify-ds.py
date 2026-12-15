@@ -2,10 +2,9 @@
 """
 Amaca — design system consistency verifier.
 
-Canonical location: the repo root of `angelomacaione/amaca-design`, alongside
-DESIGN.md. A copy lives in the vault at `_Crafting/Amaca/verify-ds.py` so the
-harness survives a lost session — that copy is a MIRROR. Edit here, sync there,
-never the other way round (same direction as DESIGN.md).
+Location: the repo root of `angelomacaione/amaca-design`, alongside DESIGN.md.
+The repo is the only copy: there is no mirror to sync, and no separate document
+describes the checks. Ask the harness itself (`--list`).
 
 Deterministic. No network, no LLM, no dependencies beyond the standard library.
 Run from the repo root:
@@ -13,6 +12,8 @@ Run from the repo root:
     python3 verify-ds.py              # human-readable report, exit 1 on failure
     python3 verify-ds.py --json       # machine-readable, for CI
     python3 verify-ds.py --only 03    # run a single check by id
+    python3 verify-ds.py --list       # every check: id, title, why, declared debt
+    python3 verify-ds.py --list --json
 
 Every check below exists because a real drift shipped. The id in brackets is the
 release that would have caught it. This file IS the harness: when a new class of
@@ -60,6 +61,23 @@ def check(cid, title, why, debt=None):
 
 def read(p):
     return p.read_text(encoding="utf-8") if p.exists() else ""
+
+
+def own_files(pattern="*"):
+    """Every file of THIS checkout matching pattern, sorted. A folder below the root
+    that holds its own .git is another checkout (a git worktree under
+    .claude/worktrees/, a clone) and is never read: its files are another branch's.
+    v6.2.0: with parallel sessions in worktrees under .claude/worktrees/, check 40
+    went red in the main checkout on a stale index.html of another branch. The
+    root-wide walks use this, never ROOT.rglob (check 139)."""
+    import fnmatch, os
+    out = []
+    for d, dirs, files in os.walk(ROOT):
+        here = Path(d)
+        dirs[:] = [x for x in dirs if x != ".git" and not (here / x / ".git").exists()
+                   and (here / x).relative_to(ROOT).as_posix() != ".claude/worktrees"]
+        out += [here / f for f in files if fnmatch.fnmatch(f, pattern)]
+    return sorted(out)
 
 
 def _changelog(design):
@@ -1390,10 +1408,12 @@ def c116():
             fails.append(f"§ {m.group(1)}: {o} <div> open, {c} close — what follows leaves the section")
     return fails
 
-@check("117", "The site runs nothing from a CDN",
+@check("117", "The site runs nothing from a CDN but the analytics module, which it works without",
        "v5.3.0: Motion and Mermaid loaded from cdn.jsdelivr.net. On the owner's machine the CDN never answered: the line "
        "chart stood still with no area, the bars and the pie never drew, the progress bars stayed empty and every diagram "
-       "was a blank frame, while every check was green. A library the page needs to draw ships in assets/vendor.")
+       "was a blank frame, while every check was green. A library the page needs to draw ships in assets/vendor. "
+       "v6.2.0: the title said nothing loads from a CDN while the analytics module does, by name; measured, one load of "
+       "the page makes one request to cdn.jsdelivr.net, that module, and it imports nothing further.")
 def c117():
     html, fails = read(INDEX), []
     ALLOW = ("@vercel/analytics",)   # the page works without it
@@ -1406,6 +1426,80 @@ def c117():
         elif not u.startswith(("http:", "https:", "//")) and not (ROOT / u.split("?")[0]).exists():
             fails.append(f"index.html: {u} does not exist")
     return fails
+
+@check("137", "A tool that renders the site never reaches the network",
+       "v6.2.0: 147 connections to cdn.jsdelivr.net were seen from one release session while check 117 said the site "
+       "loads nothing from a CDN. The page makes one such request per load; the review sheet and the visual pass load it "
+       "dozens of times, and each fetched the analytics module again. behaviour.py already rendered offline; the others "
+       "now abort every http(s) request too, so a render measures the repo and nothing else.")
+def c137():
+    fails = []
+    for rel, pat in (("release/review-sheet.py", r"\.route\(\s*\"\*\*/\*\"[^\n]*abort"),
+                     ("release/behaviour.py", r"\.route\(\s*\"\*\*/\*\"[^\n]*abort"),
+                     ("tests/visual/demos.spec.mjs", r"page\.route\([^\n]*https\?[^\n]*abort")):
+        src = read(ROOT / rel)
+        if not src:
+            fails.append(f"{rel}: missing")
+            continue
+        if not re.search(pat, src):
+            fails.append(f"{rel}: renders index.html without aborting http(s) requests")
+        if rel.endswith(".py"):
+            n = len(re.findall(r"\bb\.new_page\(", src))
+            if n > (1 if "def offline_page" in src else 0):
+                fails.append(f"{rel}: opens a page with b.new_page outside offline_page / offline")
+            if len(re.findall(r"\.new_context\(", src)) > len(re.findall(r"^\s*offline\(ctx\)", src, re.M)):
+                fails.append(f"{rel}: a browser context is opened without offline(ctx)")
+    return fails
+
+# Painted hex the site still carries, waiting for a decision. Each names what it paints; tolerated until the 6.3.0
+# frontmatter, then they block. A new one is never added here to make the check pass.
+SITE_PENDING_HEX = {
+    r"\.slide-frame\{[^}]*\}": "#000, the letterbox of the presentation demo: --obsidian-950 is a visible change, "
+                               "Angelo's call",
+    r"<svg\b(?:(?!</svg>)[\s\S])*?id=\"princ-decel\"[\s\S]*?</svg>": "the Principles easing drawing: stops, dot and "
+        "axis labels in palette hex, with its rgba, 9px labels and 2.4s loop; redrawn whole, not token by token",
+}
+
+
+@check("138", "The site paints no hex outside the token file: no <style>, SVG paint or script colour by hand",
+       "v6.2.0: check 02 reads components.css and the inline style attributes, check 28 rgb() in the two CSS files. "
+       "A card-media gradient wrote three primary steps by value in an inline style (the swatch exemption let a palette "
+       "hex through), the <style> blocks of index.html and the SVG paint attributes were read by nothing, and a canvas "
+       "had painted #fff in a script. Hex shown as text (code, swatch labels, the token tables, prose) is content. "
+       "Two drawings wait for a decision in SITE_PENDING_HEX, dated 6.3.0.")
+def c138():
+    html, fails = read(INDEX), []
+    # a bundler's thumbnail, never rendered: blanked so line numbers stay true
+    html = re.sub(r'<template id="__bundler_thumbnail"[\s\S]*?</template>', lambda m: re.sub(r"[^\n]", " ", m.group(0)), html)
+    HEX = r"#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\b"
+    pending = [(m.start(), m.end()) for k in SITE_PENDING_HEX for m in re.finditer(k, html)] if debt_is_live("6.3.0") else []
+    found = []
+    for m in re.finditer(r"<style\b[^>]*>([\s\S]*?)</style>", html):
+        for r in re.finditer(r"[^{}]*\{[^{}]*\}", m.group(1)):
+            sel = re.sub(r"/\*[\s\S]*?\*/", "", r.group(0)).strip().split("{")[0].strip()
+            for h in re.finditer(HEX, r.group(0)):
+                found.append((m.start(1) + r.start() + h.start(), f"<style> {sel[:40]} paints {h.group(0)}"))
+    for m in re.finditer(r'\s(style|fill|stroke|stop-color|flood-color|lighting-color|color)="([^"]*)"', html):
+        for h in re.findall(HEX, m.group(2)):
+            found.append((m.start(), f'{m.group(1)}="…{h}…"'))
+    for m in re.finditer(r"<script\b[^>]*>([\s\S]*?)</script>", html):
+        for q in re.finditer(r"(['\"`])(" + HEX + r")\1", m.group(1)):
+            found.append((m.start(1) + q.start(), f"script: the colour {q.group(2)} written by hand"))
+    for pos, what in found:
+        if any(a <= pos < b for a, b in pending):
+            continue
+        fails.append(f"index.html:{html.count(chr(10), 0, pos) + 1}: {what} — paint it with a var(--token)")
+    return fails
+
+@check("139", "The harness reads only this checkout: no walk of the root reaches a nested worktree",
+       "v6.2.0: the release ran in parallel sessions, each in a git worktree under .claude/worktrees/ inside the "
+       "repo. Check 40 walked ROOT.rglob('*.html') and, in the main checkout, failed on the index.html of another "
+       "session's stale branch: a false red that every parallel session saw. Check 62 walked the same tree. A walk of "
+       "the root now goes through own_files(), which never enters a folder that is a checkout of its own.")
+def c139():
+    src = read(Path(__file__))
+    n = len(re.findall(r"ROOT\.rglob\(", src)) - 1      # this line's own pattern
+    return [f"verify-ds.py: {n} walk(s) of the root with ROOT.rglob; use own_files()"] if n > 0 else []
 
 @check("118", "The owner's name is never demo content",
        "v5.3.0: the Top navigation demo used the owner's name as its brand. Demo content is invented (DESIGN.md, the "
@@ -1655,6 +1749,9 @@ def c132():
         for m in pat.finditer(text):
             line = text.count("\n", 0, m.start()) + 1
             fails.append(f"{f.name}: font-weight: {m.group(1)} written by hand (line {line} without @font-face) - use a --fw-* token")
+    # v6.2.0: Tailwind's own font-semibold (600) stayed in the theme and asked for a face Satoshi does not have
+    if not re.search(r"--font-weight-semibold\s*:\s*var\(--fw-bold\)", read(THEME)):
+        fails.append("theme.css: --font-weight-semibold is not var(--fw-bold); Tailwind's font-semibold asks for a 600 face Satoshi lacks")
     return fails
 
 @check("133", "A component writes text and borders through their roles: --text-*, --border-*, never the obsidian step they resolve to",
@@ -1759,6 +1856,14 @@ def c136():
         fails.append("playwright.config.mjs: the two passes, motion and reduced motion, are not both there")
     if "0.1% of the pixels" not in read(DESIGN):
         fails.append("DESIGN.md › Versioning does not state the visual pass and its 0.1%")
+    # v6.2.0: the pages that teach the system are shot too; a guide id that no longer names a section shoots nothing
+    g = re.search(r"const GUIDE = \[([^\]]*)\]", read(ROOT / "tests" / "visual" / "demos.spec.mjs"))
+    ids = re.findall(r"'([a-z0-9-]+)'", g.group(1)) if g else []
+    if not ids:
+        fails.append("demos.spec.mjs: no GUIDE list, the pages that are not components are not shot")
+    for i in ids:
+        if not re.search(r'<section class="section[^"]*" id="' + i + '"', read(INDEX)):
+            fails.append(f"demos.spec.mjs: GUIDE names {i}, which is no section of the site")
     return fails
 
 @check("128", "Every download card is its bundle: what it lists is in the zip, and every file its steps name is there or in the user's own repo",
@@ -2162,7 +2267,7 @@ def c40():
     # only what a page loads: a <link> tag. The changelog quotes old keys (?v=82) as text.
     link = re.compile(r'<link\b[^>]*\bhref="(?:\./)?styles/([\w.-]+\.css)(?:\?v=([^"]*))?"')
     skip = {".git", ".release", "Claude outputs", "node_modules"}
-    pages = [p for p in ROOT.rglob("*.html") if not (set(p.relative_to(ROOT).parts) & skip)]
+    pages = [p for p in own_files("*.html") if not (set(p.relative_to(ROOT).parts) & skip)]
     fails, seen = [], 0
     for page in pages:
         rel = page.relative_to(ROOT).as_posix()
@@ -3143,7 +3248,7 @@ def _closed_hits(text):
        "as hashes, words and word pairs, in every text file and inside every download archive.")
 def c62():
     fails = []
-    for f in sorted(ROOT.rglob("*")):
+    for f in own_files():
         rel = f.relative_to(ROOT)
         if any(part in _SKIP_DIRS for part in rel.parts) or not f.is_file():
             continue
@@ -5167,9 +5272,39 @@ def c83():
     return fails
 
 
+def list_checks(as_json=False):
+    """The harness describes itself: every check in registry order, with the
+    drift that earned it and its declared debt, read from the @check decorators.
+    Runs no check. Debt here is the decorator's; a few checks also carry a
+    dated exemption inside their body (debt_is_live(...)), named in their why."""
+    rows = [{"id": c["id"], "title": c["title"], "why": c["why"], "debt": c["debt"],
+             "debt_live": debt_is_live(c["debt"]) if c["debt"] else None}
+            for c in CHECKS]
+    if as_json:
+        print(json.dumps({"count": len(rows), "checks": rows}, indent=2))
+        return 0
+    import textwrap
+    W = 74
+    print("\n  AMACA — design system verifier: the checks")
+    print("  " + "─" * W)
+    for r in rows:
+        print(f"  {r['id']}  {r['title']}")
+        for line in textwrap.wrap(f"why: {r['why']}", W - 6):
+            print(f"      {line}")
+        if r["debt"]:
+            state = "live" if r["debt_live"] else "come due"
+            print(f"      debt: cleared in {r['debt']} ({state})")
+    print("  " + "─" * W)
+    n_debt = sum(1 for r in rows if r["debt"])
+    print(f"  {len(rows)} checks · {n_debt} with a declared debt\n")
+    return 0
+
+
 def main():
     args = sys.argv[1:]
     as_json = "--json" in args
+    if "--list" in args:
+        return list_checks(as_json)
     only = None
     if "--only" in args:
         only = args[args.index("--only") + 1]
