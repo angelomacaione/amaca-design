@@ -1,11 +1,11 @@
 ---
 name: Amaca
-version: 6.1.0
-updated: 2026-11-23
+version: 6.2.0
+updated: 2026-12-16
 author: Angelo Macaione
 license: MIT
 canonical: https://github.com/angelomacaione/amaca-design
-last_synced: 2026-11-23
+last_synced: 2026-12-16
 deploy_targets: [html, react, figma, dtcg]
 colors:
   primary: "#F051D5"
@@ -80,7 +80,7 @@ rounded:
 
 # AMACA DESIGN SYSTEM — `design.md`
 
-> **Version** 6.1.0 — 2026.11.23
+> **Version** 6.2.0 — 2026.12.16
 > **Author** Angelo Macaione
 > **Audience** AI coding assistants (Cursor, Copilot, Claude Code, Cline, Aider, Continue) and humans pairing with them inside an IDE.
 > **Purpose** The contract, read a section at a time: by an agent through the MCP server (`get_design_section`), by a rules file that points here, or by a person. Do not paste it whole into a rules file or import it into one: it is 459 KB, and a file a tool loads at every launch must stay short (§ IDE integration). Every output the model produces against this system should sound, look, and behave like the rest of the work.
@@ -4519,6 +4519,37 @@ The version line at the top of this document is the source of truth. The CSS fil
 8. Tag `vX.Y.Z` on the release commit — the changelog COMPARE links point at tags.
 
 ## Changelog
+
+### v6.2.0 — 2026.12.16 (MINOR)
+
+The server stops on what is not in the system, the chat takes files, and the buttons, the Gantt and six icons are drawn to their own rules.
+
+**Added**
+- **`resolve_request`, a seventh tool of the MCP server**, first in `tools/list` and named in the instructions. Components and raw values in, one verdict each: on-system (the component or the token), or off-system and off-scale with `action: ask_user`, the nearest steps, what not to do and the question to put to the user. It reads the § 3.0 table and the scales it serves, with no model in the loop; a name matches whole, then by its head word, so a pricing card is a Card and a card carousel is not. In the October benchmark an agent knew a component was missing and built it anyway: absence from a list is not a signal it stops on.
+- **Chat attachments.** `.chat-attach`: one row per file above the textarea, its status in an icon and in words (ready, uploading, could not upload with Retry), the name wrapped and never cut, a remove control with a 32 × 32 target, 44 × 44 on a phone. `.chat-drop`: a file dragged over the conversation lands anywhere on it, and a refused file says why. Dragging is never the only way: the attach button adds the same files (WCAG 2.5.7). § 3.0 File upload points to Chat for a chat's files.
+- **A Modal holds up to three actions,** one filled and last, the others lightest first so the safe one sits beside it: *Leave the editor* reads Discard, Keep editing, Save, with focus on Keep editing. With three, the buttons are `.btn-sm`: at the default size the last one wraps at 480px. Every Modal with one or two actions stays valid.
+- **`verify-ds.py --list`** prints each check's id, title, the drift that earned it and its declared debt, without running any; `--list --json` gives the same rows to a machine.
+- **The visual pass shoots the pages that teach the system:** Overview, Documentation with its MCP block, Principles, Conventions, Law, Voice and Accessibility, in both passes.
+- **Checks 137 to 140:** the review and visual tools stay offline, the site paints no hex by hand, the harness reads only this checkout, and a motion row that says *instant* under reduced motion names its part in a reduced-motion block.
+
+**Changed**
+- **The server's own words stop on what is off the scale.** The instructions and `get_tokens` say the scales are closed: a value that is not on one is off-scale, so stop and ask (L4), never snap it, carry it in a class or retune a token. `check_compliance` says a snap is a visible change and asks for the user's word when they asked for that value; `class-off-registry` no longer says to compose the canonical classes. `get_component` reads names as people write them (*Date Picker*, *buttons*), points a part to its component and a section to its rule, and answers an off-system name with the verdict instead of a miss.
+- **`raw-ramp-in-component` is an error**, after one release as a warning, as v6.1.0 announced (Colors › semantic, convention C11).
+- **Button weights in order: primary, secondary, outline, ghost.** The secondary is redrawn on `--obsidian-700` with a `--border-strong` edge, so it outweighs the outline on the page and on a card (its fill measured 1.00:1 on a card). The ghost's hover is the text colour at `--tint-fill`, its pressed state at `--tint-fill-deep`: 1.15:1 on the page and 1.22:1 on a card, where `--obsidian-800` measured 1.00:1 and did not show.
+- **Six icons keep one unit between strokes that do not touch:** `triangle-alert`, `info`, `calendar`, `crown`, `trash` and `settings`, the drawings that came before the rule, from 0.25 to 0.92 unit apart. A taller triangle with a shorter stem, the i's stem and the calendar's rings half a unit shorter, the crown's base half a unit lower, a narrower lid handle, a smaller hub. Check 84 has no waiting list left.
+- **Tailwind's `font-semibold` reads `--fw-bold`:** it asked for 600, a face Satoshi does not have, and was drawn in Bold. The class keeps working and nothing moves on screen.
+- **The amaca-frontend skill, v1.5.2,** is public and current: no private paths or cross-references, the runtime and install steps for any agent, and an Inputs section.
+
+**Fixed**
+- **Every Gantt bar and its label clear contrast.** The QA and Launch bars measured 2.85 to 1.70:1 on their ground and the *Bug bash* label 2.40:1; the sequential palette moves one step up (200 to 400, 400 to 500, 500 to 600) and every label reads `--primary-950`: each bar at least 4.35:1, each label at least 5.59:1.
+- **The chat's Read line under reduced motion.** `.chat-status` joins the Chat override, as the motion index always said, and the live demo draws the line under the latest own message once Amaca answers.
+- **The site paints no hex by hand:** the case-study card's gradient names its three primary steps, the same colours, and a canvas `#fff` is gone. Two drawings stay as declared debt until v6.3.0: the presentation letterbox and the Principles easing curve.
+
+**Removed**
+- **`.spec-card`.** No element on the site had used it since v2.4.1 and no component named it; the `!important` exceptions are three.
+
+**Unchanged**
+- No token changes its value. `.timeline-bar-label-dark` stays, though no bar needs it now: removing a class is MAJOR.
 
 ### v6.1.0 — 2026.11.23 (MINOR)
 
