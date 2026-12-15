@@ -12155,15 +12155,27 @@ window.amacaFloat = (function(){
     if (lastOwnHot) {
       const bubble = lastOwnHot.querySelector('.chat-bubble-own');
       if (bubble) bubble.classList.remove('is-hot');
-      // Also drop the previous "Read" label so only the latest carries it
+      // Drop the previous "Read" line so only the latest own message carries it
       const status = lastOwnHot.querySelector('.chat-status');
-      if (status) status.classList.remove('is-read');
+      if (status) status.remove();
     }
   }
 
+  // The Read line: drawn under the latest own message once Amaca answers it.
+  // It enters as a container of the message (scale 0.92 -> 1), like the bubble did.
   function markRead(node){
-    const status = node && node.querySelector('.chat-status');
-    if (status) status.classList.add('is-read');
+    if (!node || node.querySelector('.chat-status')) return;
+    const status = document.createElement('div');
+    status.className = 'chat-status is-read';
+    status.innerHTML = '<span class="chat-tick">' + TICK_SVG + '</span>'
+      + '<span class="chat-status-label">Read</span>';
+    status.style.opacity = '0';
+    status.style.transform = 'scale(0.92)';
+    node.querySelector('.chat-stack').appendChild(status);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      status.style.opacity = '';
+      status.style.transform = '';
+    }));
   }
 
   function appendMsg(opts){
@@ -12212,13 +12224,15 @@ window.amacaFloat = (function(){
   function runStep(step){
     if (step.kind === 'msg') {
       if (step.side === 'own') {
-        appendMsg({side:'own', text: step.text});
+        coolPreviousHot();
+        lastOwnHot = appendMsg({side:'own', text: step.text});
       } else {
         const node = appendMsg({side:'bot', text: step.text, meta: step.meta});
         lastBotBubble = node;
       }
     } else if (step.kind === 'typing') {
       // Insert a typing bot bubble; remember it so the next 'reply' can replace it.
+      markRead(lastOwnHot);
       const node = buildMsg({side:'bot', isTyping:true});
       scroll.appendChild(node);
       commitIn(node);
@@ -12307,7 +12321,7 @@ window.amacaFloat = (function(){
     const b = buildMsg({side:'own', text:'A color system for a finance dashboard.'});
     scroll.appendChild(b); b.classList.add('is-in');
     const c = buildMsg({side:'own', text:'Start from system magenta.'});
-    scroll.appendChild(c); c.classList.add('is-in');
+    scroll.appendChild(c); c.classList.add('is-in'); markRead(c);
     const d = buildMsg({side:'bot', text:'Done. Ramp from --primary-200 through -700, with cyan as the single chart accent.'});
     scroll.appendChild(d); d.classList.add('is-in');
   }

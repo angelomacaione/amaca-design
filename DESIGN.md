@@ -2956,6 +2956,7 @@ For chatbot interfaces. Conversation surface with bot and own bubbles, typing in
 - `.chat-meta` — sender + time row, only on the first bubble of a streak.
 - `.chat-stack` — column wrapper holding `.chat-meta` + `.chat-bubble`. On own bubbles `align-items: flex-end`.
 - `.chat-sr-only` — visually-hidden sender prefix inside every bubble (`"Amaca said: "` / `"You said: "` / `"Amaca sent a file: "`). The avatar streak-suppression rule means screen readers would otherwise lose sender identity on bot follow-ups.
+- `.chat-status` — the receipt under the latest own message: a `.chat-tick` (the check glyph) and a `.chat-status-label`, *Read*, in `--t-micro` uppercase, `--text-muted` (6.30 : 1). `.is-read` paints the tick `--primary-400` (7.33 : 1). One message carries it at a time: it moves to the newest own message once that one is answered. It is a container of the message, so it enters with the bubble and, under reduced motion, is there at once with no script (6.2.0).
 
 **Reserved colors:**
 - Own bubbles fill with `--primary-700` — the deep brand accent.
