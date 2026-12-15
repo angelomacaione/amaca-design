@@ -3462,14 +3462,15 @@ A gantt: workstreams on one shared time axis, so overlap and sequence read at a 
 | Grid | a `<g>` of lines | `--border-subtle`, one line every two weeks; it does not move |
 | Axes | `.chart-label-axis` `.chart-label-center` · `.chart-label-end` | weeks above, dates below, `--t-caption` label `--obsidian-200`; the last date ends on the last gridline |
 | Lane label | `.timeline-lane` · `.timeline-meta` | `--t-small` 500 `--obsidian-100`; the meta `--t-micro` label uppercase `--obsidian-200` |
-| Bar | `rect[data-bar-h]` | a gradient of the sequential palette (`gantt-bar-1` `-2` `-3`), radius 4 on the 700 viewBox; grows from its start |
-| Bar label | `.timeline-bar-label` · `.timeline-bar-label-dark` | `--t-micro` 700: `--primary-950` on the light bars, `--primary-100` on the dark ones |
+| Bar | `rect[data-bar-h]` | a gradient of the sequential palette on its light steps: `gantt-bar-1` `--primary-200` → `--primary-400`, `-2` `--primary-400` → `--primary-500`, `-3` `--primary-500` → `--primary-600`, so every end clears 3 : 1 on `--primary-950` (4.35 : 1 at the darkest, 6.2.0); radius 4 on the 700 viewBox; grows from its start |
+| Bar label | `.timeline-bar-label` · `.timeline-bar-label-dark` | `--t-micro` 700 `--primary-950`, at least 5.59 : 1 under every label. `-dark` (`--primary-100`) stays for compatibility; since 6.2.0 no bar is drawn on the dark steps that needed it |
 | Today | a dashed line · `.timeline-today` | `--primary-200` dashed 3 3; the pill is HTML, `--t-micro` label uppercase on `--primary-200`, `--r-xs` |
 
 - **Text is HTML, never inside the svg (RIGID)**: the § 3.40 rule, unchanged. Labels centre with the `translate` property, so the entrance reveal's `transform` adds to it instead of replacing it.
 - **Scroll, don't shrink.** Under 640px the plot keeps its size and the reader scrolls it sideways. A lane label smaller than its token is a defect.
 - **The plot is not interactive.** No hover, no focus, no state but `default` (state index); dates and lanes are written as text.
 - **Colour never carries the work alone**: the bar label names it (§ 6 floor #1).
+- **A bar clears 3 : 1 against the canvas at both ends (6.2.0).** Its extent is the only place the dates of the work are drawn, so the bar is a graphic the reader needs (§ 6, WCAG 1.4.11): `--primary-700` and `--primary-800` fall under it on `--primary-950` (2.85 and 1.70 : 1) and stay out of the bars.
 
 | Trigger | Property (type) | Motion | Reduced motion |
 |---|---|---|---|
