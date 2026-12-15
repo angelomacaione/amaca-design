@@ -845,6 +845,9 @@ the mark is an animated SVG, one vector file describing every rotation and every
               <tr><td>Chat</td><td>roll-off (<code>.is-out</code>)</td><td class="muted">max-height + margin collapse (spatial)</td><td><code>--d-base</code> · <code>--ease-accel</code></td><td class="muted">instant — still hides</td></tr>
               <tr><td>Chat</td><td>typing dots (loop)</td><td class="muted">translateY 0→−4px→0 (spatial) · opacity 0.3→1→0.3 (effect)</td><td><code>--d-slow</code> · <code>--ease-standard</code> · stagger 0 / 200 / 400ms (0, 2 and 4 × <code>--d-instant</code>)</td><td class="muted">none — the dots hold still at full opacity</td></tr>
               <tr><td>Chat</td><td>send idle → ready</td><td class="muted">background + color (effect)</td><td><code>--d-quick</code> · <code>--ease-standard</code></td><td class="muted">instant</td></tr>
+              <tr><td>Chat</td><td>attach · add (<code>.is-entering</code>)</td><td class="muted">opacity (effect) · scale 0.92→1 (spatial)</td><td><code>--d-quick</code> · <code>--ease-decel</code></td><td class="muted">instant</td></tr>
+              <tr><td>Chat</td><td>attach · remove (<code>.is-out</code>)</td><td class="muted">opacity (effect) · scale 1→0.92 (spatial)</td><td><code>--d-quick</code> · <code>--ease-accel</code></td><td class="muted">instant — still removes</td></tr>
+              <tr><td>Chat</td><td>attach · remove · then (<code>.is-closing</code>)</td><td class="muted">the list closes the gap: max-height, padding, margin (spatial)</td><td><code>--d-base</code> · <code>--ease-standard</code></td><td class="muted">instant</td></tr>
               <tr><td>Loader</td><td>success</td><td class="muted">check scale-in (spatial)</td><td><code>--d-base</code> · <code>--ease-spring</code></td><td class="muted">instant</td></tr>
               <tr><td>Loader</td><td>success</td><td class="muted"><code>.loader-anim</code> opacity → 0 (effect) · scale → 0.7 (spatial)</td><td><code>--d-base</code> · <code>--ease-spring</code></td><td class="muted">instant</td></tr>
               <tr><td>Loader</td><td>skeleton handoff</td><td class="muted">full-page loader → <code>.skeleton-stack</code> swap</td><td>after a <code>--d-scene</code> wait</td><td class="muted">instant swap, shimmer disabled</td></tr>
@@ -6358,13 +6361,16 @@ button.chip:disabled{
               <tr><td>roll-off <code>.chat-msg.is-out</code></td><td class="muted">max-height + margin collapse (spatial)</td><td><code>--d-base</code> · <code>--ease-accel</code></td><td class="muted">instant — still hides</td></tr>
               <tr><td>typing dots <code>.chat-dot</code> (loop)</td><td class="muted">translateY 0→−4px→0 (spatial) · opacity 0.3→1→0.3 (effect)</td><td><code>--d-slow</code> · <code>--ease-standard</code> · stagger 0 / 200 / 400ms (0, 2 and 4 × <code>--d-instant</code>)</td><td class="muted">none — the dots hold still at full opacity</td></tr>
               <tr><td>send idle → ready <code>.chat-composer-send</code></td><td class="muted">background + color (effect)</td><td><code>--d-quick</code> · <code>--ease-standard</code></td><td class="muted">instant</td></tr>
+              <tr><td>attach · add <code>.chat-attach.is-entering</code></td><td class="muted">opacity (effect) · scale 0.92→1 (spatial)</td><td><code>--d-quick</code> · <code>--ease-decel</code></td><td class="muted">instant</td></tr>
+              <tr><td>attach · remove <code>.chat-attach.is-out</code></td><td class="muted">opacity (effect) · scale 1→0.92 (spatial)</td><td><code>--d-quick</code> · <code>--ease-accel</code></td><td class="muted">instant — still removes</td></tr>
+              <tr><td>attach · remove · then <code>.chat-attach.is-closing</code></td><td class="muted">the list closes the gap: max-height, padding, margin (spatial)</td><td><code>--d-base</code> · <code>--ease-standard</code></td><td class="muted">instant</td></tr>
             </tbody>
           </table>
         </div>
 
         <div class="subsection">
           <div class="subsection-head"><h2 class="subsection-title">Composer</h2><span class="subsection-num">§ 39.3</span></div>
-          <p class="subsection-desc">Textarea expands from 36px to 132px before scrolling. Send is dim while empty; lights up magenta on first keystroke. Attach is ghost-styled, hover only. Enter sends; ⇧ Enter inserts a newline.</p>
+          <p class="subsection-desc">Textarea expands from 36px to 132px before scrolling. Send is dim while empty; lights up magenta on first keystroke. Attach is ghost-styled, hover only. Enter sends; ⇧ Enter inserts a newline. The files waiting to go with the message sit above the textarea, one row each, their status in an icon and words; a file dragged over the conversation lands anywhere on it.</p>
 
           <div class="grid grid-2">
             <div>
@@ -6395,6 +6401,33 @@ button.chip:disabled{
                 </button>
               </div>
               <div class="chat-composer-hint">Send button activates on first keystroke</div>
+            </div>
+          </div>
+
+          <div style="margin-top:var(--s-8)">
+            <div class="ty-label" style="color:var(--text-muted);margin-bottom:var(--s-3);font-size:var(--t-micro);letter-spacing:var(--tr-label);text-transform:uppercase">With files · three waiting</div>
+            <div class="chat-composer is-ready" data-attach-demo>
+              <ul class="chat-attach-list" aria-label="Attached files"><li class="chat-attach"><span class="chat-attach-type" aria-hidden="true"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m10.24 4.32l-5.16 5.27a1.23 1.23 0 0 0 1.74 1.74l5.16-5.27a2.46 2.46 0 0 0-3.48-3.48l-5.14 5.24a3.68 3.68 0 1 0 5.2 5.2l5.14-5.24"/></svg></span><span class="chat-attach-body"><span class="chat-attach-name">brief.pdf</span><span class="chat-attach-meta"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg>Ready · PDF · 1.2 MB</span></span><button type="button" class="chat-attach-remove" aria-label="Remove brief.pdf"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></li><li class="chat-attach is-loading"><span class="chat-attach-type" aria-hidden="true"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="2.75" width="12" height="10.5" rx="1.75"/><circle cx="5.75" cy="6.25" r="1"/><path d="M2.5 12l3.5-3.5 2.5 2.5 2-2 3 3"/></svg></span><span class="chat-attach-body"><span class="chat-attach-name">dashboard-capture-dark-theme-full-width-1440.png</span><span class="chat-attach-meta"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/></svg>Uploading · 40%</span><span class="chat-attach-bar" aria-hidden="true"><span style="--value:40%"></span></span></span><button type="button" class="chat-attach-remove" aria-label="Remove dashboard-capture-dark-theme-full-width-1440.png"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></li><li class="chat-attach is-error"><span class="chat-attach-type" aria-hidden="true"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.75 5.25L2 8l2.75 2.75M11.25 5.25L14 8l-2.75 2.75M9 3l-2 10"/></svg></span><span class="chat-attach-body"><span class="chat-attach-name">data.csv</span><span class="chat-attach-meta"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2l6.25 11.25H1.75z"/><path d="M8 6.5v3M8 11.25v.25"/></svg>Couldn’t upload<button type="button" class="chat-attach-retry" aria-label="Retry data.csv">Retry</button></span></span><button type="button" class="chat-attach-remove" aria-label="Remove data.csv"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></li></ul>
+              <button type="button" class="chat-composer-attach" aria-label="Attach file">
+                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m10.24 4.32l-5.16 5.27a1.23 1.23 0 0 0 1.74 1.74l5.16-5.27a2.46 2.46 0 0 0-3.48-3.48l-5.14 5.24a3.68 3.68 0 1 0 5.2 5.2l5.14-5.24"/></svg>
+              </button>
+              <textarea class="chat-composer-textarea" rows="1" aria-label="Message Amaca">Check these against the brief.</textarea>
+              <button type="button" class="chat-composer-send" aria-label="Send message">
+                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9 3.5L13.5 8 9 12.5"/></svg>
+              </button>
+            </div>
+            <div class="chat-composer-hint">Attach adds a file · Retry tries again · the cross takes one out</div>
+            <span class="help" data-attach-live aria-live="polite"></span>
+          </div>
+
+          <div class="grid grid-2" style="margin-top:var(--s-8)">
+            <div>
+              <div class="ty-label" style="color:var(--text-muted);margin-bottom:var(--s-3);font-size:var(--t-micro);letter-spacing:var(--tr-label);text-transform:uppercase">Drop area · a file over the conversation</div>
+              <div class="chat-stage" inert><div class="chat-stage-head"><div class="chat-avatar chat-avatar-bot" aria-hidden="true">AM</div><div class="chat-stage-head-title">Amaca · assistant</div><div class="chat-stage-head-status">Online</div></div><div class="chat-stage-scroll"><div class="chat-msg chat-msg-bot is-in"><div class="chat-avatar chat-avatar-bot" aria-hidden="true">AM</div><div class="chat-stack"><div class="chat-meta"><span class="chat-meta-name">Amaca</span><span class="chat-meta-time">10:42</span></div><div class="chat-bubble chat-bubble-bot"><span class="chat-sr-only">Amaca said: </span><div class="chat-bubble-content">Send me the brief and I’ll check the tokens against it.</div></div></div></div><div class="chat-msg chat-msg-own is-in"><div class="chat-stack"><div class="chat-bubble chat-bubble-own"><span class="chat-sr-only">You said: </span><div class="chat-bubble-content">Sure, one moment.</div></div></div></div></div><div class="chat-drop" aria-hidden="true"><div class="chat-drop-frame"></div><div class="chat-drop-card"><span class="chat-drop-icon"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m10.24 4.32l-5.16 5.27a1.23 1.23 0 0 0 1.74 1.74l5.16-5.27a2.46 2.46 0 0 0-3.48-3.48l-5.14 5.24a3.68 3.68 0 1 0 5.2 5.2l5.14-5.24"/></svg></span><span class="chat-drop-title">Drop files to attach</span><span class="chat-drop-hint">PDF, images, CSV · up to 10 MB each</span></div></div></div>
+            </div>
+            <div>
+              <div class="ty-label" style="color:var(--text-muted);margin-bottom:var(--s-3);font-size:var(--t-micro);letter-spacing:var(--tr-label);text-transform:uppercase">Drop area · a file it refuses</div>
+              <div class="chat-stage" inert><div class="chat-stage-head"><div class="chat-avatar chat-avatar-bot" aria-hidden="true">AM</div><div class="chat-stage-head-title">Amaca · assistant</div><div class="chat-stage-head-status">Online</div></div><div class="chat-stage-scroll"><div class="chat-msg chat-msg-bot is-in"><div class="chat-avatar chat-avatar-bot" aria-hidden="true">AM</div><div class="chat-stack"><div class="chat-meta"><span class="chat-meta-name">Amaca</span><span class="chat-meta-time">10:42</span></div><div class="chat-bubble chat-bubble-bot"><span class="chat-sr-only">Amaca said: </span><div class="chat-bubble-content">Send me the brief and I’ll check the tokens against it.</div></div></div></div><div class="chat-msg chat-msg-own is-in"><div class="chat-stack"><div class="chat-bubble chat-bubble-own"><span class="chat-sr-only">You said: </span><div class="chat-bubble-content">Sure, one moment.</div></div></div></div></div><div class="chat-drop is-error" aria-hidden="true"><div class="chat-drop-frame"></div><div class="chat-drop-card"><span class="chat-drop-icon"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2l6.25 11.25H1.75z"/><path d="M8 6.5v3M8 11.25v.25"/></svg></span><span class="chat-drop-title">setup.exe can’t be attached</span><span class="chat-drop-hint">PDF, images, CSV · up to 10 MB each</span></div></div></div>
             </div>
           </div>
         </div>
@@ -12356,6 +12389,89 @@ window.amacaFloat = (function(){
       restart();
     });
   }
+})();
+</script>
+
+<script>
+// --- chat attachments (§ 39.3, 6.2.0): remove, retry, attach -------------------------------
+// A file joins with .is-entering (0.92 -> 1), leaves with .is-out, then the list closes the gap
+// with .is-closing from the row's measured height. Durations are read off :root; reduced motion
+// changes the list at once. Every change is said in the live line; focus stays in the list.
+(function(){
+  var box = document.querySelector('[data-attach-demo]');
+  if (!box) return;
+  var list = box.querySelector('.chat-attach-list');
+  var attach = box.querySelector('.chat-composer-attach');
+  var live = box.parentElement.querySelector('[data-attach-live]');
+  var html = document.documentElement;
+  function ms(n){ return parseFloat(getComputedStyle(html).getPropertyValue(n)) || 0; }
+  var still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ICON = {
+    code: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.75 5.25L2 8l2.75 2.75M11.25 5.25L14 8l-2.75 2.75M9 3l-2 10"/></svg>',
+    check: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg>',
+    clock: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/></svg>',
+    x: '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>'
+  };
+  function svg(n){ return ICON[n]; }
+  function say(t){ if (live) live.textContent = t; }
+  function nameOf(li){ return li.querySelector('.chat-attach-name').textContent; }
+  function settle(at){   // focus: the remove now at that place, else the last one, else Attach
+    var rows = list.querySelectorAll('.chat-attach:not(.is-out)');
+    var r = rows[Math.min(at, rows.length - 1)];
+    (r ? r.querySelector('.chat-attach-remove') : attach).focus();
+  }
+  function remove(li){
+    var at = Array.prototype.indexOf.call(list.querySelectorAll('.chat-attach:not(.is-out)'), li);
+    var name = nameOf(li);
+    say('Removed ' + name);
+    if (still) { li.remove(); settle(at); return; }
+    li.style.maxHeight = li.getBoundingClientRect().height + 'px';
+    li.classList.add('is-out');
+    settle(at);
+    setTimeout(function(){
+      li.classList.add('is-closing');
+      setTimeout(function(){ li.remove(); }, ms('--d-base'));
+    }, ms('--d-quick'));
+  }
+  function ready(li, kind){
+    li.classList.remove('is-loading', 'is-error');
+    var bar = li.querySelector('.chat-attach-bar'); if (bar) bar.remove();
+    li.querySelector('.chat-attach-meta').innerHTML = svg('check') + 'Ready · ' + kind;
+    say(nameOf(li) + ' is ready');
+  }
+  function retry(li){
+    li.classList.remove('is-error');
+    li.classList.add('is-loading');
+    li.querySelector('.chat-attach-meta').innerHTML = svg('clock') + 'Uploading · 60%';
+    var bar = document.createElement('span');
+    bar.className = 'chat-attach-bar'; bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = '<span style="--value:60%"></span>';
+    li.querySelector('.chat-attach-body').appendChild(bar);
+    say('Uploading ' + nameOf(li));
+    li.querySelector('.chat-attach-remove').focus();
+    setTimeout(function(){ if (li.isConnected) ready(li, 'CSV · 18 KB'); }, 12 * ms('--d-instant'));
+  }
+  var added = 0;
+  function add(){
+    added += 1;
+    var name = added === 1 ? 'notes.md' : 'notes-' + added + '.md';
+    var li = document.createElement('li');
+    li.className = 'chat-attach' + (still ? '' : ' is-entering');
+    li.innerHTML = '<span class="chat-attach-type" aria-hidden="true">' + svg('code') + '</span>'
+      + '<span class="chat-attach-body"><span class="chat-attach-name">' + name + '</span>'
+      + '<span class="chat-attach-meta">' + svg('check') + 'Ready · MD · 4 KB</span></span>'
+      + '<button type="button" class="chat-attach-remove" aria-label="Remove ' + name + '">' + svg('x') + '</button>';
+    list.appendChild(li);
+    if (!still) requestAnimationFrame(function(){ requestAnimationFrame(function(){ li.classList.remove('is-entering'); }); });
+    say('Attached ' + name);
+  }
+  list.addEventListener('click', function(e){
+    var x = e.target.closest('.chat-attach-remove');
+    if (x) { remove(x.closest('.chat-attach')); return; }
+    var r = e.target.closest('.chat-attach-retry');
+    if (r) retry(r.closest('.chat-attach'));
+  });
+  attach.addEventListener('click', add);
 })();
 </script>
 

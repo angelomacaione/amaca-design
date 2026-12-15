@@ -3079,6 +3079,7 @@ R_FULL_RATIFIED = {
     ".stepper-dot", '.stepper-step[aria-current="step"] .stepper-dot::after', ".progress-track",
     ".navbar-floating", ".navbar-floating .navbar-nav",
     ".segmented", ".segmented-item", ".segmented-thumb", ".kit-num",
+    ".chat-attach-bar", ".chat-attach-remove", ".chat-drop-icon",   # 6.2.0: the chat's upload bar, the remove glyph's circle, the drop disc
 }
 
 

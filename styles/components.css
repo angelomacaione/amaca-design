@@ -2531,6 +2531,173 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
   color:var(--text-secondary);
 }
 
+/* ─── Attachments (6.2.0): the files waiting to go with the message ───
+   One row per file, above the textarea, inside the composer. The status says
+   itself in an icon and words, never in colour alone; the name wraps, never
+   cut; the remove draws only its glyph and grows its target, as .chip-dismiss. */
+.chat-composer:has(> .chat-attach-list){ flex-wrap:wrap }
+.chat-attach-list{
+  flex-basis:100%; min-width:0;
+  display:flex; flex-direction:column; gap:var(--s-2);
+  margin:0; padding:0; list-style:none;
+}
+.chat-attach-list:empty{ display:none }   /* the last file taken out: the composer is one row again */
+.chat-attach{
+  display:flex; align-items:center; gap:var(--s-3);
+  min-width:0;
+  padding:var(--s-2);
+  background:var(--surface-raised);
+  border:var(--bw-1) solid var(--border);
+  border-radius:var(--r-md);
+  transition:opacity var(--d-quick) var(--ease-decel),
+    transform var(--d-quick) var(--ease-decel);
+}
+.chat-attach-type{
+  flex:none;
+  width:var(--s-8); height:var(--s-8);
+  display:flex; align-items:center; justify-content:center;
+  border-radius:var(--r-sm);
+  background:var(--obsidian-700);
+  color:var(--text-secondary);
+}
+.chat-attach-type .icon,
+.chat-attach-meta .icon,
+.chat-attach-remove .icon{ width:var(--icon-xs); height:var(--icon-xs); flex:none }
+.chat-attach-body{
+  flex:1; min-width:0;
+  display:flex; flex-direction:column; gap:var(--s-0-5);
+}
+.chat-attach-name{
+  font-size:var(--t-small);
+  color:var(--text);
+  overflow-wrap:anywhere;
+}
+.chat-attach-meta{
+  display:flex; align-items:center; gap:var(--s-1);
+  font-size:var(--t-caption);
+  color:var(--text-muted);
+  font-variant-numeric:tabular-nums;
+}
+/* loading: a bar under the words. The words carry the value; the bar is aria-hidden. */
+.chat-attach-bar{
+  height:var(--s-0-5);
+  border-radius:var(--r-full);
+  background:var(--obsidian-700);
+  overflow:hidden;
+}
+.chat-attach-bar > span{
+  display:block; height:100%;
+  width:var(--value, 0%);
+  background:var(--text-secondary);
+}
+/* error: the edge and the words go --danger, with the triangle */
+.chat-attach.is-error{
+  border-color:color-mix(in srgb, var(--danger) calc(var(--tint-edge) * 100%), transparent);
+}
+.chat-attach.is-error .chat-attach-meta{ color:var(--danger) }
+.chat-attach-retry{
+  all:unset;
+  position:relative;
+  cursor:pointer;
+  margin-inline-start:var(--s-1);
+  color:var(--text);
+  text-decoration:underline;
+  text-underline-offset:var(--s-0-5);
+}
+.chat-attach-retry::before{
+  content:""; position:absolute; top:50%; left:50%;
+  width:max(100%, var(--target-touch)); height:var(--target-touch);
+  transform:translate(-50%,-50%);
+}
+.chat-attach-remove{
+  all:unset;
+  position:relative;
+  flex:none;
+  cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center;
+  width:var(--icon-xs); height:var(--icon-xs);
+  border-radius:var(--r-full);
+  color:var(--text-muted);
+  transition:color var(--d-quick) var(--ease-standard);
+}
+.chat-attach-remove::before{
+  content:""; position:absolute; top:50%; left:50%;
+  width:var(--target-dense); height:var(--target-dense);
+  transform:translate(-50%,-50%);
+}
+.chat-attach-remove:hover{ color:var(--text) }
+.chat-attach-remove:focus-visible,
+.chat-attach-retry:focus-visible{
+  outline:var(--focus-width) solid var(--obsidian-100);
+  outline-offset:calc(-1 * var(--s-px));
+  box-shadow:var(--ring-halo);
+}
+/* Add: the row enters from 0.92, as a chip does. A row in the markup with no class is simply there. */
+.chat-attach.is-entering{ opacity:0; transform:scale(0.92) }
+/* Remove: it leaves the way it came, then the list closes the gap (max-height from the measured row, set by the script). */
+.chat-attach.is-out{
+  opacity:0; transform:scale(0.92);
+  pointer-events:none;
+  transition:opacity var(--d-quick) var(--ease-accel),
+    transform var(--d-quick) var(--ease-accel);
+}
+.chat-attach.is-out.is-closing{
+  max-height:0;
+  padding-block:0;
+  border-width:0;
+  margin-top:calc(-1 * var(--s-2));
+  overflow:hidden;
+  transition:max-height var(--d-base) var(--ease-standard),
+    padding var(--d-base) var(--ease-standard),
+    margin-top var(--d-base) var(--ease-standard),
+    border-width var(--d-base) var(--ease-standard);
+}
+
+/* ─── Drop area (6.2.0): a file dragged over the conversation lands anywhere on it ───
+   Inside .chat-stage. An extra for a pointer, never the only way: the attach button
+   stays. aria-hidden: what is announced is the file that joins the list. */
+.chat-drop{
+  position:absolute; inset:0;
+  z-index:3;
+  display:flex; align-items:center; justify-content:center;
+  padding:var(--s-4);
+  background:var(--scrim);
+  backdrop-filter:blur(var(--blur-veil));
+}
+.chat-drop[hidden]{ display:none }
+.chat-drop-frame{
+  position:absolute; inset:var(--s-3);
+  border:var(--bw-2) dashed var(--primary-500);
+  border-radius:var(--r-md);
+  pointer-events:none;
+}
+.chat-drop-card{
+  position:relative;
+  display:flex; flex-direction:column; align-items:center; gap:var(--s-2);
+  padding:var(--s-5) var(--s-6);
+  background:var(--surface-raised);
+  border:var(--bw-1) solid var(--border);
+  border-radius:var(--r-lg);
+  text-align:center;
+}
+.chat-drop-icon{
+  width:var(--s-10); height:var(--s-10);
+  display:flex; align-items:center; justify-content:center;
+  border-radius:var(--r-full);
+  background:color-mix(in srgb, var(--primary-500) calc(var(--tint-fill) * 100%), transparent);
+  color:var(--primary-400);
+}
+.chat-drop-icon .icon{ width:var(--icon-sm); height:var(--icon-sm) }
+.chat-drop-title{ font-size:var(--t-body); font-weight:var(--fw-medium); color:var(--text) }
+.chat-drop-hint{ font-size:var(--t-caption); color:var(--text-muted) }
+/* refused: frame, icon and title go --danger; the hint stays, so the reader sees what is allowed */
+.chat-drop.is-error .chat-drop-frame{ border-color:var(--danger) }
+.chat-drop.is-error .chat-drop-icon{
+  background:color-mix(in srgb, var(--danger) calc(var(--tint-fill) * 100%), transparent);
+  color:var(--danger);
+}
+.chat-drop.is-error .chat-drop-title{ color:var(--danger) }
+
 /* ─── Anatomy diagram (§ 19.1) ─── */
 .chat-anatomy{
   display:grid;
@@ -2626,12 +2793,15 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
   .chat-composer-attach,
   .chat-composer-send,
   .chat-tick,
+  .chat-attach,
+  .chat-attach-remove,
   .chat-msg.is-out{
     transition:none !important;
     transform:none !important;
     opacity:1 !important;
   }
   .chat-msg.is-out{ opacity:0 !important; max-height:0 !important }
+  .chat-attach.is-out{ opacity:0 !important }
   .chat-dot{ animation:none !important; opacity:1 !important }
 }
 
@@ -2648,6 +2818,7 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
   /* Touch targets — § 6 floor #7 (44×44 minimum on mobile) */
   .chat-composer-attach,
   .chat-composer-send{ width:44px; height:44px }
+  .chat-attach-remove::before{ width:var(--target-touch); height:var(--target-touch) }
 }
 
 

@@ -640,7 +640,7 @@ Every component below maps 1:1 to a class in `styles/components.css`. **Reuse cl
 | Diagrams | `.diagram` `.diagram-canvas` `.diagram-caption` `.diagram-legend*` | canonical | § 3.44 |
 | Presentations | `.slide-*` `.deck-*` | canonical | § 3.45 — a template (Applied) |
 | Case study | `.cs-hero` `.cs-hero-title` `.cs-hero-lede` `.cs-meta` `.cs-dossier` `.cs-section` `.cs-section-title` `.cs-section-body` `.cs-pull` `.cs-figure` `.cs-img` `.cs-img-hint` `.cs-figure-caption` `.cs-points` `.cs-point` `.cs-point-title` `.cs-point-body` `.cs-stats` `.cs-note` `.cs-note-label` `.cs-more` `.cs-more-grid` `.cs-card` `.cs-card-meta` `.cs-card-media` `.cs-card-title` `.cs-card-text` `.cs-card-tags` | canonical | § 3.46 — a page template: it composes Button, Chip, Lightbox, Divider and Card — a template (Applied) |
-| Empty state · File upload | — | off-system | Stop and ask |
+| Empty state · File upload | — | off-system | Stop and ask. A chat's files are Chat (§ 3.35): `.chat-attach` and the drop area `.chat-drop`, since 6.2.0; a file field in a form is not |
 | *Documentation-site chrome* | `.ty-*` `.law-*` `.subsection*` `.page-*` `.kit*` `.dl-*` `.navbar-demo*` `.do` `.dont` `.do-dont` `.usage*` `.states-row` `.state` `.state-cap` `.device-preview` `.device-preview-inner` `.ai-card` `.ai-card-lede` `.ai-rules` `.modal-demo*` `.drawer-demo*` `.grid-demo*` `.replay-btn` `.ruler-row` `.motion-row` `.focus-cap` `.focus-demo` `.focus-row` `.input-focus-demo` `.a11y-*` `.help` `.type-specimen` `.ai-card*` `.*-anatomy-*` `.chat-demo*` `.loader-comp*` `.loader-device*` `.loader-scale*` `.loader-variant*` `.edgeLabel` `.nodeLabel` | site-only | Not the contract. The doc-site colour swatch that held `.chip` until v4.1.0 is renamed `.swatch-chip` and falls under `.swatch*`; `.chip` is the § 3.15 component |
 
 **Reading the `css-only` rows.** They are a debt register, not a category. Each one names the release that clears it. A `css-only` row that outlives its milestone is a defect, not a state.
@@ -819,6 +819,13 @@ The aggregate of every ratified state row. A generator reads this table and neve
 | `.chip-dismiss` | default | transparent | none | `--text-muted` | — | its own target, inside a static chip | — |
 | `.chip-dismiss` | hover | — | — | `--text` | — | | — |
 | `.chip-dismiss` | focus-visible | — | — | — | `--ring-halo` | outline offset `-1px`, inside the chip's own box | — |
+| `.chat-attach` | default | `--surface-raised` | `1px solid --border` | `--text` | — | `--r-md` · status `--text-muted` with its icon | — |
+| `.chat-attach` | loading | — | — | — | — | `.is-loading` · `clock` and the percentage in words · the bar `--s-0-5`, aria-hidden | — |
+| `.chat-attach` | error | — | — | — | — | `.is-error` · edge `--danger` at `--tint-edge` · status `--danger` with `triangle-alert` · Retry in the line | — |
+| `.chat-attach-remove` | default | transparent | none | `--text-muted` | — | the glyph is the box · target `--target-dense`, `--target-touch` under 720px | — |
+| `.chat-attach-remove` | hover | — | — | `--text` | — | | — |
+| `.chat-attach-remove` | focus-visible | — | — | — | `--ring-halo` | outline offset `-1px` | — |
+| `.chat-attach-retry` | focus-visible | — | — | — | `--ring-halo` | outline offset `-1px` · target `--target-touch` | — |
 | `.link` | default | — | — | `--primary-400` | — | `text-decoration: underline` · `--bw-1` · offset `--s-1` · `--r-sm` | — |
 | `.link` | hover | — | — | `--primary-300` | — | underline thickens to `--bw-2` | — |
 | `.link` | focus-visible | — | — | — | `--ring-halo` | outline `2px var(--obsidian-100)`, offset `3px` | — |
@@ -2992,6 +2999,51 @@ For chatbot interfaces. Conversation surface with bot and own bubbles, typing in
 - Enter sends. `⇧ Enter` inserts a newline.
 - Composer textareas need a persistent `aria-label` (e.g. "Message Amaca") — the placeholder is not a label (§ 6 floor #3).
 
+**Attachments (6.2.0):** the files waiting to go with the message, one row each, above the textarea inside the composer.
+
+```html
+<div class="chat-composer">
+  <ul class="chat-attach-list" aria-label="Attached files">
+    <li class="chat-attach">
+      <span class="chat-attach-type" aria-hidden="true"><svg class="icon">…paperclip…</svg></span>
+      <span class="chat-attach-body">
+        <span class="chat-attach-name">brief.pdf</span>
+        <span class="chat-attach-meta"><svg class="icon" aria-hidden="true">…check…</svg>Ready · PDF · 1.2 MB</span>
+      </span>
+      <button type="button" class="chat-attach-remove" aria-label="Remove brief.pdf"><svg class="icon" aria-hidden="true">…x…</svg></button>
+    </li>
+  </ul>
+  <!-- attach, textarea, send -->
+</div>
+```
+
+| Part | Class | Spec |
+|---|---|---|
+| List | `.chat-attach-list` | a `<ul>` named "Attached files", the first child of `.chat-composer`, which then wraps; gap `--s-2`. Empty, it is not drawn |
+| Row | `.chat-attach` | `--surface-raised`, `--bw-1` `--border`, `--r-md`, padding `--s-2`, gap `--s-3` |
+| Type | `.chat-attach-type` | `--s-8` square, `--r-sm`, `--obsidian-700`; the album icon of the file's kind (`paperclip`, `image`, `code`) at `--icon-xs` in `--text-secondary`; `aria-hidden` |
+| Name | `.chat-attach-name` | `--t-small`, `--text` (13.93 : 1). It wraps, never cut: a cut name loses the extension, and two files with the same start look alike |
+| Status | `.chat-attach-meta` | `--t-caption`, `--text-muted`, tabular figures (5.64 : 1): an icon and words, never colour alone. `check` *Ready · PDF · 1.2 MB*, `clock` *Uploading · 40%*, `triangle-alert` *Couldn't upload* |
+| Bar | `.chat-attach-bar` | while loading: `--s-0-5` high, `--r-full`, track `--obsidian-700`, fill `--text-secondary` at `--value`; `aria-hidden`, the words carry the value |
+| Retry | `.chat-attach-retry` | on error, in the status line: a text `<button>`, `--text`, underlined; `::before` grows its target to `--target-touch` |
+| Remove | `.chat-attach-remove` | a `<button>` named "Remove <file name>"; it draws only the close glyph at `--icon-xs`, so the row ends on its padding edge (§ Size › Inline symmetry), and `::before` grows its target to `--target-dense`, `--target-touch` under 720px |
+
+- **States are the § 3.0.1 words:** a file uploading is `loading` (`.is-loading`, the bar), a file that failed is `error` (`.is-error`: the edge goes `--danger` at `--tint-edge`, the status `--danger`, 5.68 : 1, and Retry joins it). No new state word.
+- **Every change is said:** a file added, removed, ready or failed is written in a polite live region beside the composer. A removed file sends focus to the remove of the row now in its place, else the last one, else Attach.
+
+| Trigger | Property (type) | Motion | Reduced motion |
+|---|---|---|---|
+| attach · add (`.is-entering`) | opacity (effect) · scale 0.92→1 (spatial) | `--d-quick` · `--ease-decel` | instant |
+| attach · remove (`.is-out`) | opacity (effect) · scale 1→0.92 (spatial) | `--d-quick` · `--ease-accel` | instant — still removes |
+| attach · remove · then (`.is-closing`) | the list closes the gap: max-height, padding, margin (spatial) | `--d-base` · `--ease-standard` | instant |
+
+**Drop area (6.2.0):** a file dragged over the conversation lands anywhere on it. `.chat-drop` sits inside `.chat-stage` (`hidden` until a drag enters it), `aria-hidden`: what is announced is the file that joins the list.
+- `.chat-drop` — over the whole stage: `--scrim` with `--blur-veil`. `.chat-drop-frame` — a `--bw-2` dashed `--primary-500` edge, inset `--s-3`, `--r-md` (6.42 : 1).
+- `.chat-drop-card` — `--surface-raised`, `--bw-1` `--border`, `--r-lg`: `.chat-drop-icon` (`--s-10` disc, `--primary-500` at `--tint-fill`, the `paperclip` in `--primary-400`), `.chat-drop-title` *Drop files to attach* (`--t-body`, `--fw-medium`, `--text`) and `.chat-drop-hint` with what is allowed (`--t-caption`, `--text-muted`).
+- `.is-error` — a file it refuses: frame, icon and title go `--danger` with `triangle-alert`, the title names the file (*setup.exe can't be attached*, 5.68 : 1); the hint stays, so the reader sees what is allowed.
+- It appears and goes at once, with the drag: no motion row.
+- **Never the only way.** Dragging is an extra for a pointer; the attach button adds the same files (WCAG 2.5.7).
+
 **Day separator:**
 - `.chat-day` — inserted between bubbles when the date changes. Label centered between two hairline rules. Use "Today", "Yesterday", or `DD MMM` for older.
 
@@ -4137,6 +4189,9 @@ Rules of the grammar: the *Motion* column accepts token pairs only (`--d-*` · `
 | Chat | roll-off (`.is-out`) | max-height + margin collapse (spatial) | `--d-base` · `--ease-accel` | instant — still hides |
 | Chat | typing dots (loop) | translateY 0→−4px→0 (spatial) · opacity 0.3→1→0.3 (effect) | `--d-slow` · `--ease-standard` · stagger 0 / 200 / 400ms (0, 2 and 4 × `--d-instant`) | none — the dots hold still at full opacity |
 | Chat | send idle → ready | background + color (effect) | `--d-quick` · `--ease-standard` | instant |
+| Chat | attach · add (`.is-entering`) | opacity (effect) · scale 0.92→1 (spatial) | `--d-quick` · `--ease-decel` | instant |
+| Chat | attach · remove (`.is-out`) | opacity (effect) · scale 1→0.92 (spatial) | `--d-quick` · `--ease-accel` | instant — still removes |
+| Chat | attach · remove · then (`.is-closing`) | the list closes the gap: max-height, padding, margin (spatial) | `--d-base` · `--ease-standard` | instant |
 | Loader | success | check scale-in (spatial) | `--d-base` · `--ease-spring` | instant |
 | Loader | success | `.loader-anim` opacity → 0 (effect) · scale → 0.7 (spatial) | `--d-base` · `--ease-spring` | instant |
 | Loader | skeleton handoff | full-page loader → `.skeleton-stack` swap | after a `--d-scene` wait | instant swap, shimmer disabled |
