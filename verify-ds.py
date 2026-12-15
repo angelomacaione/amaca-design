@@ -1501,6 +1501,31 @@ def c139():
     n = len(re.findall(r"ROOT\.rglob\(", src)) - 1      # this line's own pattern
     return [f"verify-ds.py: {n} walk(s) of the root with ROOT.rglob; use own_files()"] if n > 0 else []
 
+@check("140", "A part whose motion row says instant under reduced motion is named in a reduced-motion block",
+       "v6.2.0: the motion index said the chat's .chat-status enters 'instant' under reduced motion, but the Chat "
+       "override left it out. It waited at opacity 0 and scale 0.92 for .is-in and appeared one frame later only "
+       "through the global 0.01ms floor; a log rendered without the entry script never showed it. Measured frame by "
+       "frame in a browser. A class named in the trigger of a row whose reduced-motion cell says instant must appear "
+       "in an @media (prefers-reduced-motion: reduce) block of components.css; state classes (.is-*) are exempt.")
+def c140():
+    css = re.sub(r"/\*.*?\*/", "", read(COMPONENTS), flags=re.S)
+    blocks = []
+    for m in re.finditer(r"@media[^{]*prefers-reduced-motion:\s*reduce[^{]*\{", css):
+        i, depth = m.end(), 1
+        while depth and i < len(css):
+            depth += {"{": 1, "}": -1}.get(css[i], 0)
+            i += 1
+        blocks.append(css[m.end():i])
+    rm, fails = " ".join(blocks), []
+    for line in read(DESIGN).splitlines():
+        cells = [c.strip() for c in line.split("|")[1:-1]]
+        if len(cells) != 5 or not re.match(r"^[A-Z]", cells[0]) or not cells[4].startswith("instant"):
+            continue
+        for c in re.findall(r"`(\.[a-z][\w-]*)`", cells[1]):
+            if not c.startswith(".is-") and not re.search(re.escape(c) + r"(?![\w-])", rm):
+                fails.append(f"{cells[0]} · {cells[1][:50]}: {c} is in no reduced-motion block of components.css")
+    return sorted(set(fails))
+
 @check("118", "The owner's name is never demo content",
        "v5.3.0: the Top navigation demo used the owner's name as its brand. Demo content is invented (DESIGN.md, the "
        "site's own conduct); the name appears only where the site credits or installs itself.")
@@ -3054,6 +3079,7 @@ R_FULL_RATIFIED = {
     ".stepper-dot", '.stepper-step[aria-current="step"] .stepper-dot::after', ".progress-track",
     ".navbar-floating", ".navbar-floating .navbar-nav",
     ".segmented", ".segmented-item", ".segmented-thumb", ".kit-num",
+    ".chat-attach-bar", ".chat-attach-remove", ".chat-drop-icon",   # 6.2.0: the chat's upload bar, the remove glyph's circle, the drop disc
 }
 
 
