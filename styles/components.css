@@ -1798,18 +1798,6 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
 }
 
 
-/* spec card stacks vertically on mobile */
-@media (max-width: 720px){
-  .spec-card{
-    grid-template-columns:1fr !important;
-    text-align:center;
-    gap:var(--s-5) !important;
-    justify-items:center;
-  }
-  .spec-card > div:first-child{margin-inline:auto}
-  .spec-card .btn{width:100%;justify-content:center}
-}
-
 /* Documentation install rows + DTCG row: collapse the label / body
    two-column grid to a single column on mobile so copy isn't crammed
    into a ~120px right rail. */
@@ -1819,7 +1807,7 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
     gap:var(--s-3) !important;
     padding:var(--s-5) !important;
   }
-  /* Picker card buttons (03.1) go full-width — matches .spec-card behavior */
+  /* Picker card buttons (03.1) go full-width */
   #documentation .grid-2 > .card .btn{ width:100%; justify-content:center }
 }
 
