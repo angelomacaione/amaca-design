@@ -2135,25 +2135,25 @@ A window that **interrupts the page to ask for a decision or to collect a piece 
 | Wide panel | `.modal-wide` | 720px, for a form of several fields or a table. The only other width |
 | Head | `.modal-head` `.modal-title` | Title at `--t-h6`, weight 700; the close is a small ghost icon button, § 3.6, its glyph on the content edge, level with the title, and its 32px target reaching into the padding (§ Size › Inline symmetry). Its focus ring is drawn inside the button (`outline-offset: -2px`, no halo): the one place the focus ring leaves the standard offset |
 | Body | `.modal-body` | `--t-body`, `--obsidian-200` |
-| Foot | `.modal-foot` | Actions at the end, `--s-2` apart; the primary action last |
+| Foot | `.modal-foot` | Up to three actions at the end, `--s-2` apart; the filled action last |
 
 **Rules.**
 - **The panel is the card's surface, not a new one.** Same fill, border and radius; what lifts it off the page is `--sh-4` and the `--scrim` behind it. A modal with a radius of its own is a second card shape.
 - **`--scrim` is a veil.** The page stays visible, dimmed and softened by `--blur-veil` (the Veil material). The Lightbox takes the Bar material, darker and more blurred, because it is a viewer.
 - **Open it with `showModal()`.** The browser then traps focus, makes the rest of the page inert, and closes on `Esc`; none of that is rebuilt. It rides `--z-overlay`, and the page behind does not scroll.
 - **The title is the name.** `aria-labelledby` points at `.modal-title`. A confirmation that needs the answer to proceed uses `role="alertdialog"` and `aria-describedby` on the body.
-- **Focus goes to a control, never to the panel.** The first control, or for a destructive confirmation the *least* destructive one (Cancel). On close it returns to the control that opened the modal.
+- **Focus goes to a control, never to the panel.** The first control, or for a destructive confirmation the *least* destructive one (Cancel), or with changes not yet saved the one that keeps them (Keep editing). On close it returns to the control that opened the modal.
 - **Closing (RIGID).** `Esc` always closes. A click on the scrim closes too, **except** in a `role="alertdialog"` and whenever the modal holds data not yet saved. The close button is always present, so the way out never depends on a gesture.
-- **Actions: one primary, at the end.** A destructive action is `.btn-danger` and is never the default focus. A modal has at most two actions and no third "learn more" link; that goes in the body.
+- **Actions: at most three, one filled, at the end (6.2.0).** One action is filled, `.btn-primary`, or `.btn-danger` for a destructive one, which is never the default focus, and it comes last. The others are quiet and go lightest first, so the safe action sits beside the filled one: with three, `.btn-ghost`, `.btn-secondary`, the filled one, all `.btn-sm`, so they hold one line at 480px (at the default size the last one wraps). The case three are for, drawn on the site, is leaving with changes not yet saved: *Discard and leave* (`.btn-ghost`, not `.btn-danger`: it drops an edit and deletes nothing), *Keep editing* (`.btn-secondary`, the initial focus), *Save and leave* (`.btn-primary`); `Esc` and the close button count as *Keep editing*, and it is a `role="alertdialog"`, so the scrim does not close it. A "learn more" link is never an action; it goes in the body.
 - **Never stack.** A modal opened from a modal is a flow that wants a page.
-- **Small screens:** at ≤480px the panel keeps `--s-4` of margin on each side, the actions stack at full width, and the body scrolls inside the panel. A panel anchored to the bottom is a different component and is not this one.
+- **Small screens:** at ≤480px the panel keeps `--s-4` of margin on each side, the actions stack at full width in the same order, so the filled one ends at the bottom, and the body scrolls inside the panel. A panel anchored to the bottom is a different component and is not this one.
 - **Motion.** In: the panel fades in and grows from 0.96 about its centre, the Lightbox's entrance; out: the same, faster. Reduced motion: instant. Rows in the § 06.4 index.
 - **No state matrix beyond `default`.** The panel is never focused or pressed itself (§ 3.0.1); the controls inside carry their own states.
 
 
 **Variants.**
 - `size` — 480 (default) · `.modal-wide`
-**Do / Don't.** Do ask one thing and give it two clear answers. Don't use a modal to show a message that needs no reply: that is an Alert or a Toast.
+**Do / Don't.** Do ask one thing and give it two or three clear answers, one of them filled. Don't use a modal to show a message that needs no reply: that is an Alert or a Toast.
 
 ### Lightbox
 
