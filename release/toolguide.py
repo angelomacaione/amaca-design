@@ -28,7 +28,8 @@ ROWS = [
      "add `https://www.amaca.design/mcp` as a remote MCP server; in Claude Code, "
      "`claude mcp add --transport http amaca https://www.amaca.design/mcp`, or install the Agent Plugin, which brings it "
      "with the skill. No key and nothing to install: "
-     "the agent lists the components, reads one with its contract and CSS, the tokens, a section of DESIGN.md and this guide, "
+     "the agent first asks whether what the user wants is in the system, and is told to ask the user when it is not (resolve_request), "
+     "lists the components, reads one with its contract and CSS, the tokens, a section of DESIGN.md and this guide, "
      "and checks the code it wrote against the system (check_compliance)",
      None),
     ("Claude Code",

@@ -338,4 +338,4 @@ function check(repo, source) {
   };
 }
 
-module.exports = { check, tokens, nearest };
+module.exports = { check, tokens, nearest, SPACING, RADIUS, BORDER, KEYWORD_EASE };
