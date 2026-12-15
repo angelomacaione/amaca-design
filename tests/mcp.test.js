@@ -277,6 +277,36 @@ test('the tool descriptions carry the off-system rule and the self-check, for cl
   assert.match(text(miss), /off-system/);
 });
 
+// ---------------------------------------------------------------- the server's own words follow L4 (v6.2.0)
+
+test('instructions and get_tokens carry L4: an off-scale value stops and asks', () => {
+  assert.match(rpc('initialize', {}).result.instructions, /off-scale[^.]*stop and ask \(L4\)/);
+  const tools = Object.fromEntries(rpc('tools/list').result.tools.map((t) => [t.name, t]));
+  assert.match(tools.get_tokens.description, /off-scale[^.]*\. Pass it to resolve_request and ask the user \(L4\)/);
+});
+
+test('check_compliance: a snap tells the agent to ask when the user asked for the value; an off-registry class is not composed around', () => {
+  const r = JSON.parse(text(call('check_compliance', { code: '<style>.x{padding:14px;transition:opacity 300ms}</style><button class="btn btn-big">x</button>' })));
+  const by = (rule) => r.findings.find((f) => f.rule === rule).fix;
+  assert.match(by('raw-px'), /If the user asked for 14px, do not snap: ask them, L4/);
+  assert.match(by('raw-duration'), /If the user asked for 300ms, do not snap/);
+  assert.match(by('class-off-registry'), /remove it and ask the user \(resolve_request\)/);
+  assert.doesNotMatch(by('class-off-registry'), /compose the canonical ones/);
+});
+
+test('get_component reads a name the way resolve_request does: served, pointed, or off-system with its question', () => {
+  assert.equal(JSON.parse(text(call('get_component', { name: 'Date Picker' }))).name, 'date-picker');
+  assert.equal(JSON.parse(text(call('get_component', { name: 'buttons' }))).name, 'button');
+  const pricing = call('get_component', { name: 'pricing card' });
+  assert.equal(pricing.isError, true);
+  assert.match(text(pricing), /Built as a Card[\s\S]*get_component "card"/);
+  assert.match(text(call('get_component', { name: 'grid' })), /Read it with get_design_section "Containers"/);
+  const car = text(call('get_component', { name: 'carousel' }));
+  assert.match(car, /"action": "ask_user"/);
+  assert.match(car, /Stop: ask the owner/);
+  assert.match(JSON.parse(text(call('get_component', { name: 'card' }))).next, /carousel of cards\) is off-system: pass it to resolve_request/);
+});
+
 // ---------------------------------------------------------------- resolve_request: the absence becomes an answer (v6.2.0)
 // The benchmark of 2026-10-26: agents knew the carousel was missing and the 14px off the scale, and built them anyway.
 

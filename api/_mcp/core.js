@@ -28,7 +28,9 @@ const FILES = ['DESIGN.md', 'llms.txt', 'r/registry.json', 'r/*.json', 'styles/t
 const INSTRUCTIONS =
   'Amaca is a dark-first, token-only design system. Before building what the user asked for, pass the components ' +
   'it needs and every raw value it names to resolve_request: where it answers ask_user, put its question to the user ' +
-  'and wait; never compose, substitute or extend the system in their place. Before writing a component, read it with ' +
+  'and wait; never compose, substitute or extend the system in their place. The scales are closed: a value that is ' +
+  'not on one is off-scale, so stop and ask (L4), never snap it, carry it in a class or retune a token. ' +
+  'Before writing a component, read it with ' +
   'get_component: its contract (usage, parts and their tokens, rules, variants) and its CSS. ' +
   'Reference every value by name, var(--token); never hardcode a hex, a px or an easing. ' +
   'Use get_design_section for a rule the contract only cites, get_tokens for the scales, and ' +
@@ -42,6 +44,9 @@ const INSTRUCTIONS =
 // descriptions too, and get_component repeats the second in its answer.
 const OFF_SYSTEM = 'A component not in this list is off-system: tell the user and ask before building it; never compose it from these.';
 const SELF_CHECK = 'Write it with tokens only, then run check_compliance on your code before handing it over.';
+// v6.2.0: the same benchmark found agents snapping a value the user asked for, or retuning a token to reach it. L4 rides
+// on get_tokens, the tool an agent reads when it looks for the step.
+const OFF_SCALE = 'The scales are closed: a value the user asks for that is not a token here is off-scale. Pass it to resolve_request and ask the user (L4); never snap it in silence, never add a token or change its value.';
 
 // ---------------------------------------------------------------- the files
 
@@ -91,15 +96,18 @@ function listComponents(repo) {
 function getComponent(repo, args) {
   const raw = String((args && args.name) || '').trim().toLowerCase().replace(/^@amaca\//, '');
   if (!raw) throw new ToolError('name is required: one of ' + Object.keys(repo.items).join(', '));
-  const item = repo.items[raw];
+  let item = repo.items[raw];
   if (!item) {
-    const near = Object.keys(repo.items).filter((n) => n.includes(raw) || raw.includes(n));
-    throw new ToolError(
-      `No component named "${raw}".` +
-        (near.length ? ` Did you mean: ${near.join(', ')}?` : '') +
-        ` Components: ${Object.keys(repo.items).join(', ')}.` +
-        ` If none of them is what the user needs, it is off-system (DESIGN.md § 3.0): tell the user and ask before building it; do not compose it from these.`
-    );
+    // v6.2.0: a name it does not hold goes through resolve_request's reading of § 3.0, so "date picker" is served and a
+    // carousel comes back with the same verdict and the same question, not a list to compose from
+    const v = resolveComponent(repo, raw.replace(/-/g, ' '));
+    if (v.component && !v.note) item = repo.items[v.component];
+    else if (v.verdict === 'on-system') {
+      throw new ToolError(`No component named "${raw}". ` + (v.component ? `${v.note} Call get_component "${v.component}".` : (v.note ? `${v.note} Read it with ${v.next}.` : `It is in the system without a registry item: read it with ${v.next}.`)));
+    } else {
+      throw new ToolError(`No component named "${raw}": it is off-system. ` + json({ verdict: v.verdict, action: v.action, reason: v.reason, do_not: v.do_not, question: v.question, ...(v.near ? { near: v.near } : {}) }) +
+        `\nPut the question to the user and wait; do not compose it from other components. Components: ${Object.keys(repo.items).join(', ')}.`);
+    }
   }
   const want = new Set((args && args.include) || ['contract', 'css', 'html']);
   const out = {
@@ -114,7 +122,7 @@ function getComponent(repo, args) {
     (want.has('css') && /\.css$/.test(f.path)) || (want.has('html') && /\.html$/.test(f.path))
   );
   if (files.length) out.files = files.map((f) => ({ path: f.target || f.path, content: f.content || '' }));
-  out.next = SELF_CHECK;
+  out.next = `${SELF_CHECK} What it holds is yours; a new kind built from it (a carousel of ${item.name}s) is off-system: pass it to resolve_request first.`;
   return json(out);
 }
 
@@ -512,7 +520,7 @@ const TOOLS = [
   {
     name: 'get_tokens',
     title: 'Get Amaca tokens',
-    description: 'The design tokens as CSS custom properties (tokens.css) or as W3C DTCG JSON, whole or one family: primary, obsidian, s (space), r (radius), t (type), d (duration), ease, sh (shadow), z.',
+    description: 'The design tokens as CSS custom properties (tokens.css) or as W3C DTCG JSON, whole or one family: primary, obsidian, s (space), r (radius), t (type), d (duration), ease, sh (shadow), z. ' + OFF_SCALE,
     inputSchema: {
       type: 'object',
       properties: {
