@@ -675,9 +675,9 @@ The aggregate of every ratified state row. A generator reads this table and neve
 | `.btn-primary` | default | `--primary-500` | `--primary-500` | `--obsidian-050` | `--sh-2` | — | § 6.3 · light label on primary, 2.83 : 1 |
 | `.btn-primary` | hover | `--primary-500` | `--primary-500` | `--obsidian-050` | `--sh-glow` + `--sh-3` | fill is bounded, no lighten — § 6.3 | § 6.3 · light label on primary, 2.83 : 1 |
 | `.btn-primary` | active | `--primary-600` | `--primary-600` | — | `--sh-1` | `transform: scale(.97)` on `--d-quick` · `--ease-spring` (L8) · no scale under reduced motion · label 4.09 : 1 | — |
-| `.btn-secondary` | default | `--surface-raised` | `--border` | `--text` | — | | — |
-| `.btn-secondary` | hover | `--obsidian-700` | `--border-strong` | — | — | | — |
-| `.btn-secondary` | active | `--obsidian-600` | `--obsidian-500` | — | — | one step past hover | — |
+| `.btn-secondary` | default | `--obsidian-700` | `--border-strong` | `--text` | — | one step above a card: fill and edge both outweigh `.btn-outline`'s edge, on the page and on a card | — |
+| `.btn-secondary` | hover | `--obsidian-600` | `--obsidian-500` | — | — | | — |
+| `.btn-secondary` | active | `--obsidian-500` | `--obsidian-400` | — | — | one step past hover | — |
 | `.btn-ghost` | default | transparent | transparent | `--text` | — | sits inside cards | — |
 | `.btn-ghost` | hover | `--text` × `--tint-fill` | — | — | — | a wash of the label, so it shows on any ground: 1.15 : 1 on the page, 1.22 : 1 on a card | — |
 | `.btn-ghost` | active | `--text` × `--tint-fill-deep` | — | — | — | one step past hover | — |
@@ -1120,7 +1120,7 @@ A small drawing that **names an action or a state** beside a label, or in place 
 | Variant | Background | Text | Use |
 |---|---|---|---|
 | `.btn-primary` | `--primary-500` | `--obsidian-050` | One per screen — the affirmative action |
-| `.btn-secondary` | `--obsidian-800` | `--obsidian-100` | Neutral action |
+| `.btn-secondary` | `--obsidian-700` | `--obsidian-100` | Neutral action — weighs more than outline, less than primary |
 | `.btn-ghost` | transparent | `--obsidian-100` | Tertiary — sits inside cards |
 | `.btn-outline` | transparent | `--obsidian-100` | Bordered tertiary — hover borrows the magenta edge |
 | `.btn-danger` | `--danger` | `--obsidian-950` | Destructive only |
@@ -1128,6 +1128,7 @@ A small drawing that **names an action or a state** beside a label, or in place 
 
 **Rules:**
 - One `.btn-primary` per screen. Everything else recedes.
+- **Weight, in order: primary, secondary, outline, ghost.** Secondary carries a fill one step above a card and the strong edge, so it outweighs the outline's bare edge on the page and on a card alike; ghost has neither until hover. Pick the variant by how much the action matters, never by the ground it sits on.
 - **Sizes: 32 · 40 · 48.** `.btn-sm` is `--s-8` tall, the default `--s-10`, `.btn-lg` `--s-12` — declared as `min-height` with no block padding, so the height is the number and not a sum of padding and line-height. Inline padding `--s-4` · `--s-6` · `--s-8`; label `--t-small` on `.btn-sm`, `--t-body` on the other two. Size signals density, not importance: the variant does that.
 - **Touch.** On a coarse pointer every `.btn` grows to at least 44px tall and every `.btn-icon` 44px wide — the § 6 floor. `.btn-lg` already clears it; dense desktop keeps 32.
 - **Icon + label.** `<svg class="icon">` leading or trailing, 14px, `currentColor`, `aria-hidden="true"`; the gap is `--s-2`, always, and the label stays.
