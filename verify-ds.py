@@ -1826,6 +1826,14 @@ def c136():
         fails.append("playwright.config.mjs: the two passes, motion and reduced motion, are not both there")
     if "0.1% of the pixels" not in read(DESIGN):
         fails.append("DESIGN.md › Versioning does not state the visual pass and its 0.1%")
+    # v6.2.0: the pages that teach the system are shot too; a guide id that no longer names a section shoots nothing
+    g = re.search(r"const GUIDE = \[([^\]]*)\]", read(ROOT / "tests" / "visual" / "demos.spec.mjs"))
+    ids = re.findall(r"'([a-z0-9-]+)'", g.group(1)) if g else []
+    if not ids:
+        fails.append("demos.spec.mjs: no GUIDE list, the pages that are not components are not shot")
+    for i in ids:
+        if not re.search(r'<section class="section[^"]*" id="' + i + '"', read(INDEX)):
+            fails.append(f"demos.spec.mjs: GUIDE names {i}, which is no section of the site")
     return fails
 
 @check("128", "Every download card is its bundle: what it lists is in the zip, and every file its steps name is there or in the user's own repo",
