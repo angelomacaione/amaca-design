@@ -490,8 +490,8 @@
 .btn-primary:hover{background:var(--primary-500);color:var(--obsidian-050);border-color:var(--primary-500);box-shadow:var(--sh-glow), var(--sh-3)}
 .btn-secondary{background:var(--surface-raised);color:var(--text);border-color:var(--border)}
 .btn-secondary:hover{background:var(--obsidian-700);border-color:var(--border-strong)}
-.btn-ghost{color:var(--text);background:transparent}
-.btn-ghost:hover{background:var(--obsidian-800)}
+.btn-ghost{--tint-hue:var(--text);color:var(--text);background:transparent}
+.btn-ghost:hover{background:color-mix(in srgb, var(--tint-hue) calc(var(--tint-fill) * 100%), transparent)}  /* a wash of the label, not a step of the ramp: it shows on the page and on a card alike (6.2.0) */
 .btn-outline{background:transparent;color:var(--text);border-color:var(--border-strong)}
 .btn-outline:hover{border-color:var(--primary-500);color:var(--primary-400)}
 .btn-danger{background:var(--danger);color:var(--obsidian-950)}
@@ -500,7 +500,7 @@
    the outline takes the link's pressed magenta. Only the primary moves: it gives under the finger on the spring (L8). */
 .btn-primary:active:not(:disabled){background:var(--primary-600);border-color:var(--primary-600);box-shadow:var(--sh-1);transform:scale(.97)}
 .btn-secondary:active:not(:disabled){background:var(--obsidian-600);border-color:var(--obsidian-500)}
-.btn-ghost:active:not(:disabled){background:var(--obsidian-700)}
+.btn-ghost:active:not(:disabled){background:color-mix(in srgb, var(--tint-hue) calc(var(--tint-fill-deep) * 100%), transparent)}
 .btn-outline:active:not(:disabled){border-color:var(--primary-600);color:var(--primary-500)}
 .btn-danger:active:not(:disabled){filter:none;background:color-mix(in srgb, var(--danger) 85%, var(--obsidian-950))}
 .btn-floating:active:not(:disabled){border-color:var(--obsidian-500)}

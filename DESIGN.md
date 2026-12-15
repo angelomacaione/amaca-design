@@ -157,7 +157,7 @@ Role aliases on the obsidian ramp: no new values, a name for what each step does
 
 **A component reaches for the role by meaning, not by value (v6.1.0).** A text colour reads `--text`, `--text-secondary` or `--text-muted`; a border reads `--border-subtle`, `--border` or `--border-strong`; the resting fill of a page, a well, a field or a raised panel reads its `--surface-*`. Two names can share a value and mean different things: `--obsidian-800` is the fill of a card and the line of a divider, `--obsidian-850` the rest of a field and the head of a table. The ramp stays where no role holds the meaning, and that is not drift:
 
-- **A state fill**: hover, active, selected and current steps (`.btn-ghost:hover`, `.pagination-link[aria-current="page"]`). A state is one step along the ramp, not a surface.
+- **A state fill**: hover, active, selected and current steps (`.btn-secondary:hover`, `.pagination-link[aria-current="page"]`). A state is one step along the ramp, not a surface.
 - **A part that is not a surface**: avatars, dots, swatches, media placeholders, skeleton bars, a line drawn as a fill.
 - **A panel with a fill of its own**: toast, alert, popover, the head of a table, the demo stages of the site.
 - **A border on `--obsidian-100`, `--obsidian-400` or `--obsidian-500`**, which no border role names.
@@ -679,8 +679,8 @@ The aggregate of every ratified state row. A generator reads this table and neve
 | `.btn-secondary` | hover | `--obsidian-700` | `--border-strong` | — | — | | — |
 | `.btn-secondary` | active | `--obsidian-600` | `--obsidian-500` | — | — | one step past hover | — |
 | `.btn-ghost` | default | transparent | transparent | `--text` | — | sits inside cards | — |
-| `.btn-ghost` | hover | `--obsidian-800` | — | — | — | | — |
-| `.btn-ghost` | active | `--obsidian-700` | — | — | — | one step past hover | — |
+| `.btn-ghost` | hover | `--text` × `--tint-fill` | — | — | — | a wash of the label, so it shows on any ground: 1.15 : 1 on the page, 1.22 : 1 on a card | — |
+| `.btn-ghost` | active | `--text` × `--tint-fill-deep` | — | — | — | one step past hover | — |
 | `.btn-outline` | default | transparent | `--border-strong` | `--text` | — | | — |
 | `.btn-outline` | hover | — | `--primary-500` | `--primary-400` | — | | — |
 | `.btn-outline` | active | — | `--primary-600` | `--primary-500` | — | the link's pressed magenta | — |
