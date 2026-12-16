@@ -1,11 +1,11 @@
 ---
 name: Amaca
-version: 6.1.0
-updated: 2026-11-23
+version: 6.2.0
+updated: 2026-12-16
 author: Angelo Macaione
 license: MIT
 canonical: https://github.com/angelomacaione/amaca-design
-last_synced: 2026-11-23
+last_synced: 2026-12-16
 deploy_targets: [html, react, figma, dtcg]
 colors:
   primary: "#F051D5"
@@ -80,7 +80,7 @@ rounded:
 
 # AMACA DESIGN SYSTEM — `design.md`
 
-> **Version** 6.1.0 — 2026.11.23
+> **Version** 6.2.0 — 2026.12.16
 > **Author** Angelo Macaione
 > **Audience** AI coding assistants (Cursor, Copilot, Claude Code, Cline, Aider, Continue) and humans pairing with them inside an IDE.
 > **Purpose** The contract, read a section at a time: by an agent through the MCP server (`get_design_section`), by a rules file that points here, or by a person. Do not paste it whole into a rules file or import it into one: it is 459 KB, and a file a tool loads at every launch must stay short (§ IDE integration). Every output the model produces against this system should sound, look, and behave like the rest of the work.
@@ -157,12 +157,12 @@ Role aliases on the obsidian ramp: no new values, a name for what each step does
 
 **A component reaches for the role by meaning, not by value (v6.1.0).** A text colour reads `--text`, `--text-secondary` or `--text-muted`; a border reads `--border-subtle`, `--border` or `--border-strong`; the resting fill of a page, a well, a field or a raised panel reads its `--surface-*`. Two names can share a value and mean different things: `--obsidian-800` is the fill of a card and the line of a divider, `--obsidian-850` the rest of a field and the head of a table. The ramp stays where no role holds the meaning, and that is not drift:
 
-- **A state fill**: hover, active, selected and current steps (`.btn-ghost:hover`, `.pagination-link[aria-current="page"]`). A state is one step along the ramp, not a surface.
+- **A state fill**: hover, active, selected and current steps (`.btn-secondary:hover`, `.pagination-link[aria-current="page"]`). A state is one step along the ramp, not a surface.
 - **A part that is not a surface**: avatars, dots, swatches, media placeholders, skeleton bars, a line drawn as a fill.
 - **A panel with a fill of its own**: toast, alert, popover, the head of a table, the demo stages of the site.
 - **A border on `--obsidian-100`, `--obsidian-400` or `--obsidian-500`**, which no border role names.
 
-`check_compliance` flags `raw-ramp-in-component` where code writes a step whose role has the same value and the same kind (a `color` on 100, 200 or 300; a border on 600, 700 or 800). It is a warning in v6.1.0 and an error from the next release.
+`check_compliance` flags `raw-ramp-in-component` where code writes a step whose role has the same value and the same kind (a `color` on 100, 200 or 300; a border on 600, 700 or 800). It was a warning for one release in v6.1.0; it is an error from v6.2.0.
 
 ### Color · brand (Magenta primary)
 
@@ -640,7 +640,7 @@ Every component below maps 1:1 to a class in `styles/components.css`. **Reuse cl
 | Diagrams | `.diagram` `.diagram-canvas` `.diagram-caption` `.diagram-legend*` | canonical | § 3.44 |
 | Presentations | `.slide-*` `.deck-*` | canonical | § 3.45 — a template (Applied) |
 | Case study | `.cs-hero` `.cs-hero-title` `.cs-hero-lede` `.cs-meta` `.cs-dossier` `.cs-section` `.cs-section-title` `.cs-section-body` `.cs-pull` `.cs-figure` `.cs-img` `.cs-img-hint` `.cs-figure-caption` `.cs-points` `.cs-point` `.cs-point-title` `.cs-point-body` `.cs-stats` `.cs-note` `.cs-note-label` `.cs-more` `.cs-more-grid` `.cs-card` `.cs-card-meta` `.cs-card-media` `.cs-card-title` `.cs-card-text` `.cs-card-tags` | canonical | § 3.46 — a page template: it composes Button, Chip, Lightbox, Divider and Card — a template (Applied) |
-| Empty state · File upload | — | off-system | Stop and ask |
+| Empty state · File upload | — | off-system | Stop and ask. A chat's files are Chat (§ 3.35): `.chat-attach` and the drop area `.chat-drop`, since 6.2.0; a file field in a form is not |
 | *Documentation-site chrome* | `.ty-*` `.law-*` `.subsection*` `.page-*` `.kit*` `.dl-*` `.navbar-demo*` `.do` `.dont` `.do-dont` `.usage*` `.states-row` `.state` `.state-cap` `.device-preview` `.device-preview-inner` `.ai-card` `.ai-card-lede` `.ai-rules` `.modal-demo*` `.drawer-demo*` `.grid-demo*` `.replay-btn` `.ruler-row` `.motion-row` `.focus-cap` `.focus-demo` `.focus-row` `.input-focus-demo` `.a11y-*` `.help` `.type-specimen` `.ai-card*` `.*-anatomy-*` `.chat-demo*` `.loader-comp*` `.loader-device*` `.loader-scale*` `.loader-variant*` `.edgeLabel` `.nodeLabel` | site-only | Not the contract. The doc-site colour swatch that held `.chip` until v4.1.0 is renamed `.swatch-chip` and falls under `.swatch*`; `.chip` is the § 3.15 component |
 
 **Reading the `css-only` rows.** They are a debt register, not a category. Each one names the release that clears it. A `css-only` row that outlives its milestone is a defect, not a state.
@@ -675,12 +675,12 @@ The aggregate of every ratified state row. A generator reads this table and neve
 | `.btn-primary` | default | `--primary-500` | `--primary-500` | `--obsidian-050` | `--sh-2` | — | § 6.3 · light label on primary, 2.83 : 1 |
 | `.btn-primary` | hover | `--primary-500` | `--primary-500` | `--obsidian-050` | `--sh-glow` + `--sh-3` | fill is bounded, no lighten — § 6.3 | § 6.3 · light label on primary, 2.83 : 1 |
 | `.btn-primary` | active | `--primary-600` | `--primary-600` | — | `--sh-1` | `transform: scale(.97)` on `--d-quick` · `--ease-spring` (L8) · no scale under reduced motion · label 4.09 : 1 | — |
-| `.btn-secondary` | default | `--surface-raised` | `--border` | `--text` | — | | — |
-| `.btn-secondary` | hover | `--obsidian-700` | `--border-strong` | — | — | | — |
-| `.btn-secondary` | active | `--obsidian-600` | `--obsidian-500` | — | — | one step past hover | — |
+| `.btn-secondary` | default | `--obsidian-700` | `--border-strong` | `--text` | — | one step above a card: fill and edge both outweigh `.btn-outline`'s edge, on the page and on a card | — |
+| `.btn-secondary` | hover | `--obsidian-600` | `--obsidian-500` | — | — | | — |
+| `.btn-secondary` | active | `--obsidian-500` | `--obsidian-400` | — | — | one step past hover | — |
 | `.btn-ghost` | default | transparent | transparent | `--text` | — | sits inside cards | — |
-| `.btn-ghost` | hover | `--obsidian-800` | — | — | — | | — |
-| `.btn-ghost` | active | `--obsidian-700` | — | — | — | one step past hover | — |
+| `.btn-ghost` | hover | `--text` × `--tint-fill` | — | — | — | a wash of the label, so it shows on any ground: 1.15 : 1 on the page, 1.22 : 1 on a card | — |
+| `.btn-ghost` | active | `--text` × `--tint-fill-deep` | — | — | — | one step past hover | — |
 | `.btn-outline` | default | transparent | `--border-strong` | `--text` | — | | — |
 | `.btn-outline` | hover | — | `--primary-500` | `--primary-400` | — | | — |
 | `.btn-outline` | active | — | `--primary-600` | `--primary-500` | — | the link's pressed magenta | — |
@@ -819,6 +819,13 @@ The aggregate of every ratified state row. A generator reads this table and neve
 | `.chip-dismiss` | default | transparent | none | `--text-muted` | — | its own target, inside a static chip | — |
 | `.chip-dismiss` | hover | — | — | `--text` | — | | — |
 | `.chip-dismiss` | focus-visible | — | — | — | `--ring-halo` | outline offset `-1px`, inside the chip's own box | — |
+| `.chat-attach` | default | `--surface-raised` | `1px solid --border` | `--text` | — | `--r-md` · status `--text-muted` with its icon | — |
+| `.chat-attach` | loading | — | — | — | — | `.is-loading` · `clock` and the percentage in words · the bar `--s-0-5`, aria-hidden | — |
+| `.chat-attach` | error | — | — | — | — | `.is-error` · edge `--danger` at `--tint-edge` · status `--danger` with `triangle-alert` · Retry in the line | — |
+| `.chat-attach-remove` | default | transparent | none | `--text-muted` | — | the glyph is the box · target `--target-dense`, `--target-touch` under 720px | — |
+| `.chat-attach-remove` | hover | — | — | `--text` | — | | — |
+| `.chat-attach-remove` | focus-visible | — | — | — | `--ring-halo` | outline offset `-1px` | — |
+| `.chat-attach-retry` | focus-visible | — | — | — | `--ring-halo` | outline offset `-1px` · target `--target-touch` | — |
 | `.link` | default | — | — | `--primary-400` | — | `text-decoration: underline` · `--bw-1` · offset `--s-1` · `--r-sm` | — |
 | `.link` | hover | — | — | `--primary-300` | — | underline thickens to `--bw-2` | — |
 | `.link` | focus-visible | — | — | — | `--ring-halo` | outline `2px var(--obsidian-100)`, offset `3px` | — |
@@ -923,7 +930,7 @@ A small drawing that **names an action or a state** beside a label, or in place 
 <svg class="icon icon-fill" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M8 1.5a6.5 6.5 0 1 0 0 13A6.5 6.5 0 0 0 8 1.5zM8 3.9L12.1 8 8 12.1 3.9 8z"/></svg>
 
 <!-- alone, with a meaning: the name sits on the svg -->
-<svg class="icon icon-md" viewBox="0 0 16 16" role="img" aria-label="Warning"><path d="M8 2l6.25 11.25H1.75z"/><path d="M8 6.5v3M8 11.25v.25"/></svg>
+<svg class="icon icon-md" viewBox="0 0 16 16" role="img" aria-label="Warning"><path d="M8 1.75l6.25 12.5H1.75z"/><path d="M8 7.5v1.5M8 11.5v.25"/></svg>
 ```
 
 | Part | Class | Note |
@@ -944,7 +951,7 @@ A small drawing that **names an action or a state** beside a label, or in place 
 | `check` | line | `<path d="M3 8.5l3 3 7-7.5"/>` | Done, selected, success |
 | `edit` | line | `<path d="M10.5 2.75l2.75 2.75-7.5 7.5L2.5 13.5l.5-3.25z"/><path d="M9 4.25l2.75 2.75"/>` | Edit |
 | `download` | line | `<path d="M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10M8 2.5v7M4.75 6.75L8 10l3.25-3.25"/>` | Download |
-| `trash` | line | `<path d="M2.5 4.5h11M6 4.5V3a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 .5.5v1.5"/><path d="M3.75 4.5l.6 8.4a1 1 0 0 0 1 .95h5.3a1 1 0 0 0 1-.95l.6-8.4"/><path d="M6.75 7v4M9.25 7v4"/>` | Delete |
+| `trash` | line | `<path d="M2.5 4.5h11M6.25 4.5V3a.5.5 0 0 1 .5-.5h2.5a.5.5 0 0 1 .5.5v1.5"/><path d="M3.75 4.5l.6 8.4a1 1 0 0 0 1 .95h5.3a1 1 0 0 0 1-.95l.6-8.4"/><path d="M6.75 7v4M9.25 7v4"/>` | Delete |
 | `play` | line | `<path d="M3.11 3.72a1.22 1.22 0 0 1 1.84-1.06l7.33 4.28a1.22 1.22 0 0 1 0 2.11l-7.33 4.28A1.22 1.22 0 0 1 3.11 12.28z"/>` | Play |
 | `pause` | line | `<path d="M3.29 3.29a.79 .79 0 0 1 .79-.79l1.57 0a.79 .79 0 0 1 .79 .79l0 9.43a.79 .79 0 0 1-.79 .79l-1.57 0a.79 .79 0 0 1-.79-.79z"/><path d="M9.57 3.29a.79 .79 0 0 1 .79-.79l1.57 0a.79 .79 0 0 1 .79 .79l0 9.43a.79 .79 0 0 1-.79 .79l-1.57 0a.79 .79 0 0 1-.79-.79z"/>` | Pause |
 | `rotate-ccw` | line | `<path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.5 1.83L2 5.33"/><path d="M2 2v3.33h3.33"/>` | Replay, try again |
@@ -979,7 +986,7 @@ A small drawing that **names an action or a state** beside a label, or in place 
 | `panel-left` | line | `<rect x="2" y="2.5" width="12" height="11" rx="1.75"/><path d="M6 2.5v11"/>` | Sidebar |
 | `panel-right` | line | `<rect x="2" y="2.5" width="12" height="11" rx="1.75"/><path d="M10 2.5v11"/>` | Side panel |
 | `search` | line | `<circle cx="7" cy="7" r="4.75"/><path d="M13.5 13.5l-3.1-3.1"/>` | Search |
-| `settings` | line | `<path d="M6.5 3.76L6.77 1.92L9.23 1.92L9.5 3.76L10.92 4.58L12.65 3.9L13.88 6.03L12.42 7.18L12.42 8.82L13.88 9.97L12.65 12.1L10.92 11.42L9.5 12.24L9.23 14.08L6.77 14.08L6.5 12.24L5.08 11.42L3.35 12.1L2.12 9.97L3.58 8.82L3.58 7.18L2.12 6.03L3.35 3.9L5.08 4.58z"/><circle cx="8" cy="8" r="2"/>` | Settings |
+| `settings` | line | `<path d="M6.5 3.76L6.77 1.92L9.23 1.92L9.5 3.76L10.92 4.58L12.65 3.9L13.88 6.03L12.42 7.18L12.42 8.82L13.88 9.97L12.65 12.1L10.92 11.42L9.5 12.24L9.23 14.08L6.77 14.08L6.5 12.24L5.08 11.42L3.35 12.1L2.12 9.97L3.58 8.82L3.58 7.18L2.12 6.03L3.35 3.9L5.08 4.58z"/><circle cx="8" cy="8" r="1.75"/>` | Settings |
 | `configurations` | line | `<path d="M9.56 11.91H2.53M13.47 4.09H6.44"/><circle cx="11.91" cy="11.91" r="2.34"/><circle cx="4.09" cy="4.09" r="2.34"/>` | Configure, adjust, filter |
 | `component` | line | `<path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/>` | A component |
 | `code` | line | `<path d="M4.75 5.25L2 8l2.75 2.75M11.25 5.25L14 8l-2.75 2.75M9 3l-2 10"/>` | Code view |
@@ -988,10 +995,10 @@ A small drawing that **names an action or a state** beside a label, or in place 
 
 | Name | Style | Drawing | Use |
 |---|---|---|---|
-| `info` | line | `<circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v4M8 4.75v.5"/>` | Neutral information |
-| `triangle-alert` | line | `<path d="M8 2l6.25 11.25H1.75z"/><path d="M8 6.5v3M8 11.25v.25"/>` | Needs attention: warning, error |
+| `info` | line | `<circle cx="8" cy="8" r="6.25"/><path d="M8 7.75v3.5M8 4.75v.5"/>` | Neutral information |
+| `triangle-alert` | line | `<path d="M8 1.75l6.25 12.5H1.75z"/><path d="M8 7.5v1.5M8 11.5v.25"/>` | Needs attention: warning, error |
 | `clock` | line | `<circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/>` | Time |
-| `calendar` | line | `<rect x="2" y="3" width="12" height="11" rx="1.75"/><path d="M2 6.5h12M5 1.75v2.75M11 1.75v2.75"/>` | Date |
+| `calendar` | line | `<rect x="2" y="3" width="12" height="11" rx="1.75"/><path d="M2 6.5h12M5 1.75v2.25M11 1.75v2.25"/>` | Date |
 | `eye` | line | `<path d="M1.75 8S4.25 3.5 8 3.5 14.25 8 14.25 8 11.75 12.5 8 12.5 1.75 8 1.75 8z"/><circle cx="8" cy="8" r="2"/>` | Show |
 | `eye-off` | line | `<path d="M7.12 3.58C7.4 3.53 7.7 3.5 8 3.5C11.75 3.5 14.25 8 14.25 8C14.25 8 13.85 8.72 13.13 9.59M8.88 12.42C8.6 12.47 8.3 12.5 8 12.5C4.25 12.5 1.75 8 1.75 8C1.75 8 2.15 7.28 2.87 6.41"/><path d="M2.5 2.5l11 11"/>` | Hide |
 | `image` | line | `<rect x="2" y="2.75" width="12" height="10.5" rx="1.75"/><circle cx="5.75" cy="6.25" r="1"/><path d="M2.5 12l3.5-3.5 2.5 2.5 2-2 3 3"/>` | Image, placeholder |
@@ -1025,13 +1032,13 @@ A small drawing that **names an action or a state** beside a label, or in place 
 | Name | Style | Drawing | Use |
 |---|---|---|---|
 | `coin` | solid | `<path fill-rule="evenodd" d="M8 1.5a6.5 6.5 0 1 0 0 13A6.5 6.5 0 0 0 8 1.5zM8 3.9L12.1 8 8 12.1 3.9 8z"/>` | A credit |
-| `crown` | line | `<path d="M2.5 4.5l3 3L8 3l2.5 4.5 3-3-1 7h-9z"/><path d="M3.5 13.5h9"/>` | Admin |
+| `crown` | line | `<path d="M2.5 4.5l3 3L8 3l2.5 4.5 3-3-1 7h-9z"/><path d="M3.5 14h9"/>` | Admin |
 | `wrench` | line | `<path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/>` | Tester, tools |
 
 **Rules.**
 - **One hand (RIGID).** Every icon is on a 16 grid with a 14 live area. Most are outline: stroke 1.5 grid units, round caps and joins, no fill. A few read better solid and are marked `solid` in the album: user, coin, and the shapes, which exist in both styles. A solid icon has no outline around its fill and no hole drawn in the surface colour (a hole is part of the path). A drawing from another set, on another grid, or in a style the album does not list, is not an icon of the system. Three drawings adapt an open set to this grid and this stroke, and keep its notice in THIRD-PARTY-NOTICES.md: `paperclip`, `play` and `configurations` (Lucide, ISC), `wrench`, `pause` and `component` (Tabler, MIT).
 - **Inside the live area (RIGID).** The painted drawing, stroke included (0.75 outline, 0.5 solid), stays within 1 and 15 on both axes. The verifier measures every drawing of the album.
-- **Strokes that do not touch keep one unit clear (RIGID).** Two strokes of a drawing either touch, the stroke overlapping as the head on the shaft of an arrow, or leave at least one grid unit of air between their edges: 2.5 from centre to centre. Less, and at 16px the gap fills in and the two read as a smudge. The verifier measures every pair of strokes. Six drawings came before the rule and wait for a redraw, listed in the verifier and nowhere else accepted: `triangle-alert`, `info`, `calendar`, `crown`, `trash`, `settings`.
+- **Strokes that do not touch keep one unit clear (RIGID).** Two strokes of a drawing either touch, the stroke overlapping as the head on the shaft of an arrow, or leave at least one grid unit of air between their edges: 2.5 from centre to centre. Less, and at 16px the gap fills in and the two read as a smudge. The verifier measures every pair of strokes. Every drawing of the album holds it: the six that came before the rule were redrawn in v6.2.0.
 - **A pair is one drawing, mirrored (RIGID).** Up and down, left and right, ascending and descending: the second icon of a pair is the first reflected across the grid's centre line, never a second drawing. The verifier mirrors every pair the album names.
 - **One name per concept (RIGID).** `chevron-right` is one drawing, not three. Adding an icon means adding a row to the album, here and on the site; the verifier checks that every `svg.icon` of the site is an album drawing, and that every `.icon-fill` is a solid one.
 - **Colour is inherited.** The icon has no colour of its own: the container gives it, and the state (error, success) comes from the container. `.icon-muted` is the only role, and its colour is `--obsidian-300` so it holds 3:1 on every surface.
@@ -1120,7 +1127,7 @@ A small drawing that **names an action or a state** beside a label, or in place 
 | Variant | Background | Text | Use |
 |---|---|---|---|
 | `.btn-primary` | `--primary-500` | `--obsidian-050` | One per screen — the affirmative action |
-| `.btn-secondary` | `--obsidian-800` | `--obsidian-100` | Neutral action |
+| `.btn-secondary` | `--obsidian-700` | `--obsidian-100` | Neutral action — weighs more than outline, less than primary |
 | `.btn-ghost` | transparent | `--obsidian-100` | Tertiary — sits inside cards |
 | `.btn-outline` | transparent | `--obsidian-100` | Bordered tertiary — hover borrows the magenta edge |
 | `.btn-danger` | `--danger` | `--obsidian-950` | Destructive only |
@@ -1128,6 +1135,7 @@ A small drawing that **names an action or a state** beside a label, or in place 
 
 **Rules:**
 - One `.btn-primary` per screen. Everything else recedes.
+- **Weight, in order: primary, secondary, outline, ghost.** Secondary carries a fill one step above a card and the strong edge, so it outweighs the outline's bare edge on the page and on a card alike; ghost has neither until hover. Pick the variant by how much the action matters, never by the ground it sits on.
 - **Sizes: 32 · 40 · 48.** `.btn-sm` is `--s-8` tall, the default `--s-10`, `.btn-lg` `--s-12` — declared as `min-height` with no block padding, so the height is the number and not a sum of padding and line-height. Inline padding `--s-4` · `--s-6` · `--s-8`; label `--t-small` on `.btn-sm`, `--t-body` on the other two. Size signals density, not importance: the variant does that.
 - **Touch.** On a coarse pointer every `.btn` grows to at least 44px tall and every `.btn-icon` 44px wide — the § 6 floor. `.btn-lg` already clears it; dense desktop keeps 32.
 - **Icon + label.** `<svg class="icon">` leading or trailing, 14px, `currentColor`, `aria-hidden="true"`; the gap is `--s-2`, always, and the label stays.
@@ -2134,25 +2142,25 @@ A window that **interrupts the page to ask for a decision or to collect a piece 
 | Wide panel | `.modal-wide` | 720px, for a form of several fields or a table. The only other width |
 | Head | `.modal-head` `.modal-title` | Title at `--t-h6`, weight 700; the close is a small ghost icon button, § 3.6, its glyph on the content edge, level with the title, and its 32px target reaching into the padding (§ Size › Inline symmetry). Its focus ring is drawn inside the button (`outline-offset: -2px`, no halo): the one place the focus ring leaves the standard offset |
 | Body | `.modal-body` | `--t-body`, `--obsidian-200` |
-| Foot | `.modal-foot` | Actions at the end, `--s-2` apart; the primary action last |
+| Foot | `.modal-foot` | Up to three actions at the end, `--s-2` apart; the filled action last |
 
 **Rules.**
 - **The panel is the card's surface, not a new one.** Same fill, border and radius; what lifts it off the page is `--sh-4` and the `--scrim` behind it. A modal with a radius of its own is a second card shape.
 - **`--scrim` is a veil.** The page stays visible, dimmed and softened by `--blur-veil` (the Veil material). The Lightbox takes the Bar material, darker and more blurred, because it is a viewer.
 - **Open it with `showModal()`.** The browser then traps focus, makes the rest of the page inert, and closes on `Esc`; none of that is rebuilt. It rides `--z-overlay`, and the page behind does not scroll.
 - **The title is the name.** `aria-labelledby` points at `.modal-title`. A confirmation that needs the answer to proceed uses `role="alertdialog"` and `aria-describedby` on the body.
-- **Focus goes to a control, never to the panel.** The first control, or for a destructive confirmation the *least* destructive one (Cancel). On close it returns to the control that opened the modal.
+- **Focus goes to a control, never to the panel.** The first control, or for a destructive confirmation the *least* destructive one (Cancel), or with changes not yet saved the one that keeps them (Keep editing). On close it returns to the control that opened the modal.
 - **Closing (RIGID).** `Esc` always closes. A click on the scrim closes too, **except** in a `role="alertdialog"` and whenever the modal holds data not yet saved. The close button is always present, so the way out never depends on a gesture.
-- **Actions: one primary, at the end.** A destructive action is `.btn-danger` and is never the default focus. A modal has at most two actions and no third "learn more" link; that goes in the body.
+- **Actions: at most three, one filled, at the end (6.2.0).** One action is filled, `.btn-primary`, or `.btn-danger` for a destructive one, which is never the default focus, and it comes last. The others are quiet and go lightest first, so the safe action sits beside the filled one: with three, `.btn-ghost`, `.btn-secondary`, the filled one, all `.btn-sm`, so they hold one line at 480px (at the default size the last one wraps). The case three are for, drawn on the site, is leaving with changes not yet saved: *Discard and leave* (`.btn-ghost`, not `.btn-danger`: it drops an edit and deletes nothing), *Keep editing* (`.btn-secondary`, the initial focus), *Save and leave* (`.btn-primary`); `Esc` and the close button count as *Keep editing*, and it is a `role="alertdialog"`, so the scrim does not close it. A "learn more" link is never an action; it goes in the body.
 - **Never stack.** A modal opened from a modal is a flow that wants a page.
-- **Small screens:** at ≤480px the panel keeps `--s-4` of margin on each side, the actions stack at full width, and the body scrolls inside the panel. A panel anchored to the bottom is a different component and is not this one.
+- **Small screens:** at ≤480px the panel keeps `--s-4` of margin on each side, the actions stack at full width in the same order, so the filled one ends at the bottom, and the body scrolls inside the panel. A panel anchored to the bottom is a different component and is not this one.
 - **Motion.** In: the panel fades in and grows from 0.96 about its centre, the Lightbox's entrance; out: the same, faster. Reduced motion: instant. Rows in the § 06.4 index.
 - **No state matrix beyond `default`.** The panel is never focused or pressed itself (§ 3.0.1); the controls inside carry their own states.
 
 
 **Variants.**
 - `size` — 480 (default) · `.modal-wide`
-**Do / Don't.** Do ask one thing and give it two clear answers. Don't use a modal to show a message that needs no reply: that is an Alert or a Toast.
+**Do / Don't.** Do ask one thing and give it two or three clear answers, one of them filled. Don't use a modal to show a message that needs no reply: that is an Alert or a Toast.
 
 ### Lightbox
 
@@ -2955,6 +2963,7 @@ For chatbot interfaces. Conversation surface with bot and own bubbles, typing in
 - `.chat-meta` — sender + time row, only on the first bubble of a streak.
 - `.chat-stack` — column wrapper holding `.chat-meta` + `.chat-bubble`. On own bubbles `align-items: flex-end`.
 - `.chat-sr-only` — visually-hidden sender prefix inside every bubble (`"Amaca said: "` / `"You said: "` / `"Amaca sent a file: "`). The avatar streak-suppression rule means screen readers would otherwise lose sender identity on bot follow-ups.
+- `.chat-status` — the receipt under the latest own message: a `.chat-tick` (the check glyph) and a `.chat-status-label`, *Read*, in `--t-micro` uppercase, `--text-muted` (6.30 : 1). `.is-read` paints the tick `--primary-400` (7.33 : 1). One message carries it at a time: it moves to the newest own message once that one is answered. It is a container of the message, so it enters with the bubble and, under reduced motion, is there at once with no script (6.2.0).
 
 **Reserved colors:**
 - Own bubbles fill with `--primary-700` — the deep brand accent.
@@ -2989,6 +2998,51 @@ For chatbot interfaces. Conversation surface with bot and own bubbles, typing in
 - Composer focus-within: border shifts to `--primary-500` + `--ring-field` — same focus treatment as `.input`.
 - Enter sends. `⇧ Enter` inserts a newline.
 - Composer textareas need a persistent `aria-label` (e.g. "Message Amaca") — the placeholder is not a label (§ 6 floor #3).
+
+**Attachments (6.2.0):** the files waiting to go with the message, one row each, above the textarea inside the composer.
+
+```html
+<div class="chat-composer">
+  <ul class="chat-attach-list" aria-label="Attached files">
+    <li class="chat-attach">
+      <span class="chat-attach-type" aria-hidden="true"><svg class="icon">…paperclip…</svg></span>
+      <span class="chat-attach-body">
+        <span class="chat-attach-name">brief.pdf</span>
+        <span class="chat-attach-meta"><svg class="icon" aria-hidden="true">…check…</svg>Ready · PDF · 1.2 MB</span>
+      </span>
+      <button type="button" class="chat-attach-remove" aria-label="Remove brief.pdf"><svg class="icon" aria-hidden="true">…x…</svg></button>
+    </li>
+  </ul>
+  <!-- attach, textarea, send -->
+</div>
+```
+
+| Part | Class | Spec |
+|---|---|---|
+| List | `.chat-attach-list` | a `<ul>` named "Attached files", the first child of `.chat-composer`, which then wraps; gap `--s-3`. Empty, it is not drawn |
+| Row | `.chat-attach` | `--surface-raised`, `--bw-1` `--border`, `--r-md`, padding `--s-3` `--s-4`, gap `--s-4`; name and status `--s-1` apart |
+| Type | `.chat-attach-type` | `--s-8` square, `--r-sm`, `--obsidian-700`; the album icon of the file's kind (`paperclip`, `image`, `code`) at `--icon-xs` in `--text-secondary`; `aria-hidden` |
+| Name | `.chat-attach-name` | `--t-small`, `--text` (13.93 : 1). It wraps, never cut: a cut name loses the extension, and two files with the same start look alike |
+| Status | `.chat-attach-meta` | `--t-caption`, `--text-muted`, tabular figures (5.64 : 1): an icon and words, never colour alone. `check` *Ready · PDF · 1.2 MB*, `clock` *Uploading · 40%*, `triangle-alert` *Couldn't upload* |
+| Bar | `.chat-attach-bar` | while loading, `--s-1` under the status: `--s-0-5` high, `--r-full`, track `--obsidian-700`, fill `--text-secondary` at `--value`; `aria-hidden`, the words carry the value |
+| Retry | `.chat-attach-retry` | on error, in the status line: a text `<button>`, `--text`, underlined; `::before` grows its target to `--target-touch` |
+| Remove | `.chat-attach-remove` | a `<button>` named "Remove <file name>"; it draws only the close glyph at `--icon-xs`, so the row ends on its padding edge (§ Size › Inline symmetry), and `::before` grows its target to `--target-dense`, `--target-touch` under 720px |
+
+- **States are the § 3.0.1 words:** a file uploading is `loading` (`.is-loading`, the bar), a file that failed is `error` (`.is-error`: the edge goes `--danger` at `--tint-edge`, the status `--danger`, 5.68 : 1, and Retry joins it). No new state word.
+- **Every change is said:** a file added, removed, ready or failed is written in a polite live region beside the composer. A removed file sends focus to the remove of the row now in its place, else the last one, else Attach.
+
+| Trigger | Property (type) | Motion | Reduced motion |
+|---|---|---|---|
+| attach · add (`.is-entering`) | opacity (effect) · scale 0.92→1 (spatial) | `--d-quick` · `--ease-decel` | instant |
+| attach · remove (`.is-out`) | opacity (effect) · scale 1→0.92 (spatial) | `--d-quick` · `--ease-accel` | instant — still removes |
+| attach · remove · then (`.is-closing`) | the list closes the gap: max-height, padding, margin (spatial) | `--d-base` · `--ease-standard` | instant |
+
+**Drop area (6.2.0):** a file dragged over the conversation lands anywhere on it. `.chat-drop` sits inside `.chat-stage` (`hidden` until a drag enters it), `aria-hidden`: what is announced is the file that joins the list.
+- `.chat-drop` — over the whole stage: `--scrim` with `--blur-veil`. `.chat-drop-frame` — a `--bw-2` dashed `--primary-500` edge, inset `--s-3`, `--r-md` (6.42 : 1).
+- `.chat-drop-card` — `--surface-raised`, `--bw-1` `--border`, `--r-lg`: `.chat-drop-icon` (`--s-10` disc, `--primary-500` at `--tint-fill`, the `paperclip` in `--primary-400`), `.chat-drop-title` *Drop files to attach* (`--t-body`, `--fw-medium`, `--text`) and `.chat-drop-hint` with what is allowed (`--t-caption`, `--text-muted`).
+- `.is-error` — a file it refuses: frame, icon and title go `--danger` with `triangle-alert`, the title names the file (*setup.exe can't be attached*, 5.68 : 1); the hint stays, so the reader sees what is allowed.
+- It appears and goes at once, with the drag: no motion row.
+- **Never the only way.** Dragging is an extra for a pointer; the attach button adds the same files (WCAG 2.5.7).
 
 **Day separator:**
 - `.chat-day` — inserted between bubbles when the date changes. Label centered between two hairline rules. Use "Today", "Yesterday", or `DD MMM` for older.
@@ -3461,14 +3515,15 @@ A gantt: workstreams on one shared time axis, so overlap and sequence read at a 
 | Grid | a `<g>` of lines | `--border-subtle`, one line every two weeks; it does not move |
 | Axes | `.chart-label-axis` `.chart-label-center` · `.chart-label-end` | weeks above, dates below, `--t-caption` label `--obsidian-200`; the last date ends on the last gridline |
 | Lane label | `.timeline-lane` · `.timeline-meta` | `--t-small` 500 `--obsidian-100`; the meta `--t-micro` label uppercase `--obsidian-200` |
-| Bar | `rect[data-bar-h]` | a gradient of the sequential palette (`gantt-bar-1` `-2` `-3`), radius 4 on the 700 viewBox; grows from its start |
-| Bar label | `.timeline-bar-label` · `.timeline-bar-label-dark` | `--t-micro` 700: `--primary-950` on the light bars, `--primary-100` on the dark ones |
+| Bar | `rect[data-bar-h]` | a gradient of the sequential palette on its light steps: `gantt-bar-1` `--primary-200` → `--primary-400`, `-2` `--primary-400` → `--primary-500`, `-3` `--primary-500` → `--primary-600`, so every end clears 3 : 1 on `--primary-950` (4.35 : 1 at the darkest, 6.2.0); radius 4 on the 700 viewBox; grows from its start |
+| Bar label | `.timeline-bar-label` · `.timeline-bar-label-dark` | `--t-caption` 700 `--primary-950`, at least 5.59 : 1 under every label (6.2.0: `--t-micro` before). `-dark` (`--primary-100`) stays for compatibility; since 6.2.0 no bar is drawn on the dark steps that needed it |
 | Today | a dashed line · `.timeline-today` | `--primary-200` dashed 3 3; the pill is HTML, `--t-micro` label uppercase on `--primary-200`, `--r-xs` |
 
 - **Text is HTML, never inside the svg (RIGID)**: the § 3.40 rule, unchanged. Labels centre with the `translate` property, so the entrance reveal's `transform` adds to it instead of replacing it.
 - **Scroll, don't shrink.** Under 640px the plot keeps its size and the reader scrolls it sideways. A lane label smaller than its token is a defect.
 - **The plot is not interactive.** No hover, no focus, no state but `default` (state index); dates and lanes are written as text.
 - **Colour never carries the work alone**: the bar label names it (§ 6 floor #1).
+- **A bar clears 3 : 1 against the canvas at both ends (6.2.0).** Its extent is the only place the dates of the work are drawn, so the bar is a graphic the reader needs (§ 6, WCAG 1.4.11): `--primary-700` and `--primary-800` fall under it on `--primary-950` (2.85 and 1.70 : 1) and stay out of the bars.
 
 | Trigger | Property (type) | Motion | Reduced motion |
 |---|---|---|---|
@@ -3898,7 +3953,7 @@ How the system is written: naming, structure, units, files. Each convention carr
 | C8 | Browser chrome: four surfaces styled, everything else native | `error` | `count` | § Code conventions · Browser chrome |
 | C9 | Code patterns by name: replay, staggered reveal, anchor-link routing, SVG attribute transforms, runtime-token anti-drift, collapse-to-zero | `info` | `none` | § Code conventions · JavaScript |
 | C10 | One number: a site section and its DESIGN.md § 3 entry share it | `info` | `parity` | § Components |
-| C11 | A component reaches for the role by meaning: text on `--text-*`, a border on `--border-*`; the ramp only where no role holds the meaning | `warn` | `lint` (check_compliance `raw-ramp-in-component`, check 133) | § Colors · semantic |
+| C11 | A component reaches for the role by meaning: text on `--text-*`, a border on `--border-*`; the ramp only where no role holds the meaning | `error` | `lint` (check_compliance `raw-ramp-in-component`, check 133) | § Colors · semantic |
 
 Each convention's check in a form a machine runs (v6.1.0), the same shape as the law's. `implemented: false` marks a kind declared and not yet run: the convention holds, the machine does not hold it yet.
 
@@ -4134,6 +4189,9 @@ Rules of the grammar: the *Motion* column accepts token pairs only (`--d-*` · `
 | Chat | roll-off (`.is-out`) | max-height + margin collapse (spatial) | `--d-base` · `--ease-accel` | instant — still hides |
 | Chat | typing dots (loop) | translateY 0→−4px→0 (spatial) · opacity 0.3→1→0.3 (effect) | `--d-slow` · `--ease-standard` · stagger 0 / 200 / 400ms (0, 2 and 4 × `--d-instant`) | none — the dots hold still at full opacity |
 | Chat | send idle → ready | background + color (effect) | `--d-quick` · `--ease-standard` | instant |
+| Chat | attach · add (`.is-entering`) | opacity (effect) · scale 0.92→1 (spatial) | `--d-quick` · `--ease-decel` | instant |
+| Chat | attach · remove (`.is-out`) | opacity (effect) · scale 1→0.92 (spatial) | `--d-quick` · `--ease-accel` | instant — still removes |
+| Chat | attach · remove · then (`.is-closing`) | the list closes the gap: max-height, padding, margin (spatial) | `--d-base` · `--ease-standard` | instant |
 | Loader | success | check scale-in (spatial) | `--d-base` · `--ease-spring` | instant |
 | Loader | success | `.loader-anim` opacity → 0 (effect) · scale → 0.7 (spatial) | `--d-base` · `--ease-spring` | instant |
 | Loader | skeleton handoff | full-page loader → `.skeleton-stack` swap | after a `--d-scene` wait | instant swap, shimmer disabled |
@@ -4293,7 +4351,6 @@ The B checks run in `release/behaviour.py`, called by the review sheet: the page
 - `!important`: forbidden except in `prefers-reduced-motion` overrides and the ratified exceptions below (v4.3.2). The list is closed and check 50 holds it; each entry names what it has to outrank.
   - `.card-media > *` — `margin` — outranks a media child's own margin, inline or from an element rule, so nothing offsets the child inside the clip (§ Card).
   - `.doc-row` (≤720px) — `grid-template-columns` · `gap` · `padding` — outranks the inline grid the site's install rows carry, to stack them in one column on mobile.
-  - `.spec-card` (≤720px) — `grid-template-columns` · `gap` — no instance on the site since v2.4.1; ratified as it stands, and removing the rule is its own decision.
   - `.btn.is-loading` — `color: transparent` — outranks every variant's label colour, hover included, so the label keeps its width without showing (§ 3.19).
 
 ### Browser chrome
@@ -4347,7 +4404,7 @@ Every component page carries one card (a Foundations page, Icon included, carrie
 1. **In the middle.** The example sits in the centre of the grid. Only what lives on an edge (sidebar, drawer, top bar) leans on that edge, full height or width, with no margin and no corners.
 2. **One specimen.** One example per card: the first of its family, the brand colour when there is a choice. A call to action is the primary.
 3. **Default, and it stays default.** The default state, with no focus. The example is `inert`: no hover, focus or click reaches it, so it always matches the tokens the Anatomy view names beside it. A menu or a popover is laid open, apart from its field, so the two read as two parts.
-4. **Nothing around it.** Only the component: no panel, button or text that is not part of it. A molecule shows its own parts; the atoms inside it have their own card.
+4. **Nothing around it.** Only the component: no panel, button or text that is not part of it. A molecule shows its own parts; the atoms inside it have their own card. An overlay's veil is one of its parts: a modal or a drawer sits on `--scrim` and `--blur-veil`, as it opens on a page (6.2.0, check 141).
 5. **As in the system.** Fills, indicators and the loader are the real ones, never a copy.
 6. **The grid.** 16px squares, `--obsidian-850` ground and `--obsidian-800` lines: enough to show a thin edge.
 7. **One height for both views.** The Anatomy view sets the card's height; Code scrolls inside it. Switching views never moves the page below the card.
@@ -4451,7 +4508,7 @@ The version line at the top of this document is the source of truth. The CSS fil
 **Release checklist (RIGID — every release, no exceptions):**
 
 0. **`python3 verify-ds.py` exits clean.** This step does not say how many checks there are: the harness prints its own count, and a number written here is a frozen count that goes stale the next time a check is added — it did, twice, in consecutive releases. The families: token resolution, raw values, motion pairs, registry coverage, state grammar, version and date parity wherever they are stated, package integrity, bundle freshness, teaching grammar, snippet fidelity, skill version parity, base-rule layering, a demo for every canonical component, sidebar labels on one line, Do / Don't pairs kept together, section numbers without gaps, state-index cells that hold values, ring and glow tokens never re-typed, state lists that agree with the index and the CSS, stylesheets loaded under their own content hash, a demo for every lettered variant, every state in the closed vocabulary, a fill-only switch track, a state index that matches the stylesheet, reduced-motion overrides that cover every trigger of a transform, `!important` only where ratified. Every check exists because a real drift shipped; a new class of drift earns a new check in the same commit that fixes it. Findings inside a *declared* debt (a gap the spec names and dates) are reported but don't block; anything undeclared does — **and the date expires**: at or past the release a debt names, it stops suppressing and blocks like anything else. Deferring stays allowed; it has to be done on purpose, by moving the date.
-   **And the visual pass is green (v6.1.0).** `verify-ds.py` reads text, and the demos are the visual source of truth: the workflow *Visual regression* (`.github/workflows/visual.yml`, `tests/visual/`) shoots every subsection of every component page, in two passes (the motion the reader gets, settled, and reduced motion), and compares each with its snapshot at **0.1% of the pixels**, colour compared exactly (a border one step lighter is 0.20%, a title one weight lighter 0.25%). It runs in CI only, in the pinned Playwright image: a Mac draws other pixels. A difference that is not expected blocks; a snapshot changes only on purpose (Run workflow, `update`), and the review sheet shows what changed. Masked, because they change on every run and are not the system: the live chat demo, numbers that count up, the loader's mark and its cycling label; the date is fixed.
+   **And the visual pass is green (v6.1.0).** `verify-ds.py` reads text, and the demos are the visual source of truth: the workflow *Visual regression* (`.github/workflows/visual.yml`, `tests/visual/`) shoots every subsection of every component page and of the pages that teach the system (Overview, Documentation with its MCP block, Principles, Conventions, Law, Voice, Accessibility; the Changelog stays out, it grows every release), in two passes (the motion the reader gets, settled, and reduced motion), and compares each with its snapshot at **0.1% of the pixels**, colour compared exactly (a border one step lighter is 0.20%, a title one weight lighter 0.25%). It runs in CI only, in the pinned Playwright image: a Mac draws other pixels. A difference that is not expected blocks; a snapshot changes only on purpose (Run workflow, `update`), and the review sheet shows what changed. Masked, because they change on every run and are not the system: the live chat demo, numbers that count up, the loader's mark and its cycling label; the date is fixed.
 1. Bump `version`, `updated`, `last_synced` in this file's frontmatter — **and the `> **Version**` line under the title**, which this section calls the source of truth. It sat two minors behind for two releases because check 14 counted five places and this was the sixth; check 21 now covers it.
 2. Changelog entry in both places: here (`## Changelog`) and the site's changelog panel — both must open on the same release, and exactly one entry ships open (check 15).
 3. Site version stamps — **three places, all of them**: the hero SVG (`DESIGN SYSTEM · VX.Y.Z`), the header meta (`VX.Y.Z · DESIGN SYSTEM`), and the **§ Overview page-meta stamp (Version + Updated date)**. The Overview stamp is the one that historically drifts — v1.1.0 and v3.3.0 both shipped fixes for it; check it explicitly.
@@ -4462,6 +4519,38 @@ The version line at the top of this document is the source of truth. The CSS fil
 8. Tag `vX.Y.Z` on the release commit — the changelog COMPARE links point at tags.
 
 ## Changelog
+
+### v6.2.0 — 2026.12.16 (MINOR)
+
+The server stops on what is not in the system, the chat takes files, and the buttons, the Gantt and six icons are drawn to their own rules.
+
+**Added**
+- **`resolve_request`, a seventh tool of the MCP server**, first in `tools/list` and named in the instructions. Components and raw values in, one verdict each: on-system (the component or the token), or off-system and off-scale with `action: ask_user`, the nearest steps, what not to do and the question to put to the user. It reads the § 3.0 table and the scales it serves, with no model in the loop; a name matches whole, then by its head word, so a pricing card is a Card and a card carousel is not. In the October benchmark an agent knew a component was missing and built it anyway: absence from a list is not a signal it stops on.
+- **Chat attachments.** `.chat-attach`: one row per file above the textarea, its status in an icon and in words (ready, uploading, could not upload with Retry), the name wrapped and never cut, a remove control with a 32 × 32 target, 44 × 44 on a phone. `.chat-drop`: a file dragged over the conversation lands anywhere on it, and a refused file says why. Dragging is never the only way: the attach button adds the same files (WCAG 2.5.7). § 3.0 File upload points to Chat for a chat's files.
+- **A Modal holds up to three actions,** one filled and last, the others lightest first so the safe one sits beside it: *Leave the editor* reads Discard, Keep editing, Save, with focus on Keep editing. With three, the buttons are `.btn-sm`: at the default size the last one wraps at 480px. Every Modal with one or two actions stays valid.
+- **`verify-ds.py --list`** prints each check's id, title, the drift that earned it and its declared debt, without running any; `--list --json` gives the same rows to a machine.
+- **The visual pass shoots the pages that teach the system:** Overview, Documentation with its MCP block, Principles, Conventions, Law, Voice and Accessibility, in both passes.
+- **Checks 137 to 141:** the review and visual tools stay offline, the site paints no hex by hand, the harness reads only this checkout, a motion row that says *instant* under reduced motion names its part in a reduced-motion block, and an overlay's Anatomy draws the veil it opens on.
+
+**Changed**
+- **The server's own words stop on what is off the scale.** The instructions and `get_tokens` say the scales are closed: a value that is not on one is off-scale, so stop and ask (L4), never snap it, carry it in a class or retune a token. `check_compliance` says a snap is a visible change and asks for the user's word when they asked for that value; `class-off-registry` no longer says to compose the canonical classes. `get_component` reads names as people write them (*Date Picker*, *buttons*), points a part to its component and a section to its rule, and answers an off-system name with the verdict instead of a miss.
+- **`raw-ramp-in-component` is an error**, after one release as a warning, as v6.1.0 announced (Colors › semantic, convention C11).
+- **Button weights in order: primary, secondary, outline, ghost.** The secondary is redrawn on `--obsidian-700` with a `--border-strong` edge, so it outweighs the outline on the page and on a card (its fill measured 1.00:1 on a card). The ghost's hover is the text colour at `--tint-fill`, its pressed state at `--tint-fill-deep`: 1.15:1 on the page and 1.22:1 on a card, where `--obsidian-800` measured 1.00:1 and did not show.
+- **Six icons keep one unit between strokes that do not touch:** `triangle-alert`, `info`, `calendar`, `crown`, `trash` and `settings`, the drawings that came before the rule, from 0.25 to 0.92 unit apart. A taller triangle with a shorter stem, the i's stem and the calendar's rings half a unit shorter, the crown's base half a unit lower, a narrower lid handle, a smaller hub. Check 84 has no waiting list left.
+- **Tailwind's `font-semibold` reads `--fw-bold`:** it asked for 600, a face Satoshi does not have, and was drawn in Bold. The class keeps working and nothing moves on screen.
+- **The amaca-frontend skill, v1.5.2,** is public and current: no private paths or cross-references, the runtime and install steps for any agent, and an Inputs section.
+
+**Fixed**
+- **Every Gantt bar and its label clear contrast.** The QA and Launch bars measured 2.85 to 1.70:1 on their ground and the *Bug bash* label 2.40:1; the sequential palette moves one step up (200 to 400, 400 to 500, 500 to 600) and every label reads `--primary-950`: each bar at least 4.35:1, each label at least 5.59:1. The labels move up a step, from `--t-micro` to `--t-caption`: they fit every bar at every width.
+- **The Modal and Drawer anatomies draw their Backdrop.** The part was listed beside the example and never shown; the panel now sits on `--scrim` and `--blur-veil`, as on a page.
+- **The chat's Read line under reduced motion.** `.chat-status` joins the Chat override, as the motion index always said, and the live demo draws the line under the latest own message once Amaca answers.
+- **The site paints no hex by hand:** the case-study card's gradient names its three primary steps, the same colours, and a canvas `#fff` is gone. Two drawings stay as declared debt until v6.3.0: the presentation letterbox and the Principles easing curve.
+
+**Removed**
+- **`.spec-card`.** No element on the site had used it since v2.4.1 and no component named it; the `!important` exceptions are three.
+
+**Unchanged**
+- No token changes its value. `.timeline-bar-label-dark` stays, though no bar needs it now: removing a class is MAJOR.
 
 ### v6.1.0 — 2026.11.23 (MINOR)
 

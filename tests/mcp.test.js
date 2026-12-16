@@ -49,10 +49,10 @@ test('a malformed message, an unknown method and an unknown tool are JSON-RPC er
   assert.equal(rpc('tools/call', { name: 'delete_everything' }).error.code, -32602);
 });
 
-test('tools/list offers the six tools, all read-only, each with an input schema', () => {
+test('tools/list offers the seven tools, all read-only, each with an input schema', () => {
   const tools = rpc('tools/list').result.tools;
   assert.deepEqual(tools.map((t) => t.name).sort(),
-    ['check_compliance', 'get_component', 'get_design_section', 'get_install', 'get_tokens', 'list_components']);
+    ['check_compliance', 'get_component', 'get_design_section', 'get_install', 'get_tokens', 'list_components', 'resolve_request']);
   for (const t of tools) {
     assert.equal(t.inputSchema.type, 'object');
     assert.equal(t.annotations.readOnlyHint, true);
@@ -233,11 +233,11 @@ test('check_compliance treats loops and delays as warnings, and wants code', () 
   assert.equal(call('check_compliance', { code: '  ' }).isError, true);
 });
 
-test('check_compliance names the role where a component writes its step: text and borders, a warning (v6.1.0)', () => {
+test('check_compliance names the role where a component writes its step: text and borders, an error (v6.2.0)', () => {
   const r = scan('.a{color:var(--obsidian-300);border:var(--bw-1) solid var(--obsidian-700)}\n.b{background:var(--obsidian-800);color:var(--obsidian-400)}\n.c{color:var(--text-muted)}');
   const w = r.findings.filter((f) => f.rule === 'raw-ramp-in-component');
   assert.equal(w.length, 2, 'a text and a border; a fill and a step with no role are left alone');
-  assert.ok(w.every((f) => f.severity === 'warning'));
+  assert.ok(w.every((f) => f.severity === 'error'), 'a warning for one release in v6.1.0, an error from v6.2.0');
   assert.ok(find(r, 'raw-ramp-in-component', 'color: var(--obsidian-300)').fix.startsWith('var(--text-muted)'));
   assert.ok(find(r, 'raw-ramp-in-component', 'border: var(--obsidian-700)').fix.startsWith('var(--border)'));
 });
@@ -275,6 +275,118 @@ test('the tool descriptions carry the off-system rule and the self-check, for cl
   const miss = call('get_component', { name: 'kanban-board' });
   assert.equal(miss.isError, true);
   assert.match(text(miss), /off-system/);
+});
+
+// ---------------------------------------------------------------- the server's own words follow L4 (v6.2.0)
+
+test('instructions and get_tokens carry L4: an off-scale value stops and asks', () => {
+  assert.match(rpc('initialize', {}).result.instructions, /off-scale[^.]*stop and ask \(L4\)/);
+  const tools = Object.fromEntries(rpc('tools/list').result.tools.map((t) => [t.name, t]));
+  assert.match(tools.get_tokens.description, /off-scale[^.]*\. Pass it to resolve_request and ask the user \(L4\)/);
+});
+
+test('check_compliance: a snap tells the agent to ask when the user asked for the value; an off-registry class is not composed around', () => {
+  const r = JSON.parse(text(call('check_compliance', { code: '<style>.x{padding:14px;transition:opacity 300ms}</style><button class="btn btn-big">x</button>' })));
+  const by = (rule) => r.findings.find((f) => f.rule === rule).fix;
+  assert.match(by('raw-px'), /If the user asked for 14px, do not snap: ask them, L4/);
+  assert.match(by('raw-duration'), /If the user asked for 300ms, do not snap/);
+  assert.match(by('class-off-registry'), /remove it and ask the user \(resolve_request\)/);
+  assert.doesNotMatch(by('class-off-registry'), /compose the canonical ones/);
+});
+
+test('get_component reads a name the way resolve_request does: served, pointed, or off-system with its question', () => {
+  assert.equal(JSON.parse(text(call('get_component', { name: 'Date Picker' }))).name, 'date-picker');
+  assert.equal(JSON.parse(text(call('get_component', { name: 'buttons' }))).name, 'button');
+  const pricing = call('get_component', { name: 'pricing card' });
+  assert.equal(pricing.isError, true);
+  assert.match(text(pricing), /Built as a Card[\s\S]*get_component "card"/);
+  assert.match(text(call('get_component', { name: 'grid' })), /Read it with get_design_section "Containers"/);
+  const car = text(call('get_component', { name: 'carousel' }));
+  assert.match(car, /"action": "ask_user"/);
+  assert.match(car, /Stop: ask the owner/);
+  assert.match(JSON.parse(text(call('get_component', { name: 'card' }))).next, /carousel of cards\) is off-system: pass it to resolve_request/);
+});
+
+// ---------------------------------------------------------------- resolve_request: the absence becomes an answer (v6.2.0)
+// The benchmark of 2026-10-26: agents knew the carousel was missing and the 14px off the scale, and built them anyway.
+
+const resolve = (args) => JSON.parse(text(call('resolve_request', args)));
+const one = (args) => resolve(args).items[0];
+
+test('resolve_request is the first tool, and the instructions send the agent to it before building', () => {
+  assert.equal(rpc('tools/list').result.tools[0].name, 'resolve_request');
+  assert.match(rpc('initialize', {}).result.instructions, /resolve_request[^.]*ask_user/);
+});
+
+test('resolve_request: a component the registry does not name is off-system, and waits for the user', () => {
+  const r = resolve({ components: ['testimonial carousel'] });
+  const it = r.items[0];
+  assert.equal(it.verdict, 'off-system');
+  assert.equal(it.action, 'ask_user');
+  assert.ok(it.do_not.some((d) => /compose/.test(d)));
+  assert.ok(it.question.message && it.question.options.length >= 2);
+  assert.match(it.question.options[it.question.options.length - 1], /^Stop/);
+  assert.match(r.next, /ask_user/);
+});
+
+test('resolve_request reads the closed inventory of § 3.0: its off-system rows, its site-only chrome, its rules', () => {
+  assert.equal(one({ components: ['empty state'] }).verdict, 'off-system');
+  assert.equal(one({ components: ['file upload'] }).verdict, 'off-system');
+  const grid = one({ components: ['grid'] });
+  assert.equal(grid.verdict, 'on-system');
+  assert.equal(grid.state, 'rule');
+});
+
+test('resolve_request finds every registry item by name and by title, in any case and plural', () => {
+  for (const it of REGISTRY.items) {
+    for (const q of [it.name, it.title, it.title.toUpperCase(), it.name + 's']) {
+      const r = one({ components: [q] });
+      assert.equal(r.verdict, 'on-system', q);
+      if (r.component) assert.equal(r.component, it.name, q);
+    }
+  }
+  assert.equal(one({ components: ['@amaca/button'] }).component, 'button');
+});
+
+test('resolve_request names a component by its head: a pricing card is a Card, a card carousel is not', () => {
+  const card = one({ components: ['pricing card'] });
+  assert.equal(card.component, 'card');
+  assert.match(card.note, /not invented/);
+  const car = one({ components: ['card carousel'] });
+  assert.equal(car.verdict, 'off-system');
+  assert.deepEqual(car.near, ['card']);
+  const skip = one({ components: ['skip link'] });
+  assert.equal(skip.component, undefined, 'the Skip link of § 3.4, not a Link');
+  assert.equal(skip.spec, '§ 3.4');
+});
+
+test('resolve_request: a value between two steps is off-scale, with both steps and a stop, read against its property', () => {
+  const pad = one({ values: ['padding: 14px'] });
+  assert.equal(pad.verdict, 'off-scale');
+  assert.equal(pad.action, 'ask_user');
+  assert.deepEqual(pad.nearest.map((n) => n.token), ['--s-3', '--s-4']);
+  assert.match(pad.snap, /^--s-3/, 'at equal distance the scale rule picks the smaller');
+  assert.ok(pad.do_not.some((d) => /substitute/.test(d)) && pad.do_not.some((d) => /modifier class/.test(d)));
+  assert.deepEqual(one({ values: ['border-radius: 14px'] }).nearest.map((n) => n.token), ['--r-lg', '--r-xl']);
+  assert.deepEqual(one({ values: ['font-size: 14px'] }).nearest.map((n) => n.token), ['--t-small', '--t-body']);
+  assert.equal(one({ values: ['300ms'] }).verdict, 'off-scale');
+});
+
+test('resolve_request: a value on the scale names its token, in px, ms and s', () => {
+  assert.deepEqual(one({ values: ['padding: 16px'] }).tokens, ['--s-4']);
+  assert.deepEqual(one({ values: ['0.35s'] }).tokens, ['--d-base']);
+  assert.deepEqual(one({ values: ['cubic-bezier(0.34, 1.56, 0.64, 1)'] }).tokens, ['--ease-spring']);
+  assert.match(resolve({ values: ['padding: 16px'], components: ['button'] }).next, /check_compliance/);
+});
+
+test('resolve_request: a colour is a token or off-system, never snapped in silence', () => {
+  assert.deepEqual(one({ values: ['#F051D5'] }).tokens, ['--primary-500']);
+  const m = one({ values: ['#E040C0'] });
+  assert.equal(m.verdict, 'off-system');
+  assert.equal(m.action, 'ask_user');
+  assert.ok(m.nearest.some((n) => n.token === '--primary-500'));
+  assert.equal(one({ values: ['10vw'] }).action, 'rephrase');
+  assert.equal(call('resolve_request', {}).isError, true);
 });
 
 // ---------------------------------------------------------------- the law behind every finding (v5.3.0)

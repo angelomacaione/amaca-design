@@ -30,7 +30,7 @@ ICON = {
     "download": '<path d="M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10M8 2.5v7M4.75 6.75L8 10l3.25-3.25"/>',
     "check": '<path d="M3 8.5l3 3 7-7.5"/>',
     "clock": '<circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/>',
-    "calendar": '<rect x="2" y="3" width="12" height="11" rx="1.75"/><path d="M2 6.5h12M5 1.75v2.75M11 1.75v2.75"/>',
+    "calendar": '<rect x="2" y="3" width="12" height="11" rx="1.75"/><path d="M2 6.5h12M5 1.75v2.25M11 1.75v2.25"/>',
     "chevron-left": '<path d="M10 3L5 8l5 5"/>',
     "chevron-right": '<path d="M6 3l5 5-5 5"/>',
     "x": '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>',

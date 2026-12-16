@@ -14,19 +14,32 @@ const pages = JSON.parse(fs.readFileSync(path.join(ROOT, 'r', 'registry.json'), 
   .map((it) => ({ name: it.name, id: String((it.meta && it.meta.amaca && it.meta.amaca.site) || '').split('#')[1] }))
   .filter((p) => p.id);
 
+// the pages that teach the system without being a component (v6.2.0): nobody watched the MCP block "Does it work",
+// rewritten in 6.1.0, or the Law and Conventions tables. The Changelog stays out: it grows every release, so its
+// snapshot would change on purpose every time. Prefixed, so a page never shares a snapshot name with a component.
+const GUIDE = ['overview', 'documentation', 'principles', 'conventions', 'law', 'voice', 'accessibility'];
+pages.push(...GUIDE.map((id) => ({ name: `page-${id}`, id, guide: true })));
+
 // what changes on every run and is not the system: the live chat demo (its anatomy is shot), the numbers that count
 // up and the loader's mark (an SVG that animates inside its own file, where no animation setting reaches). The
-// loader's cycling label is hidden in screenshot.css: a mask takes the size of a word that changes.
-const MASK = ['.chat-demo', '[data-count-to]', '[data-pie-total]', 'img[src*="logo-loader"]'];
+// loader's cycling label is hidden in screenshot.css: a mask takes the size of a word that changes. The Overview's
+// mark is the same kind of SVG, and its glow spills past the image, so its whole card is masked (v6.2.0: the first
+// update of page-overview never found two equal frames).
+const MASK = ['.chat-demo', '[data-count-to]', '[data-pie-total]', 'img[src*="logo-loader"]', '.card:has(> img[src="assets/logo.svg"])'];
 
 for (const p of pages) {
   test(p.name, async ({ page }) => {
     // the date picker opens on today: a fixed day keeps its snapshot the same tomorrow
     await page.clock.setFixedTime(new Date('2026-11-22T10:00:00'));
+    // offline: the page's one network request is the analytics module, which draws nothing; every test fetched it again
+    await page.route(/^https?:/, (r) => r.abort());
     await page.goto(`${PAGE}#${p.id}`);
     await page.evaluate(() => document.fonts.ready);
     const section = page.locator(`section.section#${p.id}`);
     await expect(section).toHaveClass(/\bactive\b/);
+    // an SVG that loops by SMIL (the Principles easing curve) is not stopped by animations: 'disabled'; it is paused
+    // at its first frame. Only on the guide pages, so no component snapshot moves.
+    if (p.guide) await section.evaluate((el) => el.querySelectorAll('svg').forEach((s) => { s.pauseAnimations(); s.setCurrentTime(0); }));
     await page.waitForTimeout(1500);   // the page's own entrance, settled
     // one snapshot per subsection, not per page: 0.1% of a whole page is a card's border on ten cards, so a page-sized
     // shot let a one-step border change pass; a subsection is the size the threshold was measured on (v6.1.0)

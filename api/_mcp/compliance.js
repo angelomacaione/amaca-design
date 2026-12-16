@@ -26,7 +26,7 @@ const LAW = { 'colour-literal': 'L4', 'raw-px': 'L4', 'raw-duration': 'L8', 'raw
   'loop-clock': 'L8', 'raw-delay': 'L8', 'one-primary': 'L3', 'reduced-motion': 'L7', 'class-off-registry': 'C2',
   'token-undeclared': 'L4', 'token-unknown': 'L4', 'raw-weight': 'L4', 'raw-ramp-in-component': 'C11' };
 // a step of the obsidian ramp whose role has the same value and the same kind: a component reaches for the role (v6.1.0).
-// A warning in 6.1.0, an error from the next release. Fills stay out: a hover or a part is a step, not a surface.
+// A warning in 6.1.0, an error from 6.2.0. Fills stay out: a hover or a part is a step, not a surface.
 const ROLE_TEXT = { '100': '--text', '200': '--text-secondary', '300': '--text-muted' };
 const ROLE_BORDER = { '600': '--border-strong', '700': '--border', '800': '--border-subtle' };
 // a weight is a --fw-* token, one per Satoshi face; 600 and 800 have no face and render one step up (v6.1.0)
@@ -67,10 +67,14 @@ function nearest(scale, v) {
   return best && best.s;
 }
 
+// v6.2.0: the snap is the scale rule for a value the agent chose. A value the user asked for is L4: ask, never snap.
+const snapNote = (to, from, unit) =>
+  ` (${to}${unit}; it snaps from ${from}${unit}, a visible change. If the user asked for ${from}${unit}, do not snap: ask them, L4)`;
+
 function snapFix(scale, v, unit) {
   const n = nearest(scale, v);
   if (!n) return null;
-  return n.v === v ? `var(${n.name})` : `var(${n.name}) (${n.v}${unit}; it snaps from ${v}${unit}, a visible change: check it)`;
+  return n.v === v ? `var(${n.name})` : `var(${n.name})` + snapNote(n.v, v, unit);
 }
 
 // the registry's classes, plus every class its own examples use (a marker like diagram-src is
@@ -211,7 +215,7 @@ function check(repo, source) {
     {
       const roles = /^(color|caret-color)$/.test(d.prop) ? ROLE_TEXT : /^(border|outline)(-(top|right|bottom|left|inline|block))?(-color)?$/.test(d.prop) ? ROLE_BORDER : null;
       if (roles) for (const x of v.matchAll(/var\(--obsidian-(\d+)\)/g)) {
-        if (roles[x[1]]) add(d.idx, 'warning', 'raw-ramp-in-component', `${d.prop}: ${x[0]}`, `var(${roles[x[1]]}): same value, named for what it does`, 'Colors › Color · semantic (v5.0.0)');
+        if (roles[x[1]]) add(d.idx, 'error', 'raw-ramp-in-component', `${d.prop}: ${x[0]}`, `var(${roles[x[1]]}): same value, named for what it does`, 'Colors › Color · semantic (v5.0.0)');
       }
     }
     if (d.prop === 'font-weight' && !/^@font-face/.test(selectorAt(code, d.idx))) {
@@ -303,11 +307,11 @@ function check(repo, source) {
           if (tok) {
             const step = tok.name.replace(/^--[a-z]+-/, '');
             const utilFix = isB ? (tok.v === 1 ? 'border' : 'border-2') : `${util}-${step}`;
-            add(base, 'error', 'raw-px', raw, utilFix + (tok.v === n ? '' : ` (${tok.v}px; it snaps from ${n}px, a visible change: check it)`), 'React · Tailwind v4 @theme');
+            add(base, 'error', 'raw-px', raw, utilFix + (tok.v === n ? '' : snapNote(tok.v, n, 'px')), 'React · Tailwind v4 @theme');
           }
         } else if (ms) {
           const tok = nearest(T.d, +ms[1]);
-          add(base, 'error', 'raw-duration', raw, `${util}-(${tok.name})` + (tok.v === +ms[1] ? '' : ` (${tok.v}ms; it snaps from ${ms[1]}ms, a visible change: check it)`), 'Motion › Six durations, five easings');
+          add(base, 'error', 'raw-duration', raw, `${util}-(${tok.name})` + (tok.v === +ms[1] ? '' : snapNote(tok.v, ms[1], 'ms')), 'Motion › Six durations, five easings');
         }
         else if (/cubic-bezier/.test(val)) add(base, 'error', 'raw-easing', raw, 'an --ease-* token', 'Motion › Six durations, five easings');
         continue;
@@ -315,7 +319,7 @@ function check(repo, source) {
       if (/^(is|has)-/.test(cls) || classes.has(cls)) continue;
       const root = cls.split('-')[0];
       if (ROOTS.includes(root) && cls.includes('-')) {
-        add(base, 'warning', 'class-off-registry', cls, `not an Amaca class: compose the canonical ones (get_component ${root === 'btn' ? 'button' : root}); if it is your project's own class, ignore this`, '§ 3.0 Component registry');
+        add(base, 'warning', 'class-off-registry', cls, `not an Amaca class. If you wrote it to carry a look or a variant the system lacks, remove it and ask the user (resolve_request): never add a class of your own to a component. The canonical classes are in get_component ${root === 'btn' ? 'button' : root}. If it is your project's own class, ignore this`, '§ 3.0 Component registry');
       }
     }
   }
@@ -338,4 +342,4 @@ function check(repo, source) {
   };
 }
 
-module.exports = { check, tokens, nearest };
+module.exports = { check, tokens, nearest, SPACING, RADIUS, BORDER, KEYWORD_EASE };

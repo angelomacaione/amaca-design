@@ -26,7 +26,11 @@ const MAX_TEXT = 60000;
 const FILES = ['DESIGN.md', 'llms.txt', 'r/registry.json', 'r/*.json', 'styles/tokens.css', 'downloads/tokens.dtcg.json'];
 
 const INSTRUCTIONS =
-  'Amaca is a dark-first, token-only design system. Before writing a component, read it with ' +
+  'Amaca is a dark-first, token-only design system. Before building what the user asked for, pass the components ' +
+  'it needs and every raw value it names to resolve_request: where it answers ask_user, put its question to the user ' +
+  'and wait; never compose, substitute or extend the system in their place. The scales are closed: a value that is ' +
+  'not on one is off-scale, so stop and ask (L4), never snap it, carry it in a class or retune a token. ' +
+  'Before writing a component, read it with ' +
   'get_component: its contract (usage, parts and their tokens, rules, variants) and its CSS. ' +
   'Reference every value by name, var(--token); never hardcode a hex, a px or an easing. ' +
   'Use get_design_section for a rule the contract only cites, get_tokens for the scales, and ' +
@@ -40,6 +44,9 @@ const INSTRUCTIONS =
 // descriptions too, and get_component repeats the second in its answer.
 const OFF_SYSTEM = 'A component not in this list is off-system: tell the user and ask before building it; never compose it from these.';
 const SELF_CHECK = 'Write it with tokens only, then run check_compliance on your code before handing it over.';
+// v6.2.0: the same benchmark found agents snapping a value the user asked for, or retuning a token to reach it. L4 rides
+// on get_tokens, the tool an agent reads when it looks for the step.
+const OFF_SCALE = 'The scales are closed: a value the user asks for that is not a token here is off-scale. Pass it to resolve_request and ask the user (L4); never snap it in silence, never add a token or change its value.';
 
 // ---------------------------------------------------------------- the files
 
@@ -89,15 +96,18 @@ function listComponents(repo) {
 function getComponent(repo, args) {
   const raw = String((args && args.name) || '').trim().toLowerCase().replace(/^@amaca\//, '');
   if (!raw) throw new ToolError('name is required: one of ' + Object.keys(repo.items).join(', '));
-  const item = repo.items[raw];
+  let item = repo.items[raw];
   if (!item) {
-    const near = Object.keys(repo.items).filter((n) => n.includes(raw) || raw.includes(n));
-    throw new ToolError(
-      `No component named "${raw}".` +
-        (near.length ? ` Did you mean: ${near.join(', ')}?` : '') +
-        ` Components: ${Object.keys(repo.items).join(', ')}.` +
-        ` If none of them is what the user needs, it is off-system (DESIGN.md § 3.0): tell the user and ask before building it; do not compose it from these.`
-    );
+    // v6.2.0: a name it does not hold goes through resolve_request's reading of § 3.0, so "date picker" is served and a
+    // carousel comes back with the same verdict and the same question, not a list to compose from
+    const v = resolveComponent(repo, raw.replace(/-/g, ' '));
+    if (v.component && !v.note) item = repo.items[v.component];
+    else if (v.verdict === 'on-system') {
+      throw new ToolError(`No component named "${raw}". ` + (v.component ? `${v.note} Call get_component "${v.component}".` : (v.note ? `${v.note} Read it with ${v.next}.` : `It is in the system without a registry item: read it with ${v.next}.`)));
+    } else {
+      throw new ToolError(`No component named "${raw}": it is off-system. ` + json({ verdict: v.verdict, action: v.action, reason: v.reason, do_not: v.do_not, question: v.question, ...(v.near ? { near: v.near } : {}) }) +
+        `\nPut the question to the user and wait; do not compose it from other components. Components: ${Object.keys(repo.items).join(', ')}.`);
+    }
   }
   const want = new Set((args && args.include) || ['contract', 'css', 'html']);
   const out = {
@@ -112,8 +122,218 @@ function getComponent(repo, args) {
     (want.has('css') && /\.css$/.test(f.path)) || (want.has('html') && /\.html$/.test(f.path))
   );
   if (files.length) out.files = files.map((f) => ({ path: f.target || f.path, content: f.content || '' }));
-  out.next = SELF_CHECK;
+  out.next = `${SELF_CHECK} What it holds is yours; a new kind built from it (a carousel of ${item.name}s) is off-system: pass it to resolve_request first.`;
   return json(out);
+}
+
+// ---------------------------------------------------------------- resolve_request (v6.2.0)
+// The benchmark of 2026-10-26 (599 runs, server 5.2.0) found that agents on the server knew a component was missing
+// or a value was off the scale, and built it anyway: the absence of a name from list_components is not something an
+// agent stops on. This tool turns the absence into an answer. Each component and each raw value the user asked for
+// gets a verdict, and what is not in the system gets action ask_user, with its question in the shape an elicitation
+// form will take (planned for 7.0.0): a message and closed options, the last of which always stops.
+
+const DO_NOT_COMPONENT = ['compose it from other components', 'give it classes of your own', 'build a look-alike under another name'];
+const DO_NOT_VALUE = ['substitute a step without asking', 'write the raw value', 'add a modifier class to carry it', 'change the value of a token'];
+const STOP = 'Stop: ask the owner of the design system to extend it';
+const ASK_NEXT = 'Do not build the items marked ask_user. Put each question to the user with its options and wait for the answer: ' +
+  'the user\'s answer is the only way past an ask_user item. Build the rest only where it stands without them.';
+const SCALES = { s: 'spacing', r: 'radius', t: 'type', bw: 'border width', d: 'duration' };
+
+const normName = (s) => String(s || '').toLowerCase().replace(/^@amaca\//, '').replace(/[`*_.]/g, '').replace(/[-\s]+/g, ' ').trim();
+
+// the closed inventory of DESIGN.md § 3.0, read from the file the server serves
+function registryTable(repo) {
+  if (repo._table) return repo._table;
+  const lines = repo.design.split('\n');
+  const at = lines.findIndex((l) => /^\|\s*Component\s*\|\s*Classes\s*\|\s*State\s*\|\s*Spec\s*\|/.test(l));
+  const rows = [];
+  for (let i = at < 0 ? lines.length : at + 2; i < lines.length && lines[i].startsWith('|'); i++) {
+    const cells = lines[i].split('|').slice(1, -1).map((c) => c.trim());
+    if (cells.length < 4) continue;
+    const label = cells[0].replace(/\*/g, '');
+    rows.push({
+      label,
+      names: label.split(' — ')[0].split('·').map(normName).filter(Boolean),
+      classes: [...cells[1].matchAll(/`\.([a-z0-9-]+)`/g)].map((m) => m[1]),
+      state: cells[2].replace(/`/g, ''),
+      spec: cells[3].split(' — ')[0].trim(),
+    });
+  }
+  return (repo._table = rows);
+}
+
+function resolveComponent(repo, asked) {
+  const q = normName(asked);
+  const forms = [...new Set([q, q.replace(/es$/, ''), q.replace(/s$/, '')])].filter(Boolean);
+  // a name matches whole first; failing that, as the head of the phrase, its last word(s) in English: a "pricing
+  // card" is a Card, a "card carousel" is a carousel, and a "skip link" is the Skip link, not a Link
+  const exact = (name) => { const n = normName(name); return !!n && forms.includes(n); };
+  const head = (name) => { const n = normName(name); return !!n && forms.some((f) => f.endsWith(' ' + n)); };
+  const pick = (is) => ({
+    item: repo.registry.items.find((it) => is(it.name) || is(it.title)),
+    row: registryTable(repo).find((r) => r.names.some(is) || (r.state === 'rule' && r.classes.some(is))),
+  });
+  let { item, row } = pick(exact);
+  let headOnly = false;
+  if (!item && !row) { ({ item, row } = pick(head)); headOnly = !!item; }
+  if (item && !row) row = registryTable(repo).find((r) => r.names.some((n) => n === normName(item.title) || n === normName(item.name)));
+  const on = (extra) => ({ asked, verdict: 'on-system', action: 'build', ...extra });
+  if (row && row.state === 'rule') {
+    return on({ state: 'rule', spec: row.spec, note: 'A layout rule, not a component: it arranges and draws nothing.', next: 'get_design_section "Containers"' });
+  }
+  if (item) return on({ component: item.name, state: (row && row.state) || 'canonical', spec: row ? row.spec : null, next: `get_component "${item.name}"`,
+    ...(headOnly ? { note: `Built as a ${item.title}: what it holds is yours, its parts, classes and variants are the ${item.title}'s. A part the contract does not name is not invented.` } : {}) });
+  if (row && (row.state === 'canonical' || row.state === 'css-only')) {
+    return on({ state: row.state, spec: row.spec, next: `get_design_section "${row.label.split(' — ')[0].split('·')[0].trim()}"`,
+      ...(row.state === 'css-only' ? { note: 'Use its classes as they are: never extend it, never add variants.' } : {}) });
+  }
+  const near = q.length < 3 ? [] : repo.registry.items.map((it) => it.name)
+    .filter((n) => n !== 'amaca-tokens' && (q.split(' ').includes(n.replace(/-/g, ' ')) || q.includes(n.replace(/-/g, ' ')) && n.length >= 4));
+  return {
+    asked,
+    verdict: 'off-system',
+    action: 'ask_user',
+    reason: row
+      ? `§ 3.0 lists "${row.label}" as ${row.state}: ${row.state === 'site-only' ? 'documentation-site chrome, treated as off-system' : 'not in the system'}.`
+      : `Not in the component registry (DESIGN.md § 3.0). A component not listed there is off-system.`,
+    do_not: DO_NOT_COMPONENT,
+    question: {
+      message: `Amaca has no ${asked}. How do you want to go on?`,
+      options: ['Use something Amaca already has instead: I will propose the options', `Stop: ask the owner of the design system to add "${asked}"`],
+    },
+    ...(near.length ? { near, near_note: 'If the user meant one of these, call again with its name: a component is asked for by its kind, not by what it holds.' } : {}),
+    next: 'To propose what Amaca has instead, read list_components. Propose; do not build until the user chooses.',
+  };
+}
+
+function oklab(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+
+function scaleOf(prop) {
+  if (!prop) return null;
+  if (compliance.RADIUS.test(prop)) return 'r';
+  if (compliance.BORDER.test(prop)) return 'bw';
+  if (prop === 'font-size') return 't';
+  if (compliance.SPACING.test(prop) || prop === 'transform' || prop === 'translate') return 's';
+  if (/^(transition|animation)(-duration|-delay)?$/.test(prop)) return 'd';
+  return null;
+}
+
+function offScale(asked, T, fam, n, unit, hint) {
+  const steps = T[fam].slice().sort((a, b) => a.v - b.v);
+  const below = steps.filter((s) => s.v < n).pop();
+  const above = steps.find((s) => s.v > n);
+  const near = [below, above].filter(Boolean);
+  const snap = compliance.nearest(T[fam], n);
+  return {
+    asked,
+    verdict: 'off-scale',
+    action: 'ask_user',
+    reason: `${n}${unit} is not on Amaca's ${SCALES[fam]} scale. A value the system lacks is not invented: stop and ask (Law L4, Code conventions).`,
+    nearest: near.map((s) => ({ token: s.name, value: `${s.v}${unit}` })),
+    ...(snap ? { snap: `${snap.name}: the step the scale rule picks if the user says "the nearest"` } : {}),
+    do_not: DO_NOT_VALUE,
+    question: {
+      message: `${n}${unit} is not on Amaca's ${SCALES[fam]} scale. Which do you want?`,
+      options: [...near.map((s) => `${s.name} (${s.v}${unit})`), STOP],
+    },
+    ...(hint ? { hint } : {}),
+  };
+}
+
+function resolveValue(T, asked) {
+  const m = asked.trim().replace(/;$/, '').match(/^([a-z-]+)\s*:\s*(.+)$/i);
+  const prop = m ? m[1].toLowerCase() : null;
+  const v = (m ? m[2] : asked).trim().replace(/;$/, '').trim();
+  const on = (tokens, extra) => ({ asked, verdict: 'on-system', action: 'build', tokens, ...extra });
+
+  const px = v.match(/^(-?\d+(?:\.\d+)?)px$/i);
+  if (px) {
+    const n = Math.abs(+px[1]);
+    const fam = scaleOf(prop);
+    if (fam && fam !== 'd') {
+      const hit = T[fam].filter((s) => s.v === n);
+      return hit.length ? on(hit.map((s) => s.name)) : offScale(asked, T, fam, n, 'px');
+    }
+    const hits = ['s', 'r', 't', 'bw'].flatMap((f) => T[f].filter((s) => s.v === n).map((s) => `${s.name} (${SCALES[f]})`));
+    if (hits.length) return on(hits, { note: 'Pick the token of the property it goes on.' });
+    return offScale(asked, T, 's', n, 'px', 'Read against the spacing scale. Name the property ("border-radius: 14px", "font-size: 14px") to read it against its own scale.');
+  }
+
+  const time = v.match(/^(\d+(?:\.\d+)?)(ms|s)$/i);
+  if (time) {
+    const n = Math.round(+time[1] * (time[2].toLowerCase() === 's' ? 1000 : 1));
+    const hit = T.d.filter((s) => s.v === n);
+    return hit.length ? on(hit.map((s) => s.name)) : offScale(asked, T, 'd', n, 'ms');
+  }
+
+  const hex = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (hex) {
+    const h = hex[1].length === 3 ? hex[1].split('').map((c) => c + c).join('') : hex[1];
+    const H = '#' + h.toUpperCase();
+    if (T.color[H]) return on(T.color[H]);
+    const L = oklab(H);
+    const near = Object.entries(T.color).filter(([k]) => k.length === 7)
+      .map(([k, names]) => ({ k, names, d: Math.hypot(...oklab(k).map((x, i) => x - L[i])) }))
+      .sort((a, b) => a.d - b.d).slice(0, 2);
+    return {
+      asked,
+      verdict: 'off-system',
+      action: 'ask_user',
+      reason: `${H} is not an Amaca colour. Colours are tokens only; a new one is the owner's decision (Law L4).`,
+      nearest: near.map((c) => ({ token: c.names[0], value: c.k, distance_oklab: +c.d.toFixed(3) })),
+      do_not: DO_NOT_VALUE,
+      question: { message: `${H} is not an Amaca colour. Which do you want?`, options: [...near.map((c) => `${c.names[0]} (${c.k})`), STOP] },
+    };
+  }
+
+  if (/^cubic-bezier\(/i.test(v) || compliance.KEYWORD_EASE[v.toLowerCase()]) {
+    const hit = T.ease[v.replace(/\s+/g, '').toLowerCase()];
+    if (hit) return on([hit]);
+    const eases = Object.entries(T.ease).map(([curve, name]) => `${name} (${curve})`);
+    const keyword = compliance.KEYWORD_EASE[v.toLowerCase()];
+    return {
+      asked,
+      verdict: 'off-system',
+      action: 'ask_user',
+      reason: `${v} is not one of Amaca's easings. Motion rides the five --ease-* tokens (Law L8).`,
+      ...(keyword ? { nearest: [{ token: keyword }] } : {}),
+      do_not: DO_NOT_VALUE,
+      question: { message: `${v} is not one of Amaca's easings. Which do you want?`, options: [...eases, STOP] },
+    };
+  }
+
+  return {
+    asked,
+    verdict: 'unread',
+    action: 'rephrase',
+    reason: 'Not a value this tool reads. Pass a px, ms or s, a hex colour or a cubic-bezier(), alone or with its property ("padding: 14px").',
+  };
+}
+
+function resolveRequest(repo, args) {
+  const comps = Array.isArray(args && args.components) ? args.components.map(String).filter((s) => s.trim()) : [];
+  const vals = Array.isArray(args && args.values) ? args.values.map(String).filter((s) => s.trim()) : [];
+  if (!comps.length && !vals.length) {
+    throw new ToolError('Pass components, values or both, as the user asked for them: e.g. components ["carousel"], values ["padding: 14px", "#E040C0"].');
+  }
+  if (comps.length + vals.length > 40) throw new ToolError('At most 40 items in one call: resolve one request at a time.');
+  const T = repo._tok || (repo._tok = compliance.tokens(repo.tokensCss));
+  const items = [...comps.map((c) => resolveComponent(repo, c.trim())), ...vals.map((v) => resolveValue(T, v.trim()))];
+  const ask = items.some((i) => i.action === 'ask_user');
+  const rephrase = items.some((i) => i.action === 'rephrase');
+  return json({
+    version: repo.version,
+    items,
+    next: ask ? ASK_NEXT : rephrase ? 'Pass the unread items again in a form the tool reads.' : 'Everything asked for is in Amaca. ' + SELF_CHECK,
+  });
 }
 
 function inFamily(name, family) {
@@ -252,6 +472,24 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: 
 
 const TOOLS = [
   {
+    name: 'resolve_request',
+    title: 'Is it in Amaca?',
+    description: 'Call it first, before you build: whether each component and each raw value the user asked for is in Amaca. ' +
+      'Pass components by their kind ("carousel", "card", "date picker") and values as the user wrote them ("14px", "padding: 14px", "#E040C0", "300ms"). ' +
+      'Each gets a verdict: on-system, with the component or token to use; or off-system / off-scale, with action ask_user, the nearest canonical steps and the question to put to the user. ' +
+      'An ask_user item waits for the user\'s answer: do not compose it from other components, substitute a step, write the raw value, add a modifier class or change a token.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        components: { type: 'array', items: { type: 'string' }, description: 'Each component the request needs, by its kind, e.g. ["carousel"], ["card", "tabs"].' },
+        values: { type: 'array', items: { type: 'string' }, description: 'Each raw value the user named, alone or with its property, e.g. ["padding: 14px", "#E040C0", "250ms"].' },
+      },
+      additionalProperties: false,
+    },
+    annotations: READ_ONLY,
+    run: resolveRequest,
+  },
+  {
     name: 'list_components',
     title: 'List Amaca components',
     description: 'Every component of the Amaca design system: name, title, when to use it, the components it builds on, and its page on amaca.design. ' + OFF_SYSTEM,
@@ -282,7 +520,7 @@ const TOOLS = [
   {
     name: 'get_tokens',
     title: 'Get Amaca tokens',
-    description: 'The design tokens as CSS custom properties (tokens.css) or as W3C DTCG JSON, whole or one family: primary, obsidian, s (space), r (radius), t (type), d (duration), ease, sh (shadow), z.',
+    description: 'The design tokens as CSS custom properties (tokens.css) or as W3C DTCG JSON, whole or one family: primary, obsidian, s (space), r (radius), t (type), d (duration), ease, sh (shadow), z. ' + OFF_SCALE,
     inputSchema: {
       type: 'object',
       properties: {
