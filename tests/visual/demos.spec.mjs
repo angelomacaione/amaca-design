@@ -22,8 +22,10 @@ pages.push(...GUIDE.map((id) => ({ name: `page-${id}`, id, guide: true })));
 
 // what changes on every run and is not the system: the live chat demo (its anatomy is shot), the numbers that count
 // up and the loader's mark (an SVG that animates inside its own file, where no animation setting reaches). The
-// loader's cycling label is hidden in screenshot.css: a mask takes the size of a word that changes.
-const MASK = ['.chat-demo', '[data-count-to]', '[data-pie-total]', 'img[src*="logo-loader"]'];
+// loader's cycling label is hidden in screenshot.css: a mask takes the size of a word that changes. The Overview's
+// mark is the same kind of SVG, and its glow spills past the image, so its whole card is masked (v6.2.0: the first
+// update of page-overview never found two equal frames).
+const MASK = ['.chat-demo', '[data-count-to]', '[data-pie-total]', 'img[src*="logo-loader"]', '.card:has(> img[src="assets/logo.svg"])'];
 
 for (const p of pages) {
   test(p.name, async ({ page }) => {
