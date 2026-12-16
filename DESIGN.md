@@ -3019,12 +3019,12 @@ For chatbot interfaces. Conversation surface with bot and own bubbles, typing in
 
 | Part | Class | Spec |
 |---|---|---|
-| List | `.chat-attach-list` | a `<ul>` named "Attached files", the first child of `.chat-composer`, which then wraps; gap `--s-2`. Empty, it is not drawn |
-| Row | `.chat-attach` | `--surface-raised`, `--bw-1` `--border`, `--r-md`, padding `--s-2`, gap `--s-3` |
+| List | `.chat-attach-list` | a `<ul>` named "Attached files", the first child of `.chat-composer`, which then wraps; gap `--s-3`. Empty, it is not drawn |
+| Row | `.chat-attach` | `--surface-raised`, `--bw-1` `--border`, `--r-md`, padding `--s-3` `--s-4`, gap `--s-4`; name and status `--s-1` apart |
 | Type | `.chat-attach-type` | `--s-8` square, `--r-sm`, `--obsidian-700`; the album icon of the file's kind (`paperclip`, `image`, `code`) at `--icon-xs` in `--text-secondary`; `aria-hidden` |
 | Name | `.chat-attach-name` | `--t-small`, `--text` (13.93 : 1). It wraps, never cut: a cut name loses the extension, and two files with the same start look alike |
 | Status | `.chat-attach-meta` | `--t-caption`, `--text-muted`, tabular figures (5.64 : 1): an icon and words, never colour alone. `check` *Ready · PDF · 1.2 MB*, `clock` *Uploading · 40%*, `triangle-alert` *Couldn't upload* |
-| Bar | `.chat-attach-bar` | while loading: `--s-0-5` high, `--r-full`, track `--obsidian-700`, fill `--text-secondary` at `--value`; `aria-hidden`, the words carry the value |
+| Bar | `.chat-attach-bar` | while loading, `--s-1` under the status: `--s-0-5` high, `--r-full`, track `--obsidian-700`, fill `--text-secondary` at `--value`; `aria-hidden`, the words carry the value |
 | Retry | `.chat-attach-retry` | on error, in the status line: a text `<button>`, `--text`, underlined; `::before` grows its target to `--target-touch` |
 | Remove | `.chat-attach-remove` | a `<button>` named "Remove <file name>"; it draws only the close glyph at `--icon-xs`, so the row ends on its padding edge (§ Size › Inline symmetry), and `::before` grows its target to `--target-dense`, `--target-touch` under 720px |
 
@@ -3516,7 +3516,7 @@ A gantt: workstreams on one shared time axis, so overlap and sequence read at a 
 | Axes | `.chart-label-axis` `.chart-label-center` · `.chart-label-end` | weeks above, dates below, `--t-caption` label `--obsidian-200`; the last date ends on the last gridline |
 | Lane label | `.timeline-lane` · `.timeline-meta` | `--t-small` 500 `--obsidian-100`; the meta `--t-micro` label uppercase `--obsidian-200` |
 | Bar | `rect[data-bar-h]` | a gradient of the sequential palette on its light steps: `gantt-bar-1` `--primary-200` → `--primary-400`, `-2` `--primary-400` → `--primary-500`, `-3` `--primary-500` → `--primary-600`, so every end clears 3 : 1 on `--primary-950` (4.35 : 1 at the darkest, 6.2.0); radius 4 on the 700 viewBox; grows from its start |
-| Bar label | `.timeline-bar-label` · `.timeline-bar-label-dark` | `--t-micro` 700 `--primary-950`, at least 5.59 : 1 under every label. `-dark` (`--primary-100`) stays for compatibility; since 6.2.0 no bar is drawn on the dark steps that needed it |
+| Bar label | `.timeline-bar-label` · `.timeline-bar-label-dark` | `--t-caption` 700 `--primary-950`, at least 5.59 : 1 under every label (6.2.0: `--t-micro` before). `-dark` (`--primary-100`) stays for compatibility; since 6.2.0 no bar is drawn on the dark steps that needed it |
 | Today | a dashed line · `.timeline-today` | `--primary-200` dashed 3 3; the pill is HTML, `--t-micro` label uppercase on `--primary-200`, `--r-xs` |
 
 - **Text is HTML, never inside the svg (RIGID)**: the § 3.40 rule, unchanged. Labels centre with the `translate` property, so the entrance reveal's `transform` adds to it instead of replacing it.
@@ -4404,7 +4404,7 @@ Every component page carries one card (a Foundations page, Icon included, carrie
 1. **In the middle.** The example sits in the centre of the grid. Only what lives on an edge (sidebar, drawer, top bar) leans on that edge, full height or width, with no margin and no corners.
 2. **One specimen.** One example per card: the first of its family, the brand colour when there is a choice. A call to action is the primary.
 3. **Default, and it stays default.** The default state, with no focus. The example is `inert`: no hover, focus or click reaches it, so it always matches the tokens the Anatomy view names beside it. A menu or a popover is laid open, apart from its field, so the two read as two parts.
-4. **Nothing around it.** Only the component: no panel, button or text that is not part of it. A molecule shows its own parts; the atoms inside it have their own card.
+4. **Nothing around it.** Only the component: no panel, button or text that is not part of it. A molecule shows its own parts; the atoms inside it have their own card. An overlay's veil is one of its parts: a modal or a drawer sits on `--scrim` and `--blur-veil`, as it opens on a page (6.2.0, check 141).
 5. **As in the system.** Fills, indicators and the loader are the real ones, never a copy.
 6. **The grid.** 16px squares, `--obsidian-850` ground and `--obsidian-800` lines: enough to show a thin edge.
 7. **One height for both views.** The Anatomy view sets the card's height; Code scrolls inside it. Switching views never moves the page below the card.
@@ -4530,7 +4530,7 @@ The server stops on what is not in the system, the chat takes files, and the but
 - **A Modal holds up to three actions,** one filled and last, the others lightest first so the safe one sits beside it: *Leave the editor* reads Discard, Keep editing, Save, with focus on Keep editing. With three, the buttons are `.btn-sm`: at the default size the last one wraps at 480px. Every Modal with one or two actions stays valid.
 - **`verify-ds.py --list`** prints each check's id, title, the drift that earned it and its declared debt, without running any; `--list --json` gives the same rows to a machine.
 - **The visual pass shoots the pages that teach the system:** Overview, Documentation with its MCP block, Principles, Conventions, Law, Voice and Accessibility, in both passes.
-- **Checks 137 to 140:** the review and visual tools stay offline, the site paints no hex by hand, the harness reads only this checkout, and a motion row that says *instant* under reduced motion names its part in a reduced-motion block.
+- **Checks 137 to 141:** the review and visual tools stay offline, the site paints no hex by hand, the harness reads only this checkout, a motion row that says *instant* under reduced motion names its part in a reduced-motion block, and an overlay's Anatomy draws the veil it opens on.
 
 **Changed**
 - **The server's own words stop on what is off the scale.** The instructions and `get_tokens` say the scales are closed: a value that is not on one is off-scale, so stop and ask (L4), never snap it, carry it in a class or retune a token. `check_compliance` says a snap is a visible change and asks for the user's word when they asked for that value; `class-off-registry` no longer says to compose the canonical classes. `get_component` reads names as people write them (*Date Picker*, *buttons*), points a part to its component and a section to its rule, and answers an off-system name with the verdict instead of a miss.
@@ -4541,7 +4541,8 @@ The server stops on what is not in the system, the chat takes files, and the but
 - **The amaca-frontend skill, v1.5.2,** is public and current: no private paths or cross-references, the runtime and install steps for any agent, and an Inputs section.
 
 **Fixed**
-- **Every Gantt bar and its label clear contrast.** The QA and Launch bars measured 2.85 to 1.70:1 on their ground and the *Bug bash* label 2.40:1; the sequential palette moves one step up (200 to 400, 400 to 500, 500 to 600) and every label reads `--primary-950`: each bar at least 4.35:1, each label at least 5.59:1.
+- **Every Gantt bar and its label clear contrast.** The QA and Launch bars measured 2.85 to 1.70:1 on their ground and the *Bug bash* label 2.40:1; the sequential palette moves one step up (200 to 400, 400 to 500, 500 to 600) and every label reads `--primary-950`: each bar at least 4.35:1, each label at least 5.59:1. The labels move up a step, from `--t-micro` to `--t-caption`: they fit every bar at every width.
+- **The Modal and Drawer anatomies draw their Backdrop.** The part was listed beside the example and never shown; the panel now sits on `--scrim` and `--blur-veil`, as on a page.
 - **The chat's Read line under reduced motion.** `.chat-status` joins the Chat override, as the motion index always said, and the live demo draws the line under the latest own message once Amaca answers.
 - **The site paints no hex by hand:** the case-study card's gradient names its three primary steps, the same colours, and a canvas `#fff` is gone. Two drawings stay as declared debt until v6.3.0: the presentation letterbox and the Principles easing curve.
 

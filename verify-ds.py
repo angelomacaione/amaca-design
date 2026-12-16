@@ -1526,6 +1526,25 @@ def c140():
                 fails.append(f"{cells[0]} · {cells[1][:50]}: {c} is in no reduced-motion block of components.css")
     return sorted(set(fails))
 
+@check("141", "An overlay's Anatomy draws the veil it opens on: every kit with a Backdrop part sits on --scrim",
+       "v6.2.0: the Modal and Drawer Anatomy cards listed a Backdrop part, --scrim and --blur-veil, beside an example "
+       "drawn on the bare grid; the veil the part names was never shown. Seen by eye in the review, not by a check. A "
+       "kit of release/kit.py with a Backdrop part names its root class in a .kit-stage:has(...)::before rule of "
+       "components.css that paints --scrim.")
+def c141():
+    kit, css = read(ROOT / "release" / "kit.py"), re.sub(r"/\*.*?\*/", "", read(COMPONENTS), flags=re.S)
+    veiled = set()
+    for m in re.finditer(r"\.kit-stage:has\(([^{]*)\)::before\{([^}]*)\}", css):
+        if "var(--scrim)" in m.group(2):
+            veiled |= set(re.findall(r"\.([a-z][\w-]*)", m.group(1)))
+    fails = []
+    for m in re.finditer(r'^    "([a-z][\w-]*)": \{"page"', kit, flags=re.M):
+        end = kit.find('\n    "', m.end())
+        body = kit[m.start():end if end > 0 else len(kit)]
+        if '("Backdrop"' in body and m.group(1) not in veiled:
+            fails.append(f"kit {m.group(1)}: a Backdrop part and no .kit-stage:has(> .{m.group(1)})::before veil")
+    return fails
+
 @check("118", "The owner's name is never demo content",
        "v5.3.0: the Top navigation demo used the owner's name as its brand. Demo content is invented (DESIGN.md, the "
        "site's own conduct); the name appears only where the site credits or installs itself.")

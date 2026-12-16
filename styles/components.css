@@ -1068,7 +1068,7 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
 .timeline-plot{min-width:calc(var(--s-32) * 5)}
 .timeline-lane{position:absolute;translate:0 -50%;font-size:var(--t-small);font-weight:var(--fw-medium);line-height:1;color:var(--text);white-space:nowrap}
 .timeline-meta{position:absolute;translate:0 -50%;font-family:var(--font-sans);font-size:var(--t-micro);letter-spacing:var(--tr-label);text-transform:uppercase;line-height:1;color:var(--text-secondary);white-space:nowrap}
-.timeline-bar-label{position:absolute;translate:0 -50%;font-size:var(--t-micro);font-weight:var(--fw-bold);line-height:1;color:var(--primary-950);white-space:nowrap}
+.timeline-bar-label{position:absolute;translate:0 -50%;font-size:var(--t-caption);font-weight:var(--fw-bold);line-height:1;color:var(--primary-950);white-space:nowrap}
 .timeline-bar-label-dark{color:var(--primary-100)}
 .timeline-today{position:absolute;translate:-50% -50%;padding:var(--s-0-5) var(--s-1);border-radius:var(--r-xs);background:var(--primary-200);color:var(--primary-950);font-family:var(--font-sans);font-size:var(--t-micro);font-weight:var(--fw-bold);letter-spacing:var(--tr-label);text-transform:uppercase;line-height:1}
 /* Bars keep two columns down to --bp-md (one column at 900 made each bar chart twice its size); under it the labels grow so they stay readable at phone scale. */
@@ -2538,14 +2538,14 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
 .chat-composer:has(> .chat-attach-list){ flex-wrap:wrap }
 .chat-attach-list{
   flex-basis:100%; min-width:0;
-  display:flex; flex-direction:column; gap:var(--s-2);
+  display:flex; flex-direction:column; gap:var(--s-3);
   margin:0; padding:0; list-style:none;
 }
 .chat-attach-list:empty{ display:none }   /* the last file taken out: the composer is one row again */
 .chat-attach{
-  display:flex; align-items:center; gap:var(--s-3);
+  display:flex; align-items:center; gap:var(--s-4);
   min-width:0;
-  padding:var(--s-2);
+  padding:var(--s-3) var(--s-4);
   background:var(--surface-raised);
   border:var(--bw-1) solid var(--border);
   border-radius:var(--r-md);
@@ -2565,7 +2565,7 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
 .chat-attach-remove .icon{ width:var(--icon-xs); height:var(--icon-xs); flex:none }
 .chat-attach-body{
   flex:1; min-width:0;
-  display:flex; flex-direction:column; gap:var(--s-0-5);
+  display:flex; flex-direction:column; gap:var(--s-1);
 }
 .chat-attach-name{
   font-size:var(--t-small);
@@ -2580,6 +2580,7 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
 }
 /* loading: a bar under the words. The words carry the value; the bar is aria-hidden. */
 .chat-attach-bar{
+  margin-top:var(--s-1);
   height:var(--s-0-5);
   border-radius:var(--r-full);
   background:var(--obsidian-700);
@@ -2645,7 +2646,7 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
   max-height:0;
   padding-block:0;
   border-width:0;
-  margin-top:calc(-1 * var(--s-2));
+  margin-top:calc(-1 * var(--s-3));
   overflow:hidden;
   transition:max-height var(--d-base) var(--ease-standard),
     padding var(--d-base) var(--ease-standard),
@@ -4124,6 +4125,9 @@ a.list-item:focus-visible,button.list-item:focus-visible{outline:var(--focus-wid
 .kit-stage > :is(.modal,.popover){display:block;position:static;inset:auto;translate:none;margin:0;opacity:1;transform:none}
 .kit-stage > .tooltip{position:static;transform:none}
 :is(.kit-stage-left,.kit-stage-right) > .drawer{display:flex;position:static;width:65%;height:auto;transform:none}
+/* An overlay shows the veil it opens on: the Backdrop part, --scrim and --blur-veil under the panel (6.2.0) */
+.kit-stage:has(> :is(.modal,.drawer))::before{content:"";position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(var(--blur-veil))}
+.kit-stage > :is(.modal,.drawer){position:relative;z-index:1}
 .kit-stage-left > .sidebar{position:static;width:60%;height:auto;transform:none;box-shadow:none;z-index:auto}
 .kit-stage-top > .navbar{position:static;width:100%}
 .kit-wide{grid-template-columns:1fr}
