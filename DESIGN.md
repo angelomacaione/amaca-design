@@ -282,6 +282,24 @@ Single typeface — **Satoshi** — across the whole system. Both family tokens 
 - Never use a font-size outside this scale. If the eye demands an in-between value, the issue is the surrounding hierarchy — fix that.
 - Never write a font-weight by hand: no number, no `bold` or `normal`. Every weight is a `--fw-*` token; a weight between two steps is a step the typeface does not have.
 
+### Headings
+
+**A heading is text, not a component.** It has no class and no registry item, and it is in the system: write the element and set it with the tokens of its row, in `--text`. The level follows the outline of the page, with one H1. A page header, a title composed with actions, is not a heading: it is off-system, stop and ask (§ 3.0).
+
+**In a dashboard the page title is `--t-h3`, its `<h2>` `--t-h5` and its `<h3>` `--t-h6`.** The title's element stays `<h1>`. Its size is the first step above a card title (`--t-h4`), and it stays below the big number of a stat (`--t-h2`): the title names the page, the numbers lead it. The headings under it step down from there, so none is larger than the title.
+
+| Heading | Element | Size | Size below 860px | Line height | Tracking | Weight |
+|---|---|---|---|---|---|---|
+| Page title · Heading 1 | `<h1>` | `--t-h1` | `--t-h1-fluid` | `--lh-tight` | `--tr-tight` | `--fw-bold` |
+| Heading 2 | `<h2>` | `--t-h2` | `--t-h2-fluid` | `--lh-tight` | `--tr-tight` | `--fw-bold` |
+| Heading 3 | `<h3>` | `--t-h3` | `--t-h3-fluid` | `--lh-snug` | `--tr-snug` | `--fw-bold` |
+| Heading 4 | `<h4>` | `--t-h4` | `--t-h4-fluid` | `--lh-snug` | `--tr-snug` | `--fw-bold` |
+| Heading 5 | `<h5>` | `--t-h5` | `--t-h5-fluid` | `--lh-snug` | `--tr-snug` | `--fw-bold` |
+| Heading 6 | `<h6>` | `--t-h6` | — | `--lh-snug` | `--tr-normal` | `--fw-bold` |
+| Dashboard title · Page title in a dashboard | `<h1>` | `--t-h3` | `--t-h3-fluid` | `--lh-snug` | `--tr-snug` | `--fw-bold` |
+| Heading 2 in a dashboard | `<h2>` | `--t-h5` | `--t-h5-fluid` | `--lh-snug` | `--tr-snug` | `--fw-bold` |
+| Heading 3 in a dashboard | `<h3>` | `--t-h6` | — | `--lh-snug` | `--tr-normal` | `--fw-bold` |
+
 ## Layout
 
 ### Spacing — 4px grid
@@ -2370,14 +2388,14 @@ A label for something already visible. Never a container for content.
 **Usage**
 
 *Use it when*
-- The sidebar for documentation; the top bar for marketing.
+- The sidebar for an app, a dashboard or documentation; the top bar for a marketing site.
 - The sidebar when there are more than five destinations.
 
 *Use something else when*
 - A linear journey with an order → Stepper.
 
 
-- **Sidebar nav** for documentation. Items use `.nav-item`. The sidebar wears the Bar material, so an item never fills: hover lightens the label to `--obsidian-050`, pressed dims it to `--obsidian-300`, as on the top bar. Active state: text `--obsidian-100` + magenta indicator bar (single shared `.nav-indicator` per group, animated via `transform: translateY()`). When the active item moves to another group, the new group's bar starts where the old one stands and the old one hides at once: one bar travels from the last position.
+- **Sidebar nav** for apps, dashboards and documentation. Items use `.nav-item`. The sidebar wears the Bar material, so an item never fills: hover lightens the label to `--obsidian-050`, pressed dims it to `--obsidian-300`, as on the top bar. Active state: text `--obsidian-100` + magenta indicator bar (single shared `.nav-indicator` per group, animated via `transform: translateY()`). When the active item moves to another group, the new group's bar starts where the old one stands and the old one hides at once: one bar travels from the last position.
 - **A sidebar label fits on one line (RIGID).** At most two nouns joined by `&`, at most 16 characters — the length of *Chat & Messaging*, the longest label that fit when the rule was written. A section that needs a third noun either names its family (the group *Feedback* names badges, chips, alerts and toasts as one family) or becomes two sections. A label that wraps turns the nav into a list of paragraphs and breaks the one-row rhythm the indicator bar rides.
 - **Top nav** for marketing only.
 

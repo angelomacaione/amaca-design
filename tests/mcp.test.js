@@ -264,6 +264,16 @@ test('check_compliance holds every font-weight to the --fw-* scale, and leaves @
   assert.ok(find(jsx, 'raw-weight', 'font-weight: 500'), 'a JSX number is a weight, not a px');
 });
 
+test('raw-weight leaves @font-face alone wherever it stands, and nothing else', () => {
+  const face = '@font-face{font-family:Satoshi;src:url(a.woff2);font-weight:400}';
+  const weights = (code) => scan(code).findings.filter((f) => f.rule === 'raw-weight').length;
+  for (const code of [face, `<style>${face}</style>`, `<!DOCTYPE html><html><head><style type="text/css">\n  ${face}\n${face}</style>`, `<style>{\`${face}\`}</style>`]) {
+    assert.equal(weights(code), 0, code);
+  }
+  assert.equal(weights('<style>h1{font-weight:700}</style>'), 1, 'the first rule after <style> is still read');
+  assert.equal(weights(`<style>${face}h1{font-weight:700}</style>`), 1, 'and so is the one after a @font-face');
+});
+
 // ---------------------------------------------------------------- the two rules a client without instructions needs (v6.0.0)
 
 test('the tool descriptions carry the off-system rule and the self-check, for clients that never read the instructions', () => {
@@ -358,6 +368,90 @@ test('resolve_request names a component by its head: a pricing card is a Card, a
   const skip = one({ components: ['skip link'] });
   assert.equal(skip.component, undefined, 'the Skip link of § 3.4, not a Link');
   assert.equal(skip.spec, '§ 3.4');
+});
+
+// The benchmark on 6.2.0: ten runs of twelve asked for "sidebar", were told it is off-system, and six left it out.
+test('resolve_request finds a part by its own name: the sidebar is the Navigation', () => {
+  for (const q of ['sidebar', 'Sidebar', 'side bar', 'sidebars', 'sidebar navigation', 'navigation', 'navbar', 'top bar', 'app sidebar', 'sidebar-footer']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'on-system', q);
+    assert.equal(r.component, 'navigation', q);
+    assert.equal(r.spec, '§ 3.26', q);
+  }
+  const bar = one({ components: ['sidebar'] });
+  assert.equal(bar.part, '.sidebar');
+  assert.equal(bar.action, 'build');
+  assert.match(bar.note, /part of Navigation/);
+  assert.equal(one({ components: ['btn-icon'] }).component, 'button', 'a part before the head of the phrase');
+  assert.equal(one({ components: ['chat-attach'] }).component, 'chat', 'a family written .chat-*');
+  assert.equal(one({ components: ['hexmap'] }).spec, '§ 3.43', 'a component with no registry item');
+  assert.match(text(call('get_component', { name: 'sidebar' })), /Call get_component "navigation"/);
+});
+
+test('resolve_request: every class a canonical row of § 3.0 lists is on-system, at that row', () => {
+  const rows = DESIGN.split('\n').filter((l) => /\| canonical \|/.test(l) && /`\./.test(l)).map((l) => l.split('|').map((c) => c.trim()));
+  assert.ok(rows.length > 40);
+  for (const [, label, classes, , spec] of rows) {
+    for (const m of classes.replace(/\([^)]*\)/g, '').matchAll(/`\.([a-z0-9-]+)`/g)) {
+      const r = one({ components: [m[1]] });
+      assert.equal(r.verdict, 'on-system', `${label}: ${m[1]}`);
+      assert.equal(r.spec, spec.split(' — ')[0], `${label}: ${m[1]}`);
+    }
+  }
+});
+
+test('resolve_request: a rule answers to its section name too', () => {
+  const shell = one({ components: ['page shell'] });
+  assert.equal(shell.verdict, 'on-system');
+  assert.equal(shell.state, 'rule');
+});
+
+test('resolve_request: a heading is text, on-system with the tokens of its level; a page header still asks', () => {
+  for (const q of ['page title', 'h1', 'H1', 'heading 1']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'on-system', q);
+    assert.equal(r.state, 'text', q);
+    assert.deepEqual(r.headings.map((h) => h.element), ['h1', 'h1'], q);
+    assert.deepEqual(r.headings.map((h) => h.tokens['font-size']), ['--t-h1', '--t-h3'], 'a page, then a dashboard');
+    assert.match(r.headings[1].use, /dashboard/);
+  }
+  for (const q of ['dashboard title', 'page title in a dashboard']) {
+    const r = one({ components: [q] });
+    assert.deepEqual(r.headings.map((h) => [h.element, h.tokens['font-size'], h.tokens['font-size below 860px']]), [['h1', '--t-h3', '--t-h3-fluid']], q);
+  }
+  const px = (t) => Number(fs.readFileSync(path.join(ROOT, 'styles/tokens.css'), 'utf8').match(new RegExp(`${t}:\\s*(\\d+)px`))[1]);
+  const dash = ['h1', 'h2', 'h3'].map((q) => one({ components: [q] }).headings.find((h) => /dashboard/.test(h.use)).tokens['font-size']);
+  assert.deepEqual(dash, ['--t-h3', '--t-h5', '--t-h6']);
+  assert.ok(px(dash[0]) > px(dash[1]) && px(dash[1]) > px(dash[2]), 'no heading of a dashboard is larger than the one above it');
+  assert.equal(one({ components: ['h4'] }).headings.length, 1);
+  for (const q of ['heading', 'headings']) {
+    assert.deepEqual([...new Set(one({ components: [q] }).headings.map((h) => h.element))], ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], q);
+  }
+  const css = fs.readFileSync(path.join(ROOT, 'styles/components.css'), 'utf8');
+  const tokens = fs.readFileSync(path.join(ROOT, 'styles/tokens.css'), 'utf8');
+  for (let n = 1; n <= 6; n++) {
+    const { element, tokens: t } = one({ components: ['h' + n] }).headings[0];
+    assert.equal(element, 'h' + n);
+    for (const v of Object.values(t)) assert.ok(tokens.includes(v + ':'), v);
+    const drawn = css.match(new RegExp(`\\n\\.ty-h${n}\\{([^}]*)\\}`))[1];
+    for (const p of ['font-size', 'line-height', 'font-weight']) assert.ok(drawn.includes(`${p}:var(${t[p]})`), `h${n} ${p}: the site draws it the same`);
+  }
+  assert.match(text(call('get_design_section', { query: 'Headings' })), /^### Headings/);
+  for (const q of ['page header', 'header', 'title bar', 'h7', 'hero']) assert.equal(one({ components: [q] }).action, 'ask_user', q);
+});
+
+test('the Navigation contract offers the sidebar to an app and a dashboard', () => {
+  const c = JSON.parse(text(call('get_component', { name: 'navigation' })));
+  assert.match(c.description, /sidebar for an app, a dashboard or documentation/);
+  assert.doesNotMatch(JSON.stringify(c.contract.usage), /sidebar for documentation|nav\*\* for documentation/i);
+});
+
+test('resolve_request: the parts open no door to what is absent, nor to the site chrome', () => {
+  for (const q of ['carousel', 'card carousel', 'sidebar carousel', 'hero', 'tree view', 'command palette', 'file upload', 'empty state', 'active', 'chat-demo', 'chat-anatomy', 'law-pct-num', 'ai-rules']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'off-system', q);
+    assert.equal(r.action, 'ask_user', q);
+  }
 });
 
 test('resolve_request: a value between two steps is off-scale, with both steps and a stop, read against its property', () => {

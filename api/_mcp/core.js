@@ -152,15 +152,63 @@ function registryTable(repo) {
     const cells = lines[i].split('|').slice(1, -1).map((c) => c.trim());
     if (cells.length < 4) continue;
     const label = cells[0].replace(/\*/g, '');
+    const state = cells[2].replace(/`/g, '');
+    const names = label.split(' — ')[0].split('·').map(normName);
+    // the rules keep their old section names in the Spec cell: "§ 3.3 (Page shell)"
+    if (state === 'rule') names.push(...[...cells[3].matchAll(/§ [\d.]+ \(([^)]+)\)/g)].map((m) => normName(m[1])));
     rows.push({
       label,
-      names: label.split(' — ')[0].split('·').map(normName).filter(Boolean),
+      names: names.filter(Boolean),
       classes: [...cells[1].matchAll(/`\.([a-z0-9-]+)`/g)].map((m) => m[1]),
-      state: cells[2].replace(/`/g, ''),
+      // a class in brackets is a note on the markup ("its current page `.active`"), not a part
+      parts: [...cells[1].replace(/\([^)]*\)/g, '').matchAll(/`\.([a-z0-9*-]+)`/g)].map((m) => m[1]),
+      state,
       spec: cells[3].split(' — ')[0].trim(),
     });
   }
   return (repo._table = rows);
+}
+
+// the headings of DESIGN.md § Typography › Headings: text, with the tokens that set each level
+function headingsTable(repo) {
+  if (repo._headings) return repo._headings;
+  const lines = repo.design.split('\n');
+  const at = lines.findIndex((l) => /^\|\s*Heading\s*\|\s*Element\s*\|\s*Size\s*\|/.test(l));
+  const out = [];
+  for (let i = at + 2; at >= 0 && i < lines.length && lines[i].startsWith('|'); i++) {
+    const cells = lines[i].split('|').slice(1, -1).map((c) => c.trim().replace(/[`<>]/g, ''));
+    const [size, small, lineHeight, tracking, weight] = cells.slice(2).map((c) => (c.startsWith('--') ? c : null));
+    out.push({ use: cells[0], names: [...cells[0].split('·').map(normName), cells[1]], element: cells[1],
+      tokens: { 'font-size': size, ...(small ? { 'font-size below 860px': small } : {}), 'line-height': lineHeight, 'letter-spacing': tracking, 'font-weight': weight } });
+  }
+  return (repo._headings = out);
+}
+
+const contractOf = (repo, name) => (repo.items[name] && repo.items[name].meta && repo.items[name].meta.amaca) || {};
+
+// Every part the inventory names, with the component that owns it. § 3.0 lists the classes of each canonical row: a
+// part asked for by its class name is in the system. A family written `.chat-*` is read from the contract's own
+// classes, less the ones a site-only row claims. `kind`: a part with parts of its own (the sidebar has a footer and a
+// scrim) is a thing people ask for by kind, so it can also be the head of a phrase; a label or a field is not.
+function partsTable(repo) {
+  if (repo._parts) return repo._parts;
+  const table = registryTable(repo);
+  const covers = (row, c) => row.parts.some((p) => new RegExp(`^${p.replace(/\*/g, '.*')}$`).test(c));
+  const site = table.filter((r) => r.state === 'site-only');
+  const out = [];
+  for (const row of table.filter((r) => r.state === 'canonical' || r.state === 'css-only')) {
+    const owners = repo.registry.items.filter((it) => row.names.includes(normName(it.name)) || row.names.includes(normName(it.title)));
+    const has = (it, c) => (contractOf(repo, it.name).classes || []).includes(c);
+    const listed = row.parts.filter((p) => !p.includes('*'));
+    const family = owners.flatMap((it) => contractOf(repo, it.name).classes || [])
+      .filter((c) => !listed.includes(c) && covers(row, c) && !site.some((r) => covers(r, c) || covers(r, c + '-')));
+    const all = [...new Set([...listed, ...family])];
+    for (const c of all) {
+      out.push({ cls: c, name: normName(c), row, item: owners.find((it) => has(it, c)) || owners[0],
+        kind: all.some((o) => o.startsWith(c + '-')) && !all.some((o) => c.startsWith(o + '-')) });
+    }
+  }
+  return (repo._parts = out);
 }
 
 function resolveComponent(repo, asked) {
@@ -176,17 +224,41 @@ function resolveComponent(repo, asked) {
   });
   let { item, row } = pick(exact);
   let headOnly = false;
-  if (!item && !row) { ({ item, row } = pick(head)); headOnly = !!item; }
+  // then a part by its own name, before any head: "btn-icon" is the Button's, not an Icon. A class is written
+  // without its spaces, so they do not count: "side bar" is the sidebar
+  const tight = (x) => x.replace(/ /g, '');
+  let part = !item && !row ? partsTable(repo).find((p) => forms.some((f) => tight(f) === tight(p.name))) : null;
+  if (!item && !row && !part) { ({ item, row } = pick(head)); headOnly = !!item; }
+  if (!item && !row && !part) part = partsTable(repo).find((p) => p.kind && head(p.name));
+  if (part) ({ item, row } = part);
   if (item && !row) row = registryTable(repo).find((r) => r.names.some((n) => n === normName(item.title) || n === normName(item.name)));
   const on = (extra) => ({ asked, verdict: 'on-system', action: 'build', ...extra });
   if (row && row.state === 'rule') {
     return on({ state: 'rule', spec: row.spec, note: 'A layout rule, not a component: it arranges and draws nothing.', next: 'get_design_section "Containers"' });
+  }
+  if (part) {
+    const owner = item ? item.title : row.label.split(' — ')[0];
+    return on({ ...(item ? { component: item.name } : {}), part: '.' + part.cls, state: row.state, spec: row.spec,
+      next: item ? `get_component "${item.name}"` : `get_design_section "${owner}"`,
+      note: `\`.${part.cls}\` is part of ${owner}, not a component of its own: build it from the ${owner} contract. A part the contract does not name is not invented.` });
   }
   if (item) return on({ component: item.name, state: (row && row.state) || 'canonical', spec: row ? row.spec : null, next: `get_component "${item.name}"`,
     ...(headOnly ? { note: `Built as a ${item.title}: what it holds is yours, its parts, classes and variants are the ${item.title}'s. A part the contract does not name is not invented.` } : {}) });
   if (row && (row.state === 'canonical' || row.state === 'css-only')) {
     return on({ state: row.state, spec: row.spec, next: `get_design_section "${row.label.split(' — ')[0].split('·')[0].trim()}"`,
       ...(row.state === 'css-only' ? { note: 'Use its classes as they are: never extend it, never add variants.' } : {}) });
+  }
+  if (!row) {
+    const levels = headingsTable(repo);
+    const named = levels.filter((h) => h.names.some((n) => exact(n) || head(n)));
+    // a level with two settings answers with both: in a page and in a dashboard
+    const wide = named.some((h) => h === levels.find((l) => l.element === h.element));
+    const hit = wide ? levels.filter((l) => named.some((h) => h.element === l.element)) : named.length ? named : exact('heading') || head('heading') ? levels : [];
+    if (hit.length) {
+      return on({ state: 'text', spec: 'Typography › Headings', headings: hit.map(({ use, element, tokens }) => ({ use, element, tokens })),
+        note: 'Text, not a component: write the element and set it with the tokens of its use, in --text. One h1 per page. A page header, a title composed with actions, is off-system: ask.',
+        next: 'get_design_section "Headings"' });
+    }
   }
   const near = q.length < 3 ? [] : repo.registry.items.map((it) => it.name)
     .filter((n) => n !== 'amaca-tokens' && (q.split(' ').includes(n.replace(/-/g, ' ')) || q.includes(n.replace(/-/g, ' ')) && n.length >= 4));

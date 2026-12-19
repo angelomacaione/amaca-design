@@ -218,7 +218,8 @@ function check(repo, source) {
         if (roles[x[1]]) add(d.idx, 'error', 'raw-ramp-in-component', `${d.prop}: ${x[0]}`, `var(${roles[x[1]]}): same value, named for what it does`, 'Colors › Color · semantic (v5.0.0)');
       }
     }
-    if (d.prop === 'font-weight' && !/^@font-face/.test(selectorAt(code, d.idx))) {
+    // read at its end: before the first rule of a page the selector also holds the <style> tag
+    if (d.prop === 'font-weight' && !/@font-face$/i.test(selectorAt(code, d.idx))) {
       const w = v.trim().replace(/\s*!important$/, '').replace(/px$/, '');
       if (WEIGHT_FIX[w]) add(d.idx, 'error', 'raw-weight', `font-weight: ${w}`, WEIGHT_FIX[w], 'Typography');
     }

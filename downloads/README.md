@@ -21,7 +21,7 @@ The rules as a Claude skill, tokens bundled, and amaca.md for Claude Code.
 - `README.md` · 795 B
 - `amaca-frontend.zip` · 218 KB
 - `claude-code/amaca.md` · 17 KB
-- `claude-code/DESIGN.md` · 494 KB
+- `claude-code/DESIGN.md` · 495 KB
 - `claude-code/tokens.css` · 16 KB
 
 ---
@@ -42,7 +42,7 @@ One package, two manifests, one skill: Agent Plugins for Cursor, Codex, Copilot,
 - `amaca-design/plugin.json` · 545 B
 - `amaca-design/README.md` · 2 KB
 - `amaca-design/.claude-plugin/plugin.json` · 642 B
-- `amaca-design/skills/amaca-frontend/ · 9 files` · 627 KB
+- `amaca-design/skills/amaca-frontend/ · 9 files` · 628 KB
 
 ---
 
@@ -75,7 +75,7 @@ The spec in the Google Labs design.md standard, for Stitch and any agent that re
 **What's inside**
 
 - `README.md` · 444 B
-- `DESIGN.md` · 494 KB
+- `DESIGN.md` · 495 KB
 
 ---
 
@@ -93,7 +93,7 @@ The open agent-rules file: Codex, Copilot, Cursor and Devin read it at the repo 
 
 - `README.md` · 693 B
 - `AGENTS.md` · 18 KB
-- `DESIGN.md` · 494 KB
+- `DESIGN.md` · 495 KB
 - `tokens.css` · 16 KB
 
 ---
@@ -118,9 +118,9 @@ Scoped rules: amaca-core always on, amaca-html and amaca-react on the files they
 - `.github/copilot-instructions.md` · 5 KB
 - `.github/instructions/amaca-html.instructions.md` · 2 KB
 - `.github/instructions/amaca-react.instructions.md` · 2 KB
-- `.agents/skills/amaca-frontend/ · 9 files` · 627 KB
+- `.agents/skills/amaca-frontend/ · 9 files` · 628 KB
 - `AGENTS.md` · 18 KB
-- `DESIGN.md` · 494 KB
+- `DESIGN.md` · 495 KB
 - `tokens.css` · 16 KB
 
 ---
@@ -224,7 +224,7 @@ The package: tokens, components, the Tailwind theme, the DTCG file and the spec.
 
 **What's inside**
 
-- `DESIGN.md` · 494 KB
+- `DESIGN.md` · 495 KB
 - `LICENSE` · 1 KB
 - `THIRD-PARTY-NOTICES.md` · 5 KB
 - `components.css` · 216 KB
