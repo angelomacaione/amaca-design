@@ -12,7 +12,7 @@
       "path": "amaca/badge.css",
       "type": "registry:file",
       "target": "styles/amaca/badge.css",
-      "content": ".badge{\n  --tint-hue:var(--tertiary-500);\n  display:inline-flex;\n  align-items:center;\n  gap:var(--s-1);\n  font-family:var(--font-sans);\n  font-size:var(--t-small);\n  letter-spacing:var(--tr-snug);\n  padding:var(--s-2) var(--s-4);\n  border-radius:var(--r-md);\n  border:var(--bw-1) solid color-mix(in srgb, var(--tint-hue) calc(var(--tint-edge-deep) * 100%), transparent);\n  color:var(--tertiary-300);\n  background:color-mix(in srgb, var(--tint-hue) calc(var(--tint-fill-deep) * 100%), transparent);\n  font-weight:var(--fw-medium);\n  white-space:nowrap;\n  flex:none;\n}\n.badge .dot{\n  width:var(--s-1);\n  height:var(--s-1);\n  border-radius:var(--r-full);\n  background:currentColor;\n}\n.badge-success, .badge-warn, .badge-danger, .badge-info, .badge-brand{\n  border-color:color-mix(in srgb, var(--tint-hue) calc(var(--tint-edge) * 100%), transparent);\n  background:color-mix(in srgb, var(--tint-hue) calc(var(--tint-fill) * 100%), transparent);\n}\n.badge-success{\n  --tint-hue:var(--success);\n  color:var(--success);\n}\n.badge-warn{\n  --tint-hue:var(--warning);\n  color:var(--warning);\n}\n.badge-danger{\n  --tint-hue:var(--danger);\n  color:var(--danger);\n}\n.badge-info{\n  --tint-hue:var(--info);\n  color:var(--info);\n}\n.badge-brand{\n  --tint-hue:var(--primary-500);\n  color:var(--primary-400);\n}\n.badge-solid{\n  background:var(--primary-500);\n  color:var(--obsidian-050);\n  border-color:var(--primary-500);\n}\n"
+      "content": ".badge{\n  --tint-hue:var(--tertiary-500);\n  display:inline-flex;\n  align-items:center;\n  gap:var(--s-1);\n  font-family:var(--font-sans);\n  font-size:var(--t-small);\n  letter-spacing:var(--tr-snug);\n  padding:var(--s-2) var(--s-4);\n  border-radius:var(--r-md);\n  border:var(--bw-1) solid color-mix(in srgb, var(--tint-hue) calc(var(--tint-edge-deep) * 100%), transparent);\n  color:var(--tertiary-300);\n  background:color-mix(in srgb, var(--tint-hue) calc(var(--tint-fill-deep) * 100%), transparent);\n  font-weight:var(--fw-medium);\n  white-space:nowrap;\n  flex:none;\n}\n.badge .dot{\n  width:var(--s-1);\n  height:var(--s-1);\n  border-radius:var(--r-full);\n  background:currentColor;\n}\n.badge-success, .badge-warn, .badge-danger, .badge-info, .badge-brand{\n  border-color:color-mix(in srgb, var(--tint-hue) calc(var(--tint-edge) * 100%), transparent);\n  background:color-mix(in srgb, var(--tint-hue) calc(var(--tint-fill) * 100%), transparent);\n}\n.badge-success{\n  --tint-hue:var(--success);\n  color:var(--success);\n}\n.badge-warn{\n  --tint-hue:var(--warning);\n  color:var(--warning);\n}\n.badge-danger{\n  --tint-hue:var(--danger);\n  color:var(--danger);\n}\n.badge-info{\n  --tint-hue:var(--info);\n  color:var(--info);\n}\n.badge-brand{\n  --tint-hue:var(--primary-500);\n  color:var(--primary-400);\n}\n.badge-solid{\n  background:var(--primary-500);\n  color:var(--obsidian-050);\n  border-color:var(--primary-500);\n}\n.badge-text{\n  padding:0;\n  border:0;\n  border-radius:0;\n  background:none;\n  font-size:var(--t-micro);\n  letter-spacing:var(--tr-label);\n  text-transform:uppercase;\n}\n"
     },
     {
       "path": "amaca/badge.html",
@@ -50,6 +50,14 @@
           ],
           "default": "default",
           "role": "type"
+        },
+        {
+          "axis": "shape",
+          "values": [
+            "pill",
+            ".badge-text"
+          ],
+          "default": "pill"
         }
       ],
       "parts": [
@@ -95,8 +103,9 @@
         "The badge's own register. --t-small, weight 500, --tr-snug; padding --s-2 --s-4, gap --s-1; corner --r-md. Line height and case come from the context. It is taller than the Chip on purpose: the badge reports, the chip is handled.",
         "A tint is a hue at two strengths, a fill and an edge, text on the full token. The variants use the Chip's pair, --tint-fill / --tint-edge. The default's deep hue, --tertiary-500, uses the heavier --tint-fill-deep / --tint-edge-deep. Never a hand-written rgba.",
         "One line, always. A badge never wraps (white-space: nowrap) and never shrinks in a flex row (flex: none): when room runs out, the text beside it wraps instead.",
-        "The dot (.dot, --s-1 square, --r-full, currentColor) leads every status badge. The solid badge carries none.",
+        "The dot (.dot, --s-1 square, --r-full, currentColor) leads every status badge. The solid badge and the text badge carry none.",
         "The solid badge takes the light label, --obsidian-050 on --primary-500: the second ratified exception of § 6.3, bounded like the first.",
+        "Text only, inside a card or a table cell (v6.3.0). .badge-text joins a status badge (badge badge-text badge-success) and takes its fill, edge and padding away: a pill in a table cell sets the status 16px in from the column it belongs to. It keeps the hue and takes the label register of .card-meta: --t-micro, uppercase, --tr-label. Every hue holds 4.5 : 1 on a card, a table and the page; the lowest is danger, 5.7 : 1 on a card. The word carries the state, so it is never left to the colour. Not in a sentence, where 10px uppercase breaks the line, and not with the solid badge, whose fill is its meaning.",
         "States: § 3.0.1. default only: a badge is static — no hover, no focus. If it needs one, it is a button or a chip."
       ],
       "classes": [
@@ -106,6 +115,7 @@
         "badge-info",
         "badge-solid",
         "badge-success",
+        "badge-text",
         "badge-warn",
         "dot"
       ]

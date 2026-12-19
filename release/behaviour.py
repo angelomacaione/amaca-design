@@ -32,6 +32,12 @@ Every check here answers an incident of the 5.3.0 cycle that shipped as a bug, n
       viewBox and read "defini" for "definisce"; every chip ran 16px past its foreignObject)
   B15 a diagram's arrow enters its node square to the side it lands on (v6.3.0: where top-down edges converged on one
       node, the last leg lay along the node's top and the arrowhead pointed sideways)
+  B16 a diagram under reduced motion is the diagram: same drawing, same node positions as with motion, at 1440, 800 and
+      390 (v6.3.0: the kill-switch's 0.01ms transition made Mermaid read each node's old box, and the nodes came out ten
+      times too far apart; nothing here opened the page with reduced motion on)
+  B17 a stepper goes back as it goes forward: the line and the dot pass through values between the two states in both
+      directions, in a row, a column and the column of a narrow container; under reduced motion they are in place at
+      once; a stepper written before .stepper-num reads the same (v6.3.0: going back, everything jumped)
 
 The page is opened from disk with every network request refused, as the owner opens it, and with a classic
 scrollbar where a scrollbar can matter. Run it alone (exit 1 on a failure) or through review-sheet.py.
@@ -48,8 +54,8 @@ def offline(ctx):
     ctx.route("**/*", lambda r: r.abort() if r.request.url.startswith(("http:", "https:")) else r.continue_())
 
 
-def open_at(b, w, h, sid, scrollbars=False):
-    ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=1)
+def open_at(b, w, h, sid, scrollbars=False, reduced=False):
+    ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=1, reduced_motion="reduce" if reduced else "no-preference")
     offline(ctx)
     pg = ctx.new_page()
     errs = []
@@ -116,7 +122,7 @@ def b2_anatomy(b, fails):
           document.querySelectorAll('#' + sid + ' .kit-stage').forEach(k => {
             const run = k.getAnimations({subtree: true}).filter(a => a.playState === 'running' && !(a.effect && a.effect.getComputedTiming().iterations === Infinity));
             if (run.length) out.push(run.length + ' animation(s) running');
-            k.querySelectorAll('*').forEach(e => { const o = parseFloat(getComputedStyle(e).opacity); if (o < 0.99 && !e.closest('[aria-hidden="true"],.skeleton,[role="tabpanel"]:not(.active):not([aria-hidden="false"])') && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().height > 0) out.push('hidden part: ' + (e.className.baseVal ?? e.className)); });
+            k.querySelectorAll('*').forEach(e => { const o = parseFloat(getComputedStyle(e).opacity); if (o < 0.99 && !e.closest('[aria-hidden="true"],.skeleton,.is-done > .stepper-dot > .stepper-num,[role="tabpanel"]:not(.active):not([aria-hidden="false"])') && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().height > 0) out.push('hidden part: ' + (e.className.baseVal ?? e.className)); });
           }); return [...new Set(out)].slice(0, 4); }""", sid)
         for f in r:
             fails.append(f"B2 #{sid}: the anatomy moves — {f}")
@@ -474,12 +480,91 @@ def b15_arrows(b, fails):
     ctx.close()
 
 
+def b16_reduced_diagrams(b, fails):
+    READ = r"""() => [...document.querySelectorAll('#diagrams .diagram')].filter(f => !f.closest('.kit-stage')).map(f => {
+      const svg = f.querySelector('svg'); if (!svg || !svg.viewBox.baseVal) return null;
+      const v = svg.viewBox.baseVal;
+      return { box: [v.width, v.height], nodes: [...svg.querySelectorAll('g.node')].map(n => { const m = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(n.getAttribute('transform') || ''); return m ? [+m[1], +m[2]] : [0, 0]; }) }; })"""
+    for w, h, name in WIDTHS:
+        seen = []
+        for reduced in (False, True):
+            ctx, pg, _ = open_at(b, w, h, "diagrams", reduced=reduced)
+            pg.wait_for_timeout(1500)
+            seen.append(pg.evaluate(READ))
+            ctx.close()
+        moving, still = seen
+        if not moving or len(moving) != len(still):
+            fails.append(f"B16 {name}: {len(moving)} diagrams with motion, {len(still)} without")
+        for i, (m, s) in enumerate(zip(moving, still)):
+            if not m or not s or not m["nodes"]:
+                fails.append(f"B16 {name} figure {i + 1}: not drawn")
+                continue
+            if any(abs(a - c) > 1 for a, c in zip(m["box"], s["box"])):
+                fails.append(f"B16 {name} figure {i + 1}: {m['box'][0]:.0f}x{m['box'][1]:.0f} with motion, {s['box'][0]:.0f}x{s['box'][1]:.0f} with reduced motion")
+            elif len(m["nodes"]) != len(s["nodes"]) or any(abs(a - c) > 1 for p, q in zip(m["nodes"], s["nodes"]) for a, c in zip(p, q)):
+                fails.append(f"B16 {name} figure {i + 1}: the nodes move under reduced motion")
+
+
+STEP_READ = r"""(st) => { const li = st.querySelectorAll('.stepper-step'), num = (el, p, prop) => parseFloat(getComputedStyle(el, p)[prop]);
+  return [...li].map(s => { const d = s.querySelector('.stepper-dot'), n = s.querySelector('.stepper-num'), m = new DOMMatrix(getComputedStyle(s, '::before').transform);
+    const col = getComputedStyle(s.parentElement).flexDirection === 'column';
+    return { line: col ? m.d : m.a, dot: d.getBoundingClientRect().width, fill: num(d, '::before', 'opacity'), num: n ? num(n, null, 'opacity') : null }; }); }"""
+
+
+def b17_stepper_both_ways(b, fails):
+    PART = "#stepper .subsection:has([data-step-demo])"
+    for w, h, name in ((1440, 1000, "desktop"), (390, 844, "phone")):
+        for reduced in (False, True):
+            ctx, pg, errs = open_at(b, w, h, "stepper", reduced=reduced)
+            pg.evaluate(f"document.querySelector('{PART}').scrollIntoView({{block:'center'}})")
+            n = pg.locator(f"{PART} [data-step-demo]").count()
+            if n < 2:
+                fails.append(f"B17 {name}: the forward and back demo is missing")
+            for k in range(n):
+                tag = f"B17 {name} stepper {k + 1}" + (" (reduced motion)" if reduced else "")
+                for go, way in ((1, "forward"), (-1, "back")):
+                    # each transition the click starts is held at half of its time, so the value between the two states is
+                    # read whatever the machine is doing; a property with no transition is already at its end
+                    r = pg.evaluate(r"""([part, k, go, read]) => { const p = document.querySelector(part), st = p.querySelectorAll('[data-step-demo]')[k], f = eval(read);
+                      const run = () => st.getAnimations({ subtree: true }).filter(t => t instanceof CSSTransition); run().forEach(t => t.finish());
+                      const from = f(st); p.querySelector('[data-step-go="' + go + '"]').click(); st.offsetWidth;
+                      run().forEach(t => { const c = t.effect.getComputedTiming(); t.pause(); t.currentTime = c.delay + c.duration / 2; }); const mid = f(st);
+                      run().forEach(t => t.finish()); return { from, mid, to: f(st) }; }""", [PART, k, go, STEP_READ])
+                    a, z = r["from"], r["to"]
+                    i = next((j for j in range(len(a)) if abs(a[j]["line"] - z[j]["line"]) > 0.5), None)
+                    if i is None:
+                        fails.append(f"{tag}: going {way} moves no line")
+                        continue
+                    for key, what in (("line", "the line"), ("dot", "the dot"), ("fill", "the dot's gradient"), ("num", "the number")):
+                        lo, hi = sorted((a[i][key], z[i][key]))
+                        if hi - lo < 0.01:
+                            fails.append(f"{tag}: going {way} does not change {what}")
+                            continue
+                        eps = (hi - lo) * 0.02
+                        mid = lo + eps < r["mid"][i][key] < hi - eps
+                        if reduced and mid:
+                            fails.append(f"{tag}: going {way}, {what} still moves")
+                        if not reduced and not mid:
+                            fails.append(f"{tag}: going {way}, {what} jumps")
+            # a stepper written before v6.3.0 (a bare number, or the icon alone) shows the same states
+            old = pg.evaluate(r"""(part) => { const st = document.querySelector(part + ' [data-step-demo]'), c = st.cloneNode(true); st.after(c);
+              c.querySelectorAll('.stepper-dot').forEach((d, i) => { const li = d.closest('.stepper-step'), ic = d.querySelector('.icon'); if (li.classList.contains('is-done')) d.replaceChildren(ic); else d.textContent = i + 1; });
+              const look = s => [...s.querySelectorAll('.stepper-step')].map(li => { const d = li.querySelector('.stepper-dot'), r = d.getBoundingClientRect(), g = getComputedStyle(d), ic = d.querySelector('.icon'), done = li.classList.contains('is-done');
+                return [r.width, r.height, g.backgroundColor, g.color, getComputedStyle(d, '::before').opacity, getComputedStyle(li, '::before').transform, done ? getComputedStyle(ic).opacity : ''].join(' '); });
+              const a = look(st), z = look(c); c.remove(); return a.map((x, i) => x === z[i] ? null : 'step ' + (i + 1) + ': ' + x + ' / ' + z[i]).filter(Boolean); }""", PART)
+            for f in old:
+                fails.append(f"B17 {name}: the markup before v6.3.0 reads differently, {f}")
+            for e in errs:
+                fails.append(f"B17 {name}: script error — {e[:120]}")
+            ctx.close()
+
+
 def run(only=None):
     from playwright.sync_api import sync_playwright
     fails = []
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for name, fn in (("B1", b1_animations), ("B2", b2_anatomy), ("B3", b3_overlays), ("B5", b5_demo_links), ("B6", b6_elbows), ("B7", b7_centred), ("B8", b8_bar_strips), ("B9", b9_stepper), ("B10", b10_downloads), ("B11", b11_overflow), ("B12", b12_clip_text), ("B13", b13_inner_links), ("B14", b14_edge_labels), ("B15", b15_arrows)):
+        for name, fn in (("B1", b1_animations), ("B2", b2_anatomy), ("B3", b3_overlays), ("B5", b5_demo_links), ("B6", b6_elbows), ("B7", b7_centred), ("B8", b8_bar_strips), ("B9", b9_stepper), ("B10", b10_downloads), ("B11", b11_overflow), ("B12", b12_clip_text), ("B13", b13_inner_links), ("B14", b14_edge_labels), ("B15", b15_arrows), ("B16", b16_reduced_diagrams), ("B17", b17_stepper_both_ways)):
             if not only or name in only:
                 fn(b, fails)
         b.close()

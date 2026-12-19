@@ -24,7 +24,8 @@ const KEYWORD_EASE = { 'ease': '--ease-standard', 'ease-in-out': '--ease-standar
 // their Check column, so the link reads from both ends (v5.3.0)
 const LAW = { 'colour-literal': 'L4', 'raw-px': 'L4', 'raw-duration': 'L8', 'raw-easing': 'L8', 'spring-on-effect': 'L8',
   'loop-clock': 'L8', 'raw-delay': 'L8', 'one-primary': 'L3', 'reduced-motion': 'L7', 'class-off-registry': 'C2',
-  'token-undeclared': 'L4', 'token-unknown': 'L4', 'raw-weight': 'L4', 'raw-ramp-in-component': 'C11' };
+  'token-undeclared': 'L4', 'token-unknown': 'L4', 'raw-weight': 'L4', 'raw-ramp-in-component': 'C11',
+  'line-breaks': 'C12', 'joined-words': 'C13' };
 // a step of the obsidian ramp whose role has the same value and the same kind: a component reaches for the role (v6.1.0).
 // A warning in 6.1.0, an error from 6.2.0. Fills stay out: a hover or a part is a step, not a surface.
 const ROLE_TEXT = { '100': '--text', '200': '--text-secondary', '300': '--text-muted' };
@@ -189,6 +190,66 @@ function nearTokens(T, name) {
     out.push(...all.slice().sort((x, y) => like(y) - like(x)));
   }
   return [...new Set(out)].filter((n) => T.all.has(n)).slice(0, 3);
+}
+
+// v6.3.0 — two inline elements with text that touch in the source: one word for a screen reader, a copy and a search,
+// however far apart a gap draws them ("MCP di Amaca42,3k"). Returns [{ idx, left, right }]. One pass, no tree: each open
+// element keeps the two ends of its text and the sibling that closed right before.
+const INLINE = /^(span|b|strong|em|i|a|code|small|kbd|mark|label|abbr|time|q|cite|button|sub|sup|s|u)$/;
+const VOID = /^(br|img|input|hr|wbr|meta|link|col|source|path|area|embed|track|base)$/;
+const SPACES = /&(nbsp|ensp|emsp|thinsp|#160|#x0*a0);/gi;
+const MARKS = { middot: '·', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', laquo: '«', raquo: '»', quot: '"', apos: "'" };
+const UNIT = /^(%|px|ms|s|k|M|€|x|°|rem|em|GB|MB|KB|h|min)\b|^[%€°]/i;
+const OPENS = /[(\[{\/“«‘'"#@~+·–—-]$/, CLOSES = /^[)\]}.,;:!?…”»’'"\/·–—-]/;
+function joinedWords(source, canonical) {
+  const out = [], EDGE = 64;
+  const node = (tag, attr, idx) => ({ tag, attr, idx, head: '', tail: '', prev: null });
+  const stack = [node('', '', 0)];
+  const take = (n, head, tail) => { if (n.head.length < EDGE) n.head = (n.head + head).slice(0, EDGE); n.tail = (n.tail + tail).slice(-EDGE); };
+  const part = (n) => ((/\bclass(?:Name)?\s*=\s*\{?["'`]([^"'`]*)/.exec(n.attr) || [])[1] || '').split(/\s+/).some((c) => canonical.has(c));
+  const hidden = (n) => /\baria-hidden(?!\s*=\s*["'{]*false)/.test(n.attr);
+  const control = (n) => /^(button|a|label)$/.test(n.tag);
+  const close = () => {
+    const b = stack.pop(), up = stack[stack.length - 1], a = up.prev;
+    if (a && INLINE.test(b.tag) && /\S/.test(a.tail) && /\S/.test(b.head) && !/\s$/.test(a.tail) && !/^\s/.test(b.head)
+      && !stack.some((n) => n.tag === 'pre' || n.tag === 'code') && !hidden(a) && !hidden(b) && !(control(a) && control(b))
+      && !OPENS.test(a.tail) && !CLOSES.test(b.head) && !(/\d$/.test(a.tail) && UNIT.test(b.head))
+      && !/^su[bp]$/.test(a.tag) && !/^su[bp]$/.test(b.tag) && !(part(a) && part(b)) && !part(up)) {
+      out.push({ idx: b.idx, left: a.tail.trim().slice(-24), right: b.head.trim().slice(0, 24) });
+    }
+    take(up, b.head, b.tail);
+    up.prev = INLINE.test(b.tag) ? b : null;
+  };
+  const re = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w.-]*)((?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^>"'{])*)>|[^<]+|</g;
+  for (let m; (m = re.exec(source));) {
+    const top = stack[stack.length - 1];
+    if (m[0].startsWith('<!--')) continue;
+    if (!m[2]) {
+      const t = m[0].replace(SPACES, ' ').replace(/&([a-z]+);/gi, (x, n) => MARKS[n.toLowerCase()] || x);
+      take(top, t.slice(0, EDGE), t.slice(-EDGE)); top.prev = null; continue;
+    }
+    const tag = m[2].toLowerCase();
+    if (m[1]) {
+      let i = stack.length - 1;
+      while (i > 0 && stack[i].tag !== tag) i--;
+      if (i > 0) while (stack.length > i) close();
+    } else if (/^(script|style|svg|template)$/.test(tag) && !/\/$/.test(m[3])) {
+      const end = source.slice(re.lastIndex).search(new RegExp('</' + tag + '\\s*>', 'i'));
+      re.lastIndex = end < 0 ? source.length : re.lastIndex + end + source.slice(re.lastIndex + end).indexOf('>') + 1;
+      top.prev = null;
+    } else if (VOID.test(tag) || /\/$/.test(m[3])) top.prev = null;
+    else stack.push(node(tag, m[3], m.index));
+  }
+  return out;
+}
+
+// the classes the inventory of § 3.0 names, the site-only rows included: their parts are laid out by their component
+function inventoryClasses(repo) {
+  const set = new Set(canonicalClasses(repo));
+  for (const row of String(repo.design || '').split('\n')) {
+    if (/^\|[^|]+\|[^|]+\|\s*(canonical|css-only|site-only)\s*\|/.test(row)) for (const m of row.split('|')[2].matchAll(/`\.([\w-]+)`/g)) set.add(m[1]);
+  }
+  return set;
 }
 
 function check(repo, source) {
@@ -380,6 +441,22 @@ function check(repo, source) {
   const killSwitch = /prefers-reduced-motion|motion-reduce:|motion-safe:/.test(code);
   if (anyMotion !== null && anyMotion !== undefined && !killSwitch) {
     add(anyMotion, 'warning', 'reduced-motion', 'transition or animation with no prefers-reduced-motion override', 'components.css carries the global kill-switch (durations to 0.01ms); a component with a transform, a fade-in or an orchestrated animation also sets its own transitions to none inside @media (prefers-reduced-motion: reduce), or motion-reduce: in Tailwind', 'Motion › Spatial vs Effects; Accessibility');
+  }
+
+  // 5 — how lines break (v6.3.0): tokens.css says it for every page that loads it; a page with its own :root says it too
+  const sheet = [...code.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
+  const root = sheet.map((m) => ({ m, at: m[0].search(/:root\b[^{}]*\{[^}]*--[\w-]+\s*:/) })).find((x) => x.at >= 0);
+  const loads = /<link\b[^>]*tokens\.css|@import[^;]*(tokens\.css|@amaca|amaca\.design)/i.test(code);
+  if (root && !loads && /<(body|main|section|article|div|h[1-6]|p|li|td)\b/i.test(code)) {
+    const says = (v) => new RegExp('text-wrap(-style)?\\s*:\\s*' + v + '\\b|\\btext-' + v + '\\b').test(code);
+    const missing = [['balance', 'h1,h2,h3,h4,h5,h6{text-wrap:balance}'], ['pretty', 'p,li,dd,blockquote,figcaption,td{text-wrap:pretty}']].filter(([v]) => !says(v));
+    if (missing.length) add(root.m.index + root.at, 'error', 'line-breaks', `a page with its own :root and no text-wrap: ${missing.map(([v]) => v).join(' or ')}`, `add ${missing.map(([, css]) => css).join(' ')} to its base styles, or load tokens.css, which has them: a word alone on the last line is a defect`, 'Typography › Line breaks');
+  }
+
+  // 6 — words that only the layout keeps apart (v6.3.0); read from the source: a comment between two elements separates nothing
+  if (!repo._inventory) repo._inventory = inventoryClasses(repo);
+  for (const j of joinedWords(String(source || ''), repo._inventory)) {
+    add(j.idx, 'warning', 'joined-words', `${j.left}|${j.right}`, 'two words with nothing between them in the source: read aloud, copied or searched they are one. Put a space between the two elements; a gap or a margin separates them only for the eye', 'Code conventions › HTML');
   }
 
   out.sort((a, b) => a.line - b.line);

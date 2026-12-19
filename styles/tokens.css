@@ -308,6 +308,10 @@ input,textarea{caret-color:var(--primary-500)}
 /* Single-typeface system: code, keys and samples ride the label register
    (Satoshi + --tr-label), never the browser's monospaced default (§ 02 Typography). */
 code,kbd,samp,pre{font-family:var(--font-sans);letter-spacing:var(--tr-label)}
+/* How a line breaks (v6.3.0, § Typography): a heading evens its lines, running text never leaves a word alone on the
+   last one. :where() keeps them at zero specificity, so a nowrap written anywhere wins. */
+:where(h1,h2,h3,h4,h5,h6){text-wrap:balance}
+:where(p,li,dd,blockquote,figcaption,td){text-wrap:pretty}
 /* The quote register: an inline quotation is set in italic, the same register as the pull quote (§ 02 Typography). */
 q{font-style:var(--font-style-quote)}
 ::selection{background:var(--primary-500);color:var(--obsidian-050)}  /* near-white token — #FFF is banned (§ 01.2) */

@@ -74,7 +74,7 @@ Each maps to a class in `components.css` (`.btn-primary`, `.card`, `.field`, `.s
 - **Dropdown** `.select` · parts `.select-check` `.select-divider` `.select-group` `.select-kbd` `.select-menu` `.select-menu-actions` `.select-menu-slider` `.select-option` `.select-option-danger` `.select-option-label` `.select-trigger` `.select-value` `.select-wrap` · type: native | listbox | slider | menu
 - **Time input** `.tp-wrap` · parts `.tp-popover` `.tp-sep` `.tp-wheel` `.tp-wheel-item` `.tp-wheel-list` `.tp-wheels`
 - **Date picker** `.dp-wrap` · parts `.dp-day` `.dp-dow` `.dp-footer` `.dp-grid` `.dp-header` `.dp-month-title` `.dp-months` `.dp-nav` `.dp-popover` `.dp-preset` `.dp-presets` `.dp-title` `.dp-today-btn` `.dp-year` `.dp-year-grid` · type: single | .dp-range
-- **Badge** `.badge` · parts `.dot` · type: default | .badge-brand | .badge-success | .badge-warn | .badge-danger | .badge-info | .badge-solid
+- **Badge** `.badge` · parts `.dot` · type: default | .badge-brand | .badge-success | .badge-warn | .badge-danger | .badge-info | .badge-solid; shape: pill | .badge-text
 - **Chip** `.chip` · parts `.chip-add` `.chip-dismiss` `.chip-dot` · type: default | .chip-brand | .chip-success | .chip-warn | .chip-danger | .chip-info; behaviour: static | filter | removable
 - **Alert** `.alert` · parts `.alert-body` `.alert-icon` `.alert-title` · type: default | .alert-info | .alert-success | .alert-warn | .alert-danger
 - **Toast** `.toast` · parts `.toast-action` `.toast-body` `.toast-dismiss` `.toast-icon` `.toast-title` · type: default | .toast-success | .toast-warn | .toast-danger
@@ -90,7 +90,7 @@ Each maps to a class in `components.css` (`.btn-primary`, `.card`, `.field`, `.s
 - **Segmented control** `.segmented` · parts `.segmented-item` `.segmented-panel` `.segmented-thumb` · size: hug | .segmented-fill
 - **Breadcrumb** `.breadcrumb` · parts `.active` `.sep`
 - **Pagination** `.pagination` · parts `.pagination-gap` `.pagination-link` `.pagination-list` `.pagination-status` · type: numbered | compact
-- **Stepper** `.stepper` · parts `.stepper-dot` `.stepper-label` `.stepper-list` `.stepper-meta` `.stepper-sr-only` `.stepper-step` `.stepper-text` · orientation: horizontal | .stepper-vertical
+- **Stepper** `.stepper` · parts `.stepper-dot` `.stepper-label` `.stepper-list` `.stepper-meta` `.stepper-num` `.stepper-ring` `.stepper-sr-only` `.stepper-step` `.stepper-text` · orientation: horizontal | .stepper-vertical
 - **Card** `.card` · parts `.card-actions` `.card-feature-body` `.card-feature-foot` `.card-feature-side` `.card-feature-tab` `.card-feature-tags` `.card-feature-time` `.card-meta` · type: project | stat | .card-row | .card-feature; media: none | .card-media; edge: none | .card-strip
 - **Accordion** `.accordion` · parts `.acc-chevron` `.acc-item` `.acc-label` `.acc-num` `.acc-panel` `.acc-panel-body` `.acc-panel-inner` `.acc-trigger` · type: single-open | multi-open
 - **Divider** `.divider` · orientation: horizontal | .divider-vertical; type: plain | .divider-label
@@ -476,6 +476,10 @@ input,textarea{caret-color:var(--primary-500)}
 /* Single-typeface system: code, keys and samples ride the label register
    (Satoshi + --tr-label), never the browser's monospaced default (§ 02 Typography). */
 code,kbd,samp,pre{font-family:var(--font-sans);letter-spacing:var(--tr-label)}
+/* How a line breaks (v6.3.0, § Typography): a heading evens its lines, running text never leaves a word alone on the
+   last one. :where() keeps them at zero specificity, so a nowrap written anywhere wins. */
+:where(h1,h2,h3,h4,h5,h6){text-wrap:balance}
+:where(p,li,dd,blockquote,figcaption,td){text-wrap:pretty}
 /* The quote register: an inline quotation is set in italic, the same register as the pull quote (§ 02 Typography). */
 q{font-style:var(--font-style-quote)}
 ::selection{background:var(--primary-500);color:var(--obsidian-050)}  /* near-white token — #FFF is banned (§ 01.2) */

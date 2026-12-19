@@ -1451,14 +1451,9 @@ def c137():
                 fails.append(f"{rel}: a browser context is opened without offline(ctx)")
     return fails
 
-# Painted hex the site still carries, waiting for a decision. Each names what it paints; tolerated until the 6.3.0
-# frontmatter, then they block. A new one is never added here to make the check pass.
-SITE_PENDING_HEX = {
-    r"\.slide-frame\{[^}]*\}": "#000, the letterbox of the presentation demo: --obsidian-950 is a visible change, "
-                               "Angelo's call",
-    r"<svg\b(?:(?!</svg>)[\s\S])*?id=\"princ-decel\"[\s\S]*?</svg>": "the Principles easing drawing: stops, dot and "
-        "axis labels in palette hex, with its rgba, 9px labels and 2.4s loop; redrawn whole, not token by token",
-}
+# Painted hex waiting for a decision, by pattern -> what it paints. Emptied in v6.3.0: the slide letterbox paints
+# --obsidian-950, the Principles easing drawing is redrawn on tokens. A new one is never added to make the check pass.
+SITE_PENDING_HEX = {}
 
 
 @check("138", "The site paints no hex outside the token file: no <style>, SVG paint or script colour by hand",
@@ -1466,7 +1461,7 @@ SITE_PENDING_HEX = {
        "A card-media gradient wrote three primary steps by value in an inline style (the swatch exemption let a palette "
        "hex through), the <style> blocks of index.html and the SVG paint attributes were read by nothing, and a canvas "
        "had painted #fff in a script. Hex shown as text (code, swatch labels, the token tables, prose) is content. "
-       "Two drawings wait for a decision in SITE_PENDING_HEX, dated 6.3.0.")
+       "The two drawings that waited for a decision were redrawn on tokens in v6.3.0.")
 def c138():
     html, fails = read(INDEX), []
     # a bundler's thumbnail, never rendered: blanked so line numbers stay true
@@ -3095,7 +3090,7 @@ R_FULL_RATIFIED = {
     ".switch input::after", ".radio input", ".radio input:checked::after", ".replay-btn",
     ".avatar", ".avatar-dot", ".skeleton-circle", ".slider-input::-webkit-slider-runnable-track", ".slider-input::-moz-range-track",
     ".slider-input::-webkit-slider-thumb", ".slider-input::-moz-range-thumb", ".slider-pair::before", ".swatch-tile-pos::after", ".swatch-tile-rail", ".swatch-tile-ball", ".chat-waveform .bar", ".diagram-legend-swatch.is-ok", ".hexmap-card .hc-dot", ".deck-dot", ".cs-point::before",
-    ".stepper-dot", '.stepper-step[aria-current="step"] .stepper-dot::after', ".progress-track",
+    ".stepper-dot", '.stepper-step[aria-current="step"] .stepper-dot::after', ".stepper-ring::after", ".progress-track",
     ".navbar-floating", ".navbar-floating .navbar-nav",
     ".segmented", ".segmented-item", ".segmented-thumb", ".kit-num",
     ".chat-attach-bar", ".chat-attach-remove", ".chat-drop-icon",   # 6.2.0: the chat's upload bar, the remove glyph's circle, the drop disc

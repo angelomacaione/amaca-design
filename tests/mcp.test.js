@@ -580,7 +580,7 @@ test('every finding cites a section that opens and a law whose Check column name
   const seen = new Map();
   for (const src of all) for (const f of scan(src).findings) seen.set(`${f.rule}|${f.cite}|${f.law}`, f);
   const rules = new Set([...seen.values()].map((f) => f.rule));
-  for (const r of ['colour-literal', 'raw-px', 'raw-duration', 'raw-easing', 'spring-on-effect', 'loop-clock', 'raw-delay', 'one-primary', 'reduced-motion', 'class-off-registry', 'raw-weight', 'raw-ramp-in-component']) {
+  for (const r of ['colour-literal', 'raw-px', 'raw-duration', 'raw-easing', 'spring-on-effect', 'loop-clock', 'raw-delay', 'one-primary', 'reduced-motion', 'class-off-registry', 'raw-weight', 'raw-ramp-in-component', 'line-breaks', 'joined-words']) {
     assert.ok(rules.has(r), `no sample produces ${r}`);
   }
   for (const f of seen.values()) {
@@ -588,6 +588,56 @@ test('every finding cites a section that opens and a law whose Check column name
     assert.ok(LAWS[f.law], `${f.rule}: law ${f.law} is not in the Law or Conventions table`);
     assert.ok(LAWS[f.law].includes('`' + f.rule + '`'), `${f.rule}: the Check column of ${f.law} does not name it`);
   }
+});
+
+// ---------------------------------------------------------------- v6.3.0: line breaks, joined words, the text badge
+
+test('check_compliance stops a page with its own :root and no text-wrap, and nothing else (v6.3.0)', () => {
+  const page = (css, head = '') => `${head}<style>:root{--s-6:24px}${css}</style><main><h1>A title</h1> <p>Text.</p></main>`;
+  const none = find(scan(page('')), 'line-breaks');
+  assert.equal(none.severity, 'error');
+  assert.equal(none.law, 'C12');
+  assert.match(none.fix, /h1,h2,h3,h4,h5,h6\{text-wrap:balance\} p,li,dd,blockquote,figcaption,td\{text-wrap:pretty\}/);
+  const half = find(scan(page('h1{text-wrap:balance}')), 'line-breaks');
+  assert.ok(/pretty/.test(half.found) && !/balance/.test(half.found), 'it names only the one that is missing');
+  for (const ok of [page('h1{text-wrap:balance}p{text-wrap:pretty}'), page('h1{text-wrap-style:balance}p{text-wrap-style:pretty}'),
+    page('', '<link rel="stylesheet" href="styles/tokens.css">'), '<style>.a{color:var(--text)}</style><p>No :root.</p>',
+    ':root{--s-6:24px}', '<style>:root{--s-6:24px}</style>']) assert.equal(find(scan(ok), 'line-breaks'), undefined, ok);
+});
+
+test('check_compliance warns where only the layout keeps two words apart, and leaves alone what is meant to touch (v6.3.0)', () => {
+  const joined = (h) => scan(h).findings.filter((f) => f.rule === 'joined-words');
+  const origin = joined('<div>\n<span>MCP di Amaca</span><b>42,3k</b></div>');
+  assert.equal(origin.length, 1, 'the case it was written for');
+  assert.deepEqual([origin[0].severity, origin[0].line, origin[0].found, origin[0].law], ['warning', 2, 'MCP di Amaca|42,3k', 'C13']);
+  for (const bad of ['<p><b>a</b><!-- gap --><i>b</i></p>', '<p><span>Total:</span><b>12</b></p>', '<p><b>one<i>two</i></b><span>three</span></p>',
+    '<div className="row"><span>{label}</span><b>{value}</b></div>', '<p><span title="a > b">one</span><b>two</b></p>', '<ul><li><b>a</b><i>b</i><li>c</ul>']) assert.equal(joined(bad).length, 1, bad);
+  for (const ok of ['<p><b>a</b> <i>b</i></p>', '<p><b>a</b>\n<i>b</i></p>', '<p><b>a</b>&nbsp;<i>b</i></p>', '<p><b>a </b><i>b</i></p>', '<p><b>a</b><br><i>b</i></p>',
+    '<p><b>42</b><span>%</span></p>', '<p><b>350</b><small>ms</small></p>', '<p><b>H</b><sub>2</sub></p>',
+    '<p><span>(</span><b>a</b><span>)</span></p>', '<p><b>styles</b><span>/tokens</span></p>', '<p><b>a</b><span>&middot; b</span></p>',
+    '<p><span aria-hidden="true">1</span><b>Cart</b></p>', '<div><button>Back</button><button>Next</button></div>',
+    '<li class="stepper-step"><span class="stepper-label">Cart</span><span class="stepper-meta">Done</span></li>',
+    '<pre><b>a</b><i>b</i></pre>', '<code><b>a</b><i>b</i></code>', '<script>const t = "<b>a</b><i>b</i>";</script>', '<p><b>a</b>{" "}<i>b</i></p>']) assert.equal(joined(ok).length, 0, ok);
+});
+
+test('the registry and every example of DESIGN.md carry neither finding', () => {
+  const files = REGISTRY.items.flatMap((it) => JSON.parse(fs.readFileSync(path.join(ROOT, 'r', `${it.name}.json`), 'utf8')).files.map((f) => [it.name + ' ' + f.path, f.content]));
+  const examples = [...DESIGN.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => ['DESIGN.md:' + DESIGN.slice(0, m.index).split('\n').length, m[1]]);
+  for (const [name, src] of [...files, ...examples]) {
+    assert.deepEqual(scan(src).findings.filter((f) => /line-breaks|joined-words/.test(f.rule)).map((f) => f.found), [], name);
+  }
+});
+
+test('the text badge is a variant of the Badge, found by its class and by what people call it (v6.3.0)', () => {
+  const r = one({ components: ['badge-text'] });
+  assert.equal(r.verdict, 'on-system');
+  assert.equal(r.component, 'badge');
+  assert.equal(one({ components: ['text badge'] }).component, 'badge');
+  const got = JSON.parse(text(call('get_component', { name: 'badge' })));
+  assert.ok(got.contract.classes.includes('badge-text'));
+  assert.match(JSON.stringify(got.contract.variants), /badge-text/);
+  assert.match(JSON.stringify(got), /\.badge-text\s*\{/);
+  assert.deepEqual(scan('<td><span class="badge badge-text badge-success">Shipped</span></td>').findings, []);
 });
 
 // ---------------------------------------------------------------- Part D: real agent outputs (v5.3.0)

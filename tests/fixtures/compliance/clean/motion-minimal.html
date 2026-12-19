@@ -32,6 +32,9 @@
   --ease-accel: cubic-bezier(0.7, 0, 0.84, 0); /* assumed */
   --sh-1: 0 1px 2px #07090B99; --sh-2: 0 4px 12px #07090B99; --sh-3: 0 12px 32px #07090BB3; /* assumed */
 }
+/* how lines break, as tokens.css says it (v6.3.0, C12) */
+h1,h2,h3,h4,h5,h6{text-wrap:balance}
+p,li,dd,blockquote,figcaption,td{text-wrap:pretty}
 
 body {
   margin: 0; min-height: 100vh;
