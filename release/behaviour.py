@@ -27,6 +27,11 @@ Every check here answers an incident of the 5.3.0 cycle that shipped as a bug, n
   B9  a vertical stepper's connector runs from the centre of one dot to the centre of the next, and the current dot keeps
       its size, also when a meta line wraps (v6.0.0: 1.7px off on the kit, 8.9px with a wrapped meta, the current dot
       shrunk from 32px to 26px)
+  B14 a diagram's edge label is whole: its chip fits the box it was measured in, and the drawing holds every node, group
+      and chip, at 1440, 800 and 390 (v6.3.0: in a top-down flowchart a label moved beside its edge fell outside the
+      viewBox and read "defini" for "definisce"; every chip ran 16px past its foreignObject)
+  B15 a diagram's arrow enters its node square to the side it lands on (v6.3.0: where top-down edges converged on one
+      node, the last leg lay along the node's top and the arrowhead pointed sideways)
 
 The page is opened from disk with every network request refused, as the owner opens it, and with a classic
 scrollbar where a scrollbar can matter. Run it alone (exit 1 on a failure) or through review-sheet.py.
@@ -421,12 +426,60 @@ def b13_inner_links(b, fails):
         ctx.close()
 
 
+def b14_edge_labels(b, fails):
+    for w, h, name in WIDTHS:
+        ctx, pg, _ = open_at(b, w, h, "diagrams")
+        pg.wait_for_timeout(1500)
+        r = pg.evaluate(r"""() => { const out = [], e = 0.5;
+          document.querySelectorAll('#diagrams .diagram svg').forEach((svg, fi) => {
+            const s = svg.getBoundingClientRect(), past = (a, b) => Math.max(b.left - a.left, a.right - b.right, b.top - a.top, a.bottom - b.bottom);
+            svg.querySelectorAll('g.node, g.cluster').forEach(n => { const d = past(n.getBoundingClientRect(), s);
+              if (d > e) out.push('figure ' + (fi + 1) + ': a node or group runs ' + d.toFixed(1) + 'px past the drawing'); });
+            svg.querySelectorAll('g.edgeLabel foreignObject > div').forEach(div => {
+              const t = div.textContent.trim(); if (!t) return;
+              const c = div.getBoundingClientRect(), f = past(c, div.parentElement.getBoundingClientRect()), d = past(c, s);
+              if (f > e) out.push('figure ' + (fi + 1) + ': label "' + t + '" runs ' + f.toFixed(1) + 'px past its box');
+              if (d > e) out.push('figure ' + (fi + 1) + ': label "' + t + '" is cut by ' + d.toFixed(1) + 'px');
+            });
+          }); return out; }""")
+        for f in r:
+            fails.append(f"B14 {name} {f}")
+        ctx.close()
+
+
+def b15_arrows(b, fails):
+    ctx, pg, _ = open_at(b, 1440, 1000, "diagrams")
+    pg.wait_for_timeout(1500)
+    r = pg.evaluate(r"""() => { const out = [];
+      document.querySelectorAll('#diagrams .diagram svg').forEach((svg, fi) => {
+        const box = el => { const b = el.getBBox(), s = svg.getCTM().inverse().multiply(el.getCTM());
+          const p0 = new DOMPoint(b.x, b.y).matrixTransform(s), p1 = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(s);
+          return { x0: p0.x, y0: p0.y, x1: p1.x, y1: p1.y }; };
+        const boxes = [...svg.querySelectorAll('g.node :is(rect, polygon)')].map(box);
+        svg.querySelectorAll('.edgePaths path, path.flowchart-link').forEach((p, pi) => {
+          const pts = []; const re = /[MLQ]\s*(-?[\d.]+)[ ,]+(-?[\d.]+)(?:\s+(-?[\d.]+)[ ,]+(-?[\d.]+))?/g; let m;
+          while ((m = re.exec(p.getAttribute('d')))) pts.push({ x: +(m[3] ?? m[1]), y: +(m[4] ?? m[2]) });
+          if (pts.length < 2) return;
+          const e = pts[pts.length - 1], a = pts[pts.length - 2];
+          let t = null, td = Infinity;
+          boxes.forEach(bx => { const d = Math.hypot(Math.max(bx.x0 - e.x, 0, e.x - bx.x1), Math.max(bx.y0 - e.y, 0, e.y - bx.y1)); if (d < td){ td = d; t = bx; } });
+          if (!t || td > 20) return;
+          const inX = e.x > t.x0 + 0.5 && e.x < t.x1 - 0.5, inY = e.y > t.y0 + 0.5 && e.y < t.y1 - 0.5;
+          if ((inX && !inY && Math.abs(a.y - e.y) < 0.5) || (inY && !inX && Math.abs(a.x - e.x) < 0.5))
+            out.push('figure ' + (fi + 1) + ' edge ' + (pi + 1) + ' (' + (p.getAttribute('data-id') || '') + ') lands along its node\'s side');
+        });
+      }); return out; }""")
+    for f in r:
+        fails.append(f"B15 {f}")
+    ctx.close()
+
+
 def run(only=None):
     from playwright.sync_api import sync_playwright
     fails = []
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for name, fn in (("B1", b1_animations), ("B2", b2_anatomy), ("B3", b3_overlays), ("B5", b5_demo_links), ("B6", b6_elbows), ("B7", b7_centred), ("B8", b8_bar_strips), ("B9", b9_stepper), ("B10", b10_downloads), ("B11", b11_overflow), ("B12", b12_clip_text), ("B13", b13_inner_links)):
+        for name, fn in (("B1", b1_animations), ("B2", b2_anatomy), ("B3", b3_overlays), ("B5", b5_demo_links), ("B6", b6_elbows), ("B7", b7_centred), ("B8", b8_bar_strips), ("B9", b9_stepper), ("B10", b10_downloads), ("B11", b11_overflow), ("B12", b12_clip_text), ("B13", b13_inner_links), ("B14", b14_edge_labels), ("B15", b15_arrows)):
             if not only or name in only:
                 fn(b, fails)
         b.close()

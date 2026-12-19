@@ -12753,8 +12753,17 @@ const useElk = false;
         div.style.background = bg;
         div.style.padding = '2px ' + tok('--s-2');
         div.style.borderRadius = tok('--r-sm');
+        // The foreignObject was measured before the padding: grow it by the padding and re-centre it, so its box is
+        // the chip a reader sees (v6.3.0). Placing and fitting the label read this box.
+        const fo = div.parentElement, lab = fo && fo.parentElement;
+        if (!fo || fo.tagName.toLowerCase() !== 'foreignobject') return;
+        const w = (+fo.getAttribute('width') || 0) + 2 * (parseFloat(div.style.paddingLeft) || 0);
+        const h = (+fo.getAttribute('height') || 0) + 2 * (parseFloat(div.style.paddingTop) || 0);
+        fo.setAttribute('width', w); fo.setAttribute('height', h);
+        if (lab && lab.matches('g.label')) lab.setAttribute('transform', 'translate(' + (-w / 2) + ', ' + (-h / 2) + ')');
       });
       placeEdgeLabels(renderedSvg);
+      fitWhenShown(fig);
       prep(fig);
     } catch (err) {
       // Leave the figure empty rather than crash the page; surface in console.
@@ -12823,6 +12832,36 @@ const useElk = false;
     }
   }
 
+  // The last leg of an edge enters its node square to the side it lands on (v6.3.0). Orthogonalizing continues the
+  // previous axis, so an edge converging on a node's top could end with a leg lying along that border, and Mermaid's
+  // arrowhead, which follows the last leg, pointed sideways. Such a leg turns 2 × gap before the side (halfway, when the
+  // previous bend is closer), crosses inside the side's span (gap from its corners) and drops straight onto it.
+  // Mermaid stops a line short of the border to leave room for the arrowhead: an end within --s-2 of a side counts as
+  // on it, and the new end keeps the room Mermaid left, at least --s-1. An edge coming from the far side is left alone.
+  function squareArrival(cl, boxes, gap){
+    if (cl.length < 3 || !gap) return;
+    const near = parseFloat(tok('--s-2')) || 0, room = parseFloat(tok('--s-1')) || 0;
+    const b = cl[cl.length - 1], a = cl[cl.length - 2], p = cl[cl.length - 3];
+    const tgt = boxes.filter(bx => b.x >= bx.x0 - near && b.x <= bx.x1 + near && b.y >= bx.y0 - near && b.y <= bx.y1 + near)
+                     .sort((q, r) => (q.x1 - q.x0) * (q.y1 - q.y0) - (r.x1 - r.x0) * (r.y1 - r.y0))[0];
+    if (!tgt) return;
+    // k: the axis across the side (y for top and bottom); o: the axis along it
+    for (const [k, o, lo, hi, s0, s1] of [['y', 'x', tgt.y0, tgt.y1, tgt.x0, tgt.x1], ['x', 'y', tgt.x0, tgt.x1, tgt.y0, tgt.y1]]){
+      if (Math.abs(a[k] - b[k]) >= 0.5 || b[o] <= s0 || b[o] >= s1) continue;   // the leg does not lie along this side
+      const dLo = Math.abs(b[k] - lo), dHi = Math.abs(b[k] - hi);
+      if (Math.min(dLo, dHi) > near) continue;
+      const first = dLo <= dHi, edge = first ? lo : hi, dir = first ? -1 : 1;
+      if ((p[k] - edge) * dir <= 0) return;
+      const along = s1 - s0 > 2 * gap ? Math.min(Math.max(b[o], s0 + gap), s1 - gap) : (s0 + s1) / 2;
+      const end = edge + dir * Math.max(Math.abs(edge - b[k]), room);
+      let turn = edge + dir * 2 * gap;
+      if ((p[k] - turn) * dir < 0) turn = (p[k] + end) / 2;
+      const pt = (kv, ov) => ({ [k]: kv, [o]: ov });
+      cl.splice(cl.length - 2, 2, pt(turn, a[o]), pt(turn, along), pt(end, along));
+      return;
+    }
+  }
+
   function roundEdges(svg, radius){
     if (!svg) return;
     const paths = svg.querySelectorAll('.edgePaths path, path.flowchart-link');
@@ -12887,6 +12926,8 @@ const useElk = false;
       // 3b) An elbow never falls on a box's line (v5.3.0): an interior segment that runs within --s-4 of a node's or a
       //     group's border moves --s-4 outside it, so the bend reads as a bend and not as part of the box.
       clearBoxes(cl, boxes, gap);
+      // 3c) The arrow enters its node square to the side it lands on (v6.3.0).
+      squareArrival(cl, boxes, gap);
       if (cl.length < 3){ path.setAttribute('d', 'M' + cl.map(p => p.x + ',' + p.y).join('L')); return; }
 
       // 4) Round each interior corner with a quadratic bend.
@@ -12919,6 +12960,8 @@ const useElk = false;
     if (!paths.length) return;
     const labels = [...svg.querySelectorAll('g.edgeLabels g.edgeLabel')]
       .filter(g => g.querySelector('foreignObject') && g.textContent.trim());
+    // The foreignObject is the chip (padding included), so the clear space runs from the chip's edge to the line.
+    const gap = parseFloat(tok('--s-3')) || 0;
     labels.forEach(g => {
       const tr = g.transform.baseVal.consolidate();
       if (!tr) return;
@@ -12942,13 +12985,54 @@ const useElk = false;
       const a = bestP.getPointAtLength(Math.max(0, bestS - 4));
       const b = bestP.getPointAtLength(Math.min(L, bestS + 4));
       const tx = Math.abs(b.x - a.x), ty = Math.abs(b.y - a.y);
-      const pad = 10;  // chip padding the foreignObject width doesn't include
-      const gap = 12;  // clear space between the label box edge and the line
       let dx = 0, dy = 0;
-      if (tx <= ty) dx = (lx < centerX ? -1 : 1) * (hw + pad + gap); // vertical line → push outward
-      else dy = -(hh + pad + gap);                                  // horizontal line → push up
+      if (tx <= ty) dx = (lx < centerX ? -1 : 1) * (hw + gap); // vertical line → push outward
+      else dy = -(hh + gap);                                  // horizontal line → push up
       g.setAttribute('transform', 'translate(' + (lx + dx) + ',' + (ly + dy) + ')');
     });
+  }
+
+  // Fit the viewBox to what the figure draws (v6.3.0). Mermaid sizes the viewBox before placeEdgeLabels moves the
+  // labels beside their edge, so a label near the border fell outside it and was cut ("definisce" read "defini").
+  // The viewBox grows, never shrinks, to hold every node, group, edge and label chip: a side that something crosses
+  // moves to --s-4 past it, and the svg's max-width follows the new width. It is measured in the svg's own units through getBBox and the CTM, which need
+  // layout: a figure in a hidden section or tab panel is measured when its canvas first takes a size.
+  function fitView(svg){
+    if (!svg) return true;
+    if (svg.dataset.fit) return true;
+    const sm = svg.getScreenCTM();
+    if (!sm || !svg.getBoundingClientRect().width) return false;
+    const inv = sm.inverse(), vb = svg.viewBox.baseVal;
+    if (!vb || !vb.width) return true;
+    const air = parseFloat(tok('--s-4')) || 0;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    svg.querySelectorAll('g.node, g.cluster, g.edgeLabel, .edgePaths path, path.flowchart-link').forEach(el => {
+      if (el.matches('g.edgeLabel') && !el.textContent.trim()) return;
+      const b = el.getBBox(), m = el.getScreenCTM();
+      if (!m || !(b.width || b.height)) return;
+      const t = inv.multiply(m);
+      [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].forEach(([x, y]) => {
+        const q = new DOMPoint(x, y).matrixTransform(t);
+        x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y);
+      });
+    });
+    if (x0 === Infinity) return true;
+    // Only a side something crosses moves, to --s-4 past it: a figure whose drawing already fits keeps Mermaid's box.
+    const ex = vb.x + vb.width, ey = vb.y + vb.height, e = 0.5;
+    const nx = x0 < vb.x - e ? x0 - air : vb.x, ny = y0 < vb.y - e ? y0 - air : vb.y;
+    const nw = (x1 > ex + e ? x1 + air : ex) - nx, nh = (y1 > ey + e ? y1 + air : ey) - ny;
+    if (nx !== vb.x || ny !== vb.y || nw !== vb.width || nh !== vb.height){
+      svg.setAttribute('viewBox', [nx, ny, nw, nh].join(' '));
+      svg.style.maxWidth = nw + 'px';
+    }
+    svg.dataset.fit = '1';
+    return true;
+  }
+  function fitWhenShown(fig){
+    const svg = fig.querySelector('svg'), canvas = fig.querySelector('.diagram-canvas');
+    if (fitView(svg) || !canvas || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => { if (fitView(svg)) ro.disconnect(); });
+    ro.observe(canvas);
   }
 
   // Collect the animatable groups from a rendered figure.
@@ -13033,6 +13117,7 @@ const useElk = false;
   }
 
   function reveal(fig){
+    fitView(fig.querySelector('svg'));
     if (fig._revealed) return;
     const g = fig._g;
     if (!g) { fig._revealed = true; return; }
