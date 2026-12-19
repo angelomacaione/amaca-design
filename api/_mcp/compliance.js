@@ -199,8 +199,14 @@ const INLINE = /^(span|b|strong|em|i|a|code|small|kbd|mark|label|abbr|time|q|cit
 const VOID = /^(br|img|input|hr|wbr|meta|link|col|source|path|area|embed|track|base)$/;
 const SPACES = /&(nbsp|ensp|emsp|thinsp|#160|#x0*a0);/gi;
 const MARKS = { middot: '·', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', laquo: '«', raquo: '»', quot: '"', apos: "'" };
-const UNIT = /^(%|px|ms|s|k|M|€|x|°|rem|em|GB|MB|KB|h|min)\b|^[%€°]/i;
+// a unit, whole, after a digit: "42 stations" is two words, "4kg" is one figure. Case counts: "A day" is not amperes
+const UNIT = new RegExp('^(' + ['[%‰€$£°×Ω]|°[CF]',
+  'px|r?em|ch|fr|vw|vh|vmin|vmax|[dsl]v[wh]|cq[wh]|pt|dpi|ppi|dpr|fps|[kMGT]?[Bb]ps|[kKMGTP]i?[Bb]|[kMGT]?bit',
+  '[nµμm]?s|sec|mins?|hrs?|h|[kMG]?Hz|bpm|rpm|[kMG]Wh?|Wh?|mWh?|[mk]?V|m?Ah|mA|[mk]?Ω|dB|lm|lx|[kM]?J|kcal|[hkM]?Pa|[kM]?N|ppm',
+  '[kKcCdmµμn]?m[²³]?|[kmµμ]?g|t|lbs?|oz|[mcdh]?[lL]|gal|ft|yd|mi|mph|kph',
+  '[kKMBxX]|bn|mln|mld|mrd|Mio|st|nd|rd|th'].join('|') + ')(?![\\p{L}\\p{N}])', 'u');
 const OPENS = /[(\[{\/“«‘'"#@~+·–—-]$/, CLOSES = /^[)\]}.,;:!?…”»’'"\/·–—-]/;
+const TAGS = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w.-]*)((?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^>"'{])*)>|[^<]+|</g;
 function joinedWords(source, canonical) {
   const out = [], EDGE = 64;
   const node = (tag, attr, idx) => ({ tag, attr, idx, head: '', tail: '', prev: null });
@@ -220,7 +226,7 @@ function joinedWords(source, canonical) {
     take(up, b.head, b.tail);
     up.prev = INLINE.test(b.tag) ? b : null;
   };
-  const re = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w.-]*)((?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^>"'{])*)>|[^<]+|</g;
+  const re = new RegExp(TAGS);
   for (let m; (m = re.exec(source));) {
     const top = stack[stack.length - 1];
     if (m[0].startsWith('<!--')) continue;
@@ -243,13 +249,105 @@ function joinedWords(source, canonical) {
   return out;
 }
 
-// the classes the inventory of § 3.0 names, the site-only rows included: their parts are laid out by their component
-function inventoryClasses(repo) {
-  const set = new Set(canonicalClasses(repo));
-  for (const row of String(repo.design || '').split('\n')) {
-    if (/^\|[^|]+\|[^|]+\|\s*(canonical|css-only|site-only)\s*\|/.test(row)) for (const m of row.split('|')[2].matchAll(/`\.([\w-]+)`/g)) set.add(m[1]);
+// ---- line breaks: where the two declarations land (v6.3.0). A rule that reaches no title, or no running text, does not
+// count; whatever cannot be read here (a class only a script puts on, a value in a variable) is given the benefit of the doubt.
+const splitTop = (text, sep) => { // split on a separator outside (), [] and quotes
+  const out = ['']; let depth = 0, quote = '';
+  for (const ch of text) {
+    if (quote) { if (ch === quote) quote = ''; } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '(' || ch === '[') depth++; else if (ch === ')' || ch === ']') depth--;
+    if (!quote && depth === 0 && sep.includes(ch)) out.push(''); else out[out.length - 1] += ch;
   }
-  return set;
+  return out.map((x) => x.trim()).filter(Boolean);
+};
+
+// the selector of every rule that gives text-wrap the value; an at-rule is looked through, & is its parent
+function wrapSelectors(css, value) {
+  const says = new RegExp('^(text-wrap(-style)?\\s*:.*(\\b' + value + '\\b|var\\()|@apply\\b.*\\btext-' + value + '\\b)', 's');
+  const out = [], stack = []; let buf = '', depth = 0;
+  const end = () => { if (stack.length && says.test(buf.trim())) out.push(stack[stack.length - 1]); buf = ''; };
+  for (const ch of css) {
+    if (ch === '(') depth++; else if (ch === ')' && depth) depth--;
+    if (ch === '{' && !depth) {
+      const up = stack[stack.length - 1] || '', own = buf.replace(/^[\s`{]+/, '').trim();
+      stack.push(own.startsWith('@') || !own ? up : own.includes('&') ? own.split('&').join(':is(' + (up || '*') + ')') : own); buf = '';
+    } else if (ch === '}' && !depth) { end(); stack.pop(); } else if (ch === ';' && !depth) end();
+    else buf += ch;
+  }
+  return out.flatMap((x) => splitTop(x, ','));
+}
+
+// what a selector selects: the last compound, its states and attributes left aside, read as a test on an element
+function subject(selector) {
+  const last = splitTop(selector, ' \t\n\r\f>+~').pop() || '', groups = []; let rest = '', i = 0;
+  if (/::/.test(last)) return { tag: '', cls: [], id: '', groups: [], test: () => false }; // a pseudo-element is not the text
+  while (i < last.length) {
+    const m = /^(:[\w-]+)?([([])/.exec(last.slice(i));
+    if (!m) { rest += last[i++]; continue; }
+    let j = i + m[0].length, d = 1; const from = j;
+    for (; j < last.length && d; j++) d += '(['.includes(last[j]) ? 1 : ')]'.includes(last[j]) ? -1 : 0;
+    if (/^:(is|where|matches)$/.test(m[1] || '')) groups.push(splitTop(last.slice(from, j - 1), ',').map(subject));
+    i = j;
+  }
+  const root = /:root\b/.test(rest); rest = rest.replace(/:[\w-]+/g, '');
+  const tag = root ? 'html' : ((/^[a-zA-Z][\w-]*/.exec(rest) || [''])[0]).toLowerCase();
+  const cls = [...rest.matchAll(/\.([\w-]+)/g)].map((m) => m[1]), id = (/#([\w-]+)/.exec(rest) || [])[1] || '';
+  return { tag, cls, id, groups, test: (n) => (!tag || n.tag === tag) && cls.every((c) => n.words.has(c)) && (!id || n.words.has(id)) && groups.every((g) => g.some((x) => x.test(n))) };
+}
+const flat = (x) => [x, ...x.groups.flat().flatMap(flat)];
+
+// every element of the code with the words of its tag (classes, id, className expressions) and the elements around it
+function elements(source) {
+  const out = [], stack = [], re = new RegExp(TAGS);
+  for (let m; (m = re.exec(source));) {
+    if (!m[2]) continue;
+    const tag = m[2].toLowerCase();
+    if (m[1]) { const i = stack.map((n) => n.tag).lastIndexOf(tag); if (i >= 0) stack.length = i; continue; }
+    if (/^(script|style|template)$/.test(tag) && !/\/$/.test(m[3])) {
+      const end = source.slice(re.lastIndex).search(new RegExp('</' + tag + '\\s*>', 'i'));
+      re.lastIndex = end < 0 ? source.length : re.lastIndex + end; continue;
+    }
+    const n = { tag, attr: m[3], words: new Set(m[3].split(/[\s"'`{}(),?:=]+/)), up: stack[stack.length - 1] || null };
+    out.push(n);
+    if (!VOID.test(tag) && !/\/$/.test(m[3])) stack.push(n);
+  }
+  return out;
+}
+
+const TITLES = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+// [value, the elements it is for, the ones that do not stand for them while those are on the page]
+const WRAPS = [['balance', TITLES, []], ['pretty', ['p', 'li', 'dd', 'blockquote', 'td'], ['figcaption']]];
+function wrapReaches(source, css, value, wanted) {
+  const els = elements(source), bare = source.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ');
+  const onPage = (tags) => tags.filter((t) => new RegExp('<' + t + '(?![\\w-])', 'i').test(bare)); // in the markup or in a script's string
+  const there = onPage(wanted);
+  const inMarkup = els.filter((n) => there.includes(n.tag));
+  const around = (n, test) => { for (; n; n = n.up) if (test(n)) return true; return false; }; // text-wrap inherits
+  const own = new RegExp('(^|[\\s"\'`:])text-' + value + '(?![\\w-])|text-wrap(-style)?\\s*:[^;"]*\\b' + value + '\\b|textWrap(Style)?\\s*:\\s*["\'`][^"\'`]*\\b' + value + '\\b');
+  const child = new RegExp('\\[[^\\]]*(?<![a-zA-Z0-9-])(' + wanted.join('|') + ')(?![\\w-])[^\\]]*\\]:text-' + value + '(?![\\w-])');
+  const selectors = wrapSelectors(css, value);
+  if (!selectors.length && !own.test(bare)) return false;
+  if (!there.length) return true; // no such element to look at: the declaration is all there is to ask
+  // a variant like [&_h2]:text-balance speaks for the elements it names, not for the one that carries it
+  if (els.some((n) => child.test(n.attr) || (own.test(n.attr.replace(/\S*\]:text-\w+/g, ' ')) && inMarkup.some((x) => around(x, (y) => y === n))))) return true;
+  if (!inMarkup.length && own.test(bare)) return true; // titles and classes both written by a script
+  return selectors.some((sel) => {
+    const s = subject(sel), parts = flat(s);
+    if (parts.some((p) => p.tag === 'html' || p.tag === 'body') || inMarkup.some((n) => around(n, s.test))) return true;
+    if (parts.some((p) => there.includes(p.tag) && !p.cls.length) && !inMarkup.some((n) => parts.some((p) => p.tag === n.tag))) return true; // a tag only a script writes
+    return parts.some((p) => p.cls.concat(p.id || []).some((c) => !els.some((n) => n.words.has(c)) && new RegExp('(?<![\\w-])' + c + '(?![\\w-])').test(bare)));
+  });
+}
+
+// the classes the inventory of § 3.0 names, the site-only rows included: their parts are laid out by their component. A
+// family (`.chat-*`) is a prefix; a state (.is-done) is nobody's part. DESIGN.md alone, because the skill's own verifier
+// reads the same rows from the copy in its bundle and must answer the same.
+function inventoryClasses(design) {
+  const names = new Set(), families = [];
+  for (const row of String(design || '').matchAll(/^\|[^|\n]+\|([^|\n]+)\|\s*(?:canonical|css-only|site-only|rule)\s*\|/gm)) {
+    for (const m of row[1].matchAll(/`\.([\w-]+)(\*?)`/g)) if (m[2]) families.push(m[1]); else if (!/^(is|has)-/.test(m[1])) names.add(m[1]);
+  }
+  return { has: (c) => names.has(c) || families.some((f) => c.startsWith(f)) };
 }
 
 function check(repo, source) {
@@ -448,13 +546,14 @@ function check(repo, source) {
   const root = sheet.map((m) => ({ m, at: m[0].search(/:root\b[^{}]*\{[^}]*--[\w-]+\s*:/) })).find((x) => x.at >= 0);
   const loads = /<link\b[^>]*tokens\.css|@import[^;]*(tokens\.css|@amaca|amaca\.design)/i.test(code);
   if (root && !loads && /<(body|main|section|article|div|h[1-6]|p|li|td)\b/i.test(code)) {
-    const says = (v) => new RegExp('text-wrap(-style)?\\s*:\\s*' + v + '\\b|\\btext-' + v + '\\b').test(code);
-    const missing = [['balance', 'h1,h2,h3,h4,h5,h6{text-wrap:balance}'], ['pretty', 'p,li,dd,blockquote,figcaption,td{text-wrap:pretty}']].filter(([v]) => !says(v));
-    if (missing.length) add(root.m.index + root.at, 'error', 'line-breaks', `a page with its own :root and no text-wrap: ${missing.map(([v]) => v).join(' or ')}`, `add ${missing.map(([, css]) => css).join(' ')} to its base styles, or load tokens.css, which has them: a word alone on the last line is a defect`, 'Typography › Line breaks');
+    const css = sheet.map((m) => m[1]).join('\n');
+    const missing = WRAPS.filter(([v, tags, last]) => !wrapReaches(code, css, v, tags.some((t) => new RegExp('<' + t + '(?![\\w-])', 'i').test(code)) ? tags : tags.concat(last)))
+      .map(([v, tags, last]) => [v, `${tags.slice(0, v === 'pretty' ? 4 : 6).concat(last, v === 'pretty' ? 'td' : []).join(',')}{text-wrap:${v}}`]);
+    if (missing.length) add(root.m.index + root.at, 'error', 'line-breaks', `a page with its own :root and no text-wrap: ${missing.map(([v]) => v + (v === 'balance' ? ' on its titles' : ' on its text')).join(', or ')}`, `add ${missing.map(([, css]) => css).join(' ')} to its base styles, or load tokens.css, which has them: a word alone on the last line is a defect`, 'Typography › Line breaks');
   }
 
   // 6 — words that only the layout keeps apart (v6.3.0); read from the source: a comment between two elements separates nothing
-  if (!repo._inventory) repo._inventory = inventoryClasses(repo);
+  if (!repo._inventory) repo._inventory = inventoryClasses(repo.design);
   for (const j of joinedWords(String(source || ''), repo._inventory)) {
     add(j.idx, 'warning', 'joined-words', `${j.left}|${j.right}`, 'two words with nothing between them in the source: read aloud, copied or searched they are one. Put a space between the two elements; a gap or a margin separates them only for the eye', 'Code conventions › HTML');
   }

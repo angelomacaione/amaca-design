@@ -38,6 +38,9 @@ Every check here answers an incident of the 5.3.0 cycle that shipped as a bug, n
   B17 a stepper goes back as it goes forward: the line and the dot pass through values between the two states in both
       directions, in a row, a column and the column of a narrow container; under reduced motion they are in place at
       once; a stepper written before .stepper-num reads the same (v6.3.0: going back, everything jumped)
+  B18 a modal or a drawer takes the focus when it opens, closes on Esc and gives the focus back to its button, each one
+      opened as the first on a fresh page, at 1440 and 390 (v6.3.0: one headless run had reported the first modal with no
+      focus and deaf to Esc; nothing here looked, so nobody could say whether it was the page)
 
 The page is opened from disk with every network request refused, as the owner opens it, and with a classic
 scrollbar where a scrollbar can matter. Run it alone (exit 1 on a failure) or through review-sheet.py.
@@ -559,12 +562,44 @@ def b17_stepper_both_ways(b, fails):
             ctx.close()
 
 
+def b18_dialog_focus(b, fails):
+    for w, h in ((1440, 900), (390, 844)):
+        for sid in ("modal", "drawer", "navigation"):
+            ctx, pg, errs = open_at(b, w, h, sid)
+            todo = pg.evaluate("sid => [...document.querySelectorAll('#' + sid + ' [data-modal-open]')].map((o, i) => o.checkVisibility() ? i : -1).filter(i => i >= 0)", sid)
+            if sid != "navigation" and not todo:
+                fails.append(f"B18 #{sid} at {w}: no button opens a dialog")
+            for k, i in enumerate(todo):
+                if k:   # each dialog is the first one its page opens
+                    ctx.close()
+                    ctx, pg, errs = open_at(b, w, h, sid)
+                o = pg.locator(f"#{sid} [data-modal-open]").nth(i)
+                d = pg.locator("#" + o.get_attribute("data-modal-open"))
+                tag = f"B18 #{sid} at {w}, {o.inner_text().strip() or o.get_attribute('aria-label')}"
+                o.click()
+                pg.wait_for_timeout(500)
+                if not d.evaluate("d => d.open && d.matches(':modal')"):
+                    fails.append(f"{tag}: the button opens no modal dialog")
+                    continue
+                if not d.evaluate("d => d.contains(document.activeElement)"):
+                    fails.append(f"{tag}: the focus stays outside the dialog")
+                pg.keyboard.press("Escape")
+                pg.wait_for_timeout(500)
+                if d.evaluate("d => d.open"):
+                    fails.append(f"{tag}: Esc does not close it")
+                elif not o.evaluate("o => o === document.activeElement"):
+                    fails.append(f"{tag}: the focus does not go back to its button")
+            for e in errs:
+                fails.append(f"B18 #{sid} at {w}: script error — {e[:120]}")
+            ctx.close()
+
+
 def run(only=None):
     from playwright.sync_api import sync_playwright
     fails = []
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for name, fn in (("B1", b1_animations), ("B2", b2_anatomy), ("B3", b3_overlays), ("B5", b5_demo_links), ("B6", b6_elbows), ("B7", b7_centred), ("B8", b8_bar_strips), ("B9", b9_stepper), ("B10", b10_downloads), ("B11", b11_overflow), ("B12", b12_clip_text), ("B13", b13_inner_links), ("B14", b14_edge_labels), ("B15", b15_arrows), ("B16", b16_reduced_diagrams), ("B17", b17_stepper_both_ways)):
+        for name, fn in (("B1", b1_animations), ("B2", b2_anatomy), ("B3", b3_overlays), ("B5", b5_demo_links), ("B6", b6_elbows), ("B7", b7_centred), ("B8", b8_bar_strips), ("B9", b9_stepper), ("B10", b10_downloads), ("B11", b11_overflow), ("B12", b12_clip_text), ("B13", b13_inner_links), ("B14", b14_edge_labels), ("B15", b15_arrows), ("B16", b16_reduced_diagrams), ("B17", b17_stepper_both_ways), ("B18", b18_dialog_focus)):
             if not only or name in only:
                 fn(b, fails)
         b.close()

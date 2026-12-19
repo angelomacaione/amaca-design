@@ -1,0 +1,6 @@
+/* expect: error line-breaks */
+<style>:root{--s-6:24px}
+figcaption{text-wrap:balance}
+p{text-wrap:pretty}
+main{padding:var(--s-6)}</style>
+<main><h1>A title on two lines</h1> <p>Running text.</p> <figure><figcaption>A caption is not a title.</figcaption></figure></main>

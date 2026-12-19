@@ -292,7 +292,7 @@ Single typeface — **Satoshi** — across the whole system. Both family tokens 
 ```
 
 - The titles that are not heading elements in every use take `balance` in their own rule: Modal, Drawer, Popover, Toast, Alert.
-- A page that carries its own `:root` instead of loading `tokens.css` carries the two declarations too. `check_compliance` stops it with `line-breaks`, an error, when one is missing.
+- A page that carries its own `:root` instead of loading `tokens.css` carries the two declarations too. `check_compliance` stops it with `line-breaks`, an error, when one is missing or reaches the wrong elements: `balance` has to land on the headings and `pretty` on the running text, by tag, by class, by `:is()` and `:where()`, or inherited from `body`. On a caption alone it does not count.
 - A browser without `pretty` breaks the line as it always did: nothing else changes. Never force a break with `<br>` or a non-breaking space to fix a lonely word.
 
 ### Headings
@@ -4392,6 +4392,7 @@ Each rule below answers a bug that shipped in the 5.3.0 cycle; the check named a
 - **A floating panel opens on top (B3), a dialog moves nothing behind it (B4), a demo link never moves the page (B5).** The page under a modal or a drawer keeps its scroll and its width as the panel opens and closes; a link inside a demo acts in place.
 - **An elbow never falls on a box's line (B6), and a field's value sits in its middle (B7).**
 - **Reduced motion draws the same page (B16), and a step goes back as it goes forward (B17).** A diagram opened with reduced motion has the drawing and the node positions it has with motion; the Stepper's line, dot and number pass from one state to the other in both directions, and at once under reduced motion.
+- **A dialog takes the focus and gives it back (B18).** A Modal or a Drawer opened as the first on its page holds the focus, closes on Esc, and returns the focus to the button that opened it, at 1440 and 390.
 - **A sibling demo reads like its model (B8).** The Floating bar's strips and page match the Top navigation's: the same height at every tab, the bar alone in its strip.
 
 The B checks run in `release/behaviour.py`, called by the review sheet: the page opened from disk with every network request refused, at 1440, 800 and 390px, with a classic scrollbar where one matters.
@@ -4436,7 +4437,7 @@ Firefox reads no `::-webkit-scrollbar` rule: it draws its own bar, dark because 
 - Semantic first: `<button>` for actions, `<a>` for navigation. Never `<div onclick>`.
 - ARIA only when semantic HTML can't express the role.
 - `data-*` for state hooks (`data-fade`, `data-reveal`, `data-replay`).
-- **A separation between two words is a character, not only a gap (v6.3.0).** Two inline elements with text that touch in the source (`<span>Orders</span><b>42</b>`) are one word, *Orders42*, for a screen reader, a copy and paste, a search and a reader of the file, however far apart `gap` or a margin draws them. Put a space between them. `check_compliance` warns with `joined-words`, and leaves alone what is meant to touch or is read apart: a unit after its number (`42<span>%</span>`, `sup`, `sub`); punctuation; an `aria-hidden` element; two controls side by side; the parts of an Amaca component.
+- **A separation between two words is a character, not only a gap (v6.3.0).** Two inline elements with text that touch in the source (`<span>Orders</span><b>42</b>`) are one word, *Orders42*, for a screen reader, a copy and paste, a search and a reader of the file, however far apart `gap` or a margin draws them. Put a space between them. `check_compliance` warns with `joined-words`, and leaves alone what is meant to touch or is read apart: a whole unit after its number (`42<span>%</span>`, `4<span>kg</span>`, `sup`, `sub`; *stations* after *42* is a word, and warns); punctuation; an `aria-hidden` element; two controls side by side; the parts of an Amaca component.
 
 ### JavaScript
 
@@ -4525,7 +4526,7 @@ Three ways to wire Amaca into Cursor, and they compose.
 
 **The agent skill** (new in v3.5.0) — since Cursor 2.4 the Agent Skills open standard is a first-class input, loaded from `.cursor/skills/`, `.agents/skills/` and, for compatibility, from `.claude/skills/` and `.codex/skills/`. The IDE download now ships `amaca-frontend` unpacked under `.agents/skills/amaca-frontend/` — `.agents/` being the vendor-neutral path, so the same folder serves Cursor and Codex. The skill carries the multi-target workflow (`HTML.md`, `REACT.md`, `FIGMA.md`) that a rules file cannot: rules steer generation, the skill runs a procedure.
 
-**The skill verifies its own output** (new in v4.0.0) — the bundle ships `scripts/verify-output.py`, a deterministic, stdlib-only check of the artifact the skill just generated: token resolution, hex outside `:root`, px parity, registry closure, one primary, focus-visible, reduced-motion, the z scale, durations, spring-on-effects, no emoji. The closed lists are read from the bundle's own `tokens.css` and this file, so the verifier travels with the spec it enforces. It answers a different question from `verify-ds.py` — one generated artifact versus the system itself — and the two share no code, by rule. Output is deliverable only on exit 0.
+**The skill verifies its own output** (new in v4.0.0) — the bundle ships `scripts/verify-output.py`, a deterministic, stdlib-only check of the artifact the skill just generated: token resolution, hex outside `:root`, px parity, registry closure, one primary, focus-visible, reduced-motion, the z scale, durations, spring-on-effects, no emoji, line breaks and, as a warning, joined words (v6.3.0: the same two rules as `check_compliance`, held to one answer by check 142). The closed lists are read from the bundle's own `tokens.css` and this file, so the verifier travels with the spec it enforces. It answers a different question from `verify-ds.py` — one generated artifact versus the system itself — and the two share no code, by rule. Output is deliverable only on exit 0.
 
 The three are additive, not alternatives. Note that Cursor's `/migrate-to-skills` converts only *dynamic* rules — `alwaysApply: false` with no `globs` — so neither shipped `.mdc` shape is affected: the core is `alwaysApply: true`, the target files carry `globs`. `.cursorrules` (single legacy file) is deprecated and no longer documented by Cursor; it is not shipped.
 

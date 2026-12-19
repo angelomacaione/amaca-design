@@ -620,6 +620,17 @@ test('check_compliance warns where only the layout keeps two words apart, and le
     '<pre><b>a</b><i>b</i></pre>', '<code><b>a</b><i>b</i></code>', '<script>const t = "<b>a</b><i>b</i>";</script>', '<p><b>a</b>{" "}<i>b</i></p>']) assert.equal(joined(ok).length, 0, ok);
 });
 
+// the shared cases: the skill's verify-output.py answers the same file, and check 142 of verify-ds.py compares the two
+test('line-breaks looks at the elements the rule reaches, joined-words knows a unit from a word (v6.3.0)', () => {
+  const cases = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/text-rules.json'), 'utf8'));
+  assert.ok(cases.length >= 80);
+  for (const c of cases) {
+    const f = scan(c.source).findings;
+    assert.deepEqual(f.filter((x) => x.rule === 'line-breaks').flatMap((x) => ['balance', 'pretty'].filter((v) => x.found.includes(v))), c['line-breaks'], c.name);
+    assert.deepEqual(f.filter((x) => x.rule === 'joined-words').map((x) => [x.line, x.found]), c['joined-words'], c.name);
+  }
+});
+
 test('the registry and every example of DESIGN.md carry neither finding', () => {
   const files = REGISTRY.items.flatMap((it) => JSON.parse(fs.readFileSync(path.join(ROOT, 'r', `${it.name}.json`), 'utf8')).files.map((f) => [it.name + ' ' + f.path, f.content]));
   const examples = [...DESIGN.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => ['DESIGN.md:' + DESIGN.slice(0, m.index).split('\n').length, m[1]]);

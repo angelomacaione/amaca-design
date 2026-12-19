@@ -58,6 +58,15 @@ for (const p of pages) {
         w.style.scrollBehavior = 'auto';
         w.scrollTop = Math.round(w.scrollTop);
       }));
+      // Toast › Types sits at a fractional offset (its second row at 266.84px), and which way a fraction rounds depends on
+      // the layer the browser last painted it on: the row landed a pixel up or down between two runs (v6.3.0). The block,
+      // its description and its toasts are put on whole pixels; nothing else in the shot moves.
+      await blocks.nth(i).evaluate((el) => { if (el.querySelector('.grid > .toast')) [el, ...el.querySelectorAll('.subsection-desc, .grid > .toast')].forEach((t) => {
+        t.style.position = 'relative'; t.style.top = '0px';
+        const r = t.getBoundingClientRect(), y = r.top + scrollY;
+        t.style.top = `${Math.round(y) - y}px`;
+        if (t !== el) t.style.height = `${Math.round(r.height)}px`;
+      }); });
       await expect(blocks.nth(i)).toHaveScreenshot(`${p.name}-${String(i + 1).padStart(2, '0')}.png`, { mask: MASK.map((m) => page.locator(m)) });
     }
   });
