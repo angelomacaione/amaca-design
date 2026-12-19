@@ -181,6 +181,10 @@
    the right edge of the final letter came out transparent. The padding gives the gradient back the tracking the box
    loses, the margin takes it back from the line, so nothing moves (v6.0.0, the 'e' of future). */
 .page-title .accent,.chart-big.accent{padding-inline-end:calc(-1 * var(--tr-tight));margin-inline-end:var(--tr-tight)}
+/* Two tones, never on one line (v6.3.0): the accent ends the title and starts a line of its own, as wide as its text, so
+   the gradient runs over the letters. Nothing follows it on its line, so there is no tracking to take back. A block is
+   as tall as its lines, and a tight line ends above the tail of a g: the padding paints it, the margin moves nothing. */
+.page-title .accent{display:block;width:fit-content;margin-inline-end:0;padding-block-end:var(--s-4);margin-block-end:calc(-1 * var(--s-4))}
 .page-lede{
   font-size:var(--t-lead);
   line-height:var(--lh-loose);

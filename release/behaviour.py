@@ -41,6 +41,9 @@ Every check here answers an incident of the 5.3.0 cycle that shipped as a bug, n
   B18 a modal or a drawer takes the focus when it opens, closes on Esc and gives the focus back to its button, each one
       opened as the first on a fresh page, at 1440 and 390 (v6.3.0: one headless run had reported the first modal with no
       focus and deaf to Esc; nothing here looked, so nobody could say whether it was the page)
+  B19 a title in two tones never mixes them on a line: the accent is the last part of the title, it starts a line of its
+      own, its gradient reaches every letter and nothing runs past the title, in every section at 1440 and 390 (v6.3.0:
+      half the titles at 1440 turned from white to gradient in the middle of a line)
 
 The page is opened from disk with every network request refused, as the owner opens it, and with a classic
 scrollbar where a scrollbar can matter. Run it alone (exit 1 on a failure) or through review-sheet.py.
@@ -594,12 +597,54 @@ def b18_dialog_focus(b, fails):
             ctx.close()
 
 
+TWO_TONES = r"""(sid) => {
+  const out = [], rects = n => { const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()].filter(q => q.width > 0.5); };
+  let seen = 0;
+  document.querySelectorAll('#' + sid + ' :is(h1,h2,h3,h4,h5,h6,[class*="-title"])').forEach(h => {
+    const a = h.querySelector('.accent');
+    if (!a || !a.getClientRects().length) return;
+    seen++;
+    const name = h.textContent.trim().replace(/\s+/g, ' '), white = [], w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+    let past = false;
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (a.contains(n)) { past = true; continue; }
+      if (!n.data.trim()) continue;
+      if (past) out.push(name + ': text after the accent');
+      white.push(...rects(n));
+    }
+    const tone = rects(a), mid = q => q.top + q.height / 2;
+    if (white.some(x => tone.some(y => Math.abs(mid(x) - mid(y)) < 0.4 * y.height))) out.push(name + ': white and gradient on one line');
+    const box = a.getBoundingClientRect();
+    if (tone.some(q => q.right > box.right + 0.5 || q.left < box.left - 0.5)) out.push(name + ': a letter past the gradient');
+    if (tone.some(q => q.bottom > box.bottom + 0.5)) out.push(name + ': the gradient ends above the tails of g, p and y');
+    if (h.scrollWidth > h.clientWidth + 1) out.push(name + ': runs ' + (h.scrollWidth - h.clientWidth) + 'px past the title');
+  });
+  return { seen, out };
+}"""
+
+
+def b19_two_tones(b, fails):
+    for w, h in ((1440, 1000), (390, 844)):
+        ctx, pg, _ = open_at(b, w, h, "overview")
+        pg.add_style_tag(content="*{transition:none!important;animation:none!important}")
+        seen = 0
+        for sid in pg.evaluate("() => [...document.querySelectorAll('.section')].map(s => s.id).filter(Boolean)"):
+            pg.evaluate("(sid) => { document.querySelectorAll('.section').forEach(s => s.classList.remove('active')); document.getElementById(sid).classList.add('active'); dispatchEvent(new Event('resize')); }", sid)
+            pg.wait_for_timeout(80)
+            r = pg.evaluate(TWO_TONES, sid)
+            seen += r["seen"]
+            fails += [f"B19 #{sid} at {w}: {f}" for f in r["out"]]
+        if seen < 40:
+            fails.append(f"B19 at {w}: only {seen} titles in two tones were found")
+        ctx.close()
+
+
 def run(only=None):
     from playwright.sync_api import sync_playwright
     fails = []
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for name, fn in (("B1", b1_animations), ("B2", b2_anatomy), ("B3", b3_overlays), ("B5", b5_demo_links), ("B6", b6_elbows), ("B7", b7_centred), ("B8", b8_bar_strips), ("B9", b9_stepper), ("B10", b10_downloads), ("B11", b11_overflow), ("B12", b12_clip_text), ("B13", b13_inner_links), ("B14", b14_edge_labels), ("B15", b15_arrows), ("B16", b16_reduced_diagrams), ("B17", b17_stepper_both_ways), ("B18", b18_dialog_focus)):
+        for name, fn in (("B1", b1_animations), ("B2", b2_anatomy), ("B3", b3_overlays), ("B5", b5_demo_links), ("B6", b6_elbows), ("B7", b7_centred), ("B8", b8_bar_strips), ("B9", b9_stepper), ("B10", b10_downloads), ("B11", b11_overflow), ("B12", b12_clip_text), ("B13", b13_inner_links), ("B14", b14_edge_labels), ("B15", b15_arrows), ("B16", b16_reduced_diagrams), ("B17", b17_stepper_both_ways), ("B18", b18_dialog_focus), ("B19", b19_two_tones)):
             if not only or name in only:
                 fn(b, fails)
         b.close()
