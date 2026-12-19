@@ -10,6 +10,7 @@ const { Readable } = require('stream');
 
 const ROOT = path.resolve(__dirname, '..');
 const core = require('../api/_mcp/core');
+const compliance = require('../api/_mcp/compliance');
 const handler = require('../api/mcp');
 const repo = core.load(ROOT);
 
@@ -264,6 +265,38 @@ test('check_compliance holds every font-weight to the --fw-* scale, and leaves @
   assert.ok(find(jsx, 'raw-weight', 'font-weight: 500'), 'a JSX number is a weight, not a px');
 });
 
+test('check_compliance flags every var() nobody declares, with the nearest tokens (v6.3.0)', () => {
+  const unknown = (code) => scan(code).findings.filter((f) => f.rule === 'token-unknown');
+  const r = unknown('.x{background:var(--bg);color:var(--fg-main)}');
+  assert.deepEqual(r.map((f) => [f.found, f.severity]), [['--bg', 'error'], ['--fg-main', 'error']]);
+  assert.match(r[0].fix, /nearest are --surface,/);
+  assert.match(r[1].fix, /nearest are --text,/);
+  for (const f of unknown('.x{gap:var(--space-4);margin:var(--zork);border-color:var(--line)}')) {
+    for (const n of f.fix.match(/nearest are ([^.]*)\./)[1].split(', ')) assert.ok(repo.tokensCss.includes(n + ':'), `${f.found}: ${n} is a token`);
+  }
+  assert.equal(unknown('<div className="bg-[var(--bg)]"></div>').length, 1, 'a Tailwind arbitrary value');
+  assert.equal(unknown('.x{color:var(--bg, red)}').length, 1, 'a fallback does not make a name exist');
+  assert.equal(unknown('.x{top:var(--float-top)}').length, 1, 'a hook of a component is optional: read bare, it is not set');
+  for (const ok of ['.a{--i:1;order:var(--i)}', '<i style="--stp-dot:8px"></i><style>.a{width:var(--stp-dot)}</style>', "<li style={{ '--i': 2 }} /><style>{`.a{order:var(--i)}`}</style>",
+    "<li style={{ ['--i' as string]: 2 }} /><style>{`.a{order:var(--i)}`}</style>", "el.style.setProperty('--k', 1); css`.b{order:var(--k)}`", '@property --p{syntax:"*";inherits:false}.b{order:var(--p)}',
+    '.a{color:var(--color-primary-500)}', '.a{top:var(--float-top, 0px)}', '/* var(--bg) */', '<p>Write it as var(--token).</p>', '<pre>.x{color:var(--bg)}</pre>']) {
+    assert.deepEqual(unknown(ok).map((f) => f.found), [], ok);
+  }
+});
+
+test('check_compliance finds no unknown token in the repo: its stylesheets, its page, its examples', () => {
+  const files = ['styles/tokens.css', 'styles/theme.css', 'styles/components.css', 'index.html'].map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]);
+  for (const it of REGISTRY.items) for (const f of JSON.parse(fs.readFileSync(path.join(ROOT, 'r', `${it.name}.json`), 'utf8')).files) files.push([f.path, f.content]);
+  for (const f of ['DESIGN.md', 'README.md', 'downloads/amaca.md', 'downloads/AGENTS.md', 'downloads/AI-INSTRUCTIONS.md']) {
+    const md = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    for (const m of md.matchAll(/```(?:html|css|jsx|tsx)\n([\s\S]*?)```/g)) files.push([f, m[1]]);
+  }
+  for (const [f, code] of files) {
+    const r = compliance.check(repo, code); // the page is past the size the tool accepts, not past the rule
+    assert.deepEqual((r.findings || r).filter((x) => x.rule === 'token-unknown').map((x) => `${x.line} ${x.found}`), [], f);
+  }
+});
+
 test('raw-weight leaves @font-face alone wherever it stands, and nothing else', () => {
   const face = '@font-face{font-family:Satoshi;src:url(a.woff2);font-weight:400}';
   const weights = (code) => scan(code).findings.filter((f) => f.rule === 'raw-weight').length;
@@ -398,6 +431,53 @@ test('resolve_request: every class a canonical row of § 3.0 lists is on-system,
       assert.equal(r.spec, spec.split(' — ')[0], `${label}: ${m[1]}`);
     }
   }
+});
+
+test('resolve_request: a thing is found by what people call it, not by its last word (v6.3.0)', () => {
+  const to = { navigation: ['navigation bar', 'Navigation Bar', 'nav bar', 'top bar', 'menu bar', 'sticky navigation bar'], progress: ['progress bar'], radio: ['radio button', 'radio buttons'],
+    skeleton: ['skeleton loader'], breadcrumb: ['breadcrumb navigation'], tabs: ['tab navigation'], segmented: ['segmented button'], diagram: ['flow chart', 'flowchart'], chart: ['bar chart', 'line chart'], button: ['icon button'] };
+  for (const [name, asks] of Object.entries(to)) for (const q of asks) assert.equal(one({ components: [q] }).component, name, q);
+  assert.equal(one({ components: ['navigation bar'] }).part, '.navbar');
+  assert.equal(one({ components: ['page top bar'] }).part, '.topbar');
+  assert.equal(one({ components: ['pie chart'] }).spec, '§ 3.41');
+  assert.equal(one({ components: ['gantt chart'] }).spec, '§ 3.42');
+});
+
+test('resolve_request: a name that ends like a component and means another thing is off-system (v6.3.0)', () => {
+  for (const q of ['testimonial slider', 'testimonials slider', 'image slider', 'card slider', 'hero slider', 'Image Sliders', 'full width hero slider']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'off-system', q);
+    assert.equal(r.action, 'ask_user', q);
+    assert.match(r.question.message, /no carousel/, q);
+    assert.ok(!(r.near || []).includes('slider'), `${q}: the Slider is not what the user meant`);
+  }
+  assert.match(text(call('get_component', { name: 'image-slider' })), /no carousel/);
+  for (const q of ['slider', 'range slider', 'volume slider', 'price range slider', 'image opacity slider']) assert.equal(one({ components: [q] }).component, 'slider', q);
+  for (const q of ['before after slider', 'quantity stepper', 'heat map', 'file input', 'org chart', 'sequence diagram', 'data grid']) assert.equal(one({ components: [q] }).verdict, 'off-system', q);
+  assert.match(one({ components: ['file input'] }).reason, /File upload/);
+  for (const q of ['form stepper', 'region map', 'search input', 'flowchart diagram', 'image grid']) assert.equal(one({ components: [q] }).verdict, 'on-system', q);
+});
+
+test('resolve_request: before "slider" only a value or a control word means the Slider; any other word asks which (v6.3.0)', () => {
+  for (const q of ['slider', 'sliders', 'a slider', 'single slider', 'slider pair', 'range slider', 'dual range slider', 'volume slider', 'price slider', 'price range slider', 'opacity slider',
+    'image opacity slider', 'brightness slider', 'zoom slider', 'speed slider', 'temperature slider', 'font size slider', 'min-max slider']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'on-system', q);
+    assert.equal(r.component, 'slider', q);
+  }
+  for (const q of ['brand slider', 'avatar slider', 'Brand Sliders', 'book slider', 'homepage slider']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'off-system', q);
+    assert.equal(r.action, 'ask_user', q);
+    assert.equal(r.component, undefined, q);
+    assert.match(r.question.message, /a control that picks a value, or content that slides past\?/, q);
+    assert.doesNotMatch(r.question.message + r.reason, /carousel/, `${q}: the server does not know that it is one`);
+    assert.match(r.question.options[r.question.options.length - 1], /^Stop/);
+    assert.match(r.next, /get_component "slider"/);
+  }
+  assert.match(one({ components: ['logo slider'] }).question.message, /no carousel/, 'a known word keeps the carousel question');
+  assert.equal(one({ components: ['onboarding stepper'] }).component, 'stepper', 'the other names still read their head');
+  assert.match(text(call('get_component', { name: 'brand-slider' })), /ask_user/);
 });
 
 test('resolve_request: a rule answers to its section name too', () => {
@@ -618,6 +698,8 @@ test('vercel.json serves the published URL /mcp from the function', () => {
 test('vercel.json bundles every file the server reads', () => {
   const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
   const inc = v.functions['api/mcp.js'].includeFiles;
+  const src = fs.readFileSync(path.join(ROOT, 'api/_mcp/core.js'), 'utf8');
+  for (const m of src.matchAll(/\bread\('([^']+)'\)/g)) assert.ok(core.FILES.includes(m[1]), `${m[1]} is read and not in FILES`);
   for (const f of core.FILES) {
     const covered = inc.includes(f) || (f.startsWith('r/') && inc.includes('r/*.json'));
     assert.ok(covered, `vercel.json does not bundle ${f}`);

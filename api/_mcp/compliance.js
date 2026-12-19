@@ -148,6 +148,49 @@ function selectorAt(code, idx) {
   return code.slice(Math.max(code.lastIndexOf('}', open), code.lastIndexOf('{', open - 1), code.lastIndexOf(';', open)) + 1, open).trim();
 }
 
+// The custom properties of the system that are not tokens: the theme's names, and the hooks its components read. A hook
+// is optional and read with a fallback (--float-top); the few read bare are set by the page shell (--topbar-h).
+function knownProps(repo) {
+  if (repo._props) return repo._props;
+  const names = (css) => new Set([...css.matchAll(/(?:^|[\s{;"'])(--[\w-]+)\s*:/gm)].map((m) => m[1]));
+  const all = blankComments(repo.componentsCss || ''), hooks = names(all), bare = new Set();
+  for (const m of all.matchAll(/var\(\s*(--[\w-]+)/g)) hooks.add(m[1]);
+  for (const it of Object.values(repo.items)) for (const f of it.files || []) {
+    if (!/amaca\/(?!tokens)[\w-]+\.css$/.test(f.path)) continue;
+    const css = blankComments(f.content || ''), own = names(css);
+    for (const m of css.matchAll(/var\(\s*(--[\w-]+)\s*(,?)/g)) if (!m[2] && !own.has(m[1])) bare.add(m[1]);
+  }
+  return (repo._props = { theme: names(blankComments(repo.themeCss || '')), hooks, bare });
+}
+
+// every way code gives a custom property a value: CSS, @property, style="", a JSX style object, setProperty
+function declaredProps(code) {
+  return new Set([...code.matchAll(/(?:^|[\s{;"'`,(\[])(--[\w-]+)["'`]?(?:\s+as\s+[\w.]+)?\]?\s*:/gm), ...code.matchAll(/@property\s+(--[\w-]+)/g),
+    ...code.matchAll(/setProperty\(\s*["'`](--[\w-]+)/g)].map((m) => m[1]));
+}
+
+// a var() named in a sentence is not a value: the text right after a tag that holds words, with no brace in between
+const inProse = (code, idx) => /^<\/?(p|li|h[1-6]|span|strong|em|b|i|a|td|th|dt|dd|div|small|label|figcaption|summary)\b[^<>]*>[^<>{}]*$/i.test(code.slice(Math.max(0, code.lastIndexOf('<', idx)), idx));
+
+// what a common invented name is after; then the tokens that share a word with it, then the ones spelled like it
+const MEANS = [[/^(bg|background|canvas|page|body|base)$/, ['--surface', '--surface-raised', '--surface-sunken']], [/^(fg|foreground|text|ink|copy)$/, ['--text', '--text-secondary', '--text-muted']],
+  [/^(muted|subtle|dim|secondary)$/, ['--text-muted', '--text-secondary']], [/^(border|line|stroke|divider|outline)$/, ['--border', '--border-subtle', '--border-strong']],
+  [/^(accent|brand|primary|magenta)$/, ['--primary-500', '--primary-400']], [/^(panel|card|surface)$/, ['--surface-raised', '--surface']],
+  [/^(radius|rounded|corner)$/, ['--r-md', '--r-lg', '--r-full']], [/^(space|spacing|gap|gutter|pad|padding)$/, ['--s-4', '--s-6', '--s-2']],
+  [/^(shadow|elevation)$/, ['--sh-1', '--sh-2', '--sh-3']], [/^(duration|speed)$/, ['--d-quick', '--d-base', '--d-slow']], [/^(error|destructive)$/, ['--danger']]];
+function nearTokens(T, name) {
+  const all = [...T.all.keys()], words = name.slice(2).toLowerCase().split(/[-_]/).filter(Boolean);
+  const out = [];
+  for (const w of words) for (const [re, to] of MEANS) if (re.test(w)) out.push(...to);
+  if (!out.length) out.push(...all.filter((n) => n.slice(2).split('-').some((p) => p.length > 2 && words.includes(p))));
+  if (!out.length) {
+    const pairs = (s) => { const r = []; for (let i = 0; i < s.length - 1; i++) r.push(s.slice(i, i + 2)); return r; };
+    const a = pairs(name), like = (n) => { const b = pairs(n); return 2 * a.filter((x) => b.includes(x)).length / (a.length + b.length); };
+    out.push(...all.slice().sort((x, y) => like(y) - like(x)));
+  }
+  return [...new Set(out)].filter((n) => T.all.has(n)).slice(0, 3);
+}
+
 function check(repo, source) {
   const code = blankShown(blankComments(String(source || '')));
   const calm = reducedMotionSpans(code);
@@ -265,21 +308,27 @@ function check(repo, source) {
   // declares the tokens it uses but forgets one. An undefined var() drops the whole declaration in silence:
   // the deck's numbers appeared at once because --d-slow was missing from its :root.
   const families = new Set([...T.all.keys()].map((n) => n.slice(2).split('-')[0]));
-  const declared = new Set([...code.matchAll(/(^|[\s{;"'])(--[a-z0-9-]+)\s*:/gm)].map((m) => m[2]));
+  const declared = declaredProps(code);
+  const props = knownProps(repo);
   const ownsTokens = [...declared].some((n) => T.all.has(n));
   const page = /<!doctype|<html[\s>]/i.test(code);
   const linked = /tokens\.css|amaca-design|@amaca|amaca\.design/.test(code);
   let firstMissing = null;
-  for (const m of code.matchAll(/var\(\s*(--[a-z0-9-]+)/g)) {
+  for (const m of code.matchAll(/var\(\s*(--[\w-]+)\s*(,?)/g)) {
     const name = m[1];
-    if (declared.has(name) || !name.slice(2).includes('-')) continue; // --d, --e: a component's own variable
+    if (declared.has(name)) continue;
     if (!T.all.has(name)) {
-      if (!families.has(name.slice(2).split('-')[0])) continue; // a project's own variable
+      if (props.theme.has(name) || props.bare.has(name) || (m[2] && props.hooks.has(name)) || inProse(code, m.index)) continue;
+      if (!name.slice(2).includes('-') || !families.has(name.slice(2).split('-')[0])) { // v6.3.0: --bg passed in silence
+        add(m.index, 'error', 'token-unknown', name, `not an Amaca token, and this code does not declare it; the nearest are ${nearTokens(T, name).join(', ')}. If it is your project's own variable, pass the code that declares it too`, 'Code conventions');
+        continue;
+      }
       const fam = name.slice(2).split('-')[0];
       const near = [...T.all.keys()].filter((n) => n.slice(2).split('-')[0] === fam);
       add(m.index, 'error', 'token-unknown', name, `not an Amaca token; the ${fam} family has ${near.slice(0, 12).join(', ')}${near.length > 12 ? '…' : ''}`, 'Code conventions');
       continue;
     }
+    if (!name.slice(2).includes('-')) continue;
     if (ownsTokens) add(m.index, 'error', 'token-undeclared', name, `declare it with the others: ${name}: ${T.all.get(name)}; (an undefined var() drops the whole declaration)`, 'Code conventions');
     else if (page && !linked && firstMissing === null) firstMissing = m.index;
   }
