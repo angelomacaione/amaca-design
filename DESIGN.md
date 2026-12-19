@@ -313,18 +313,23 @@ Single typeface — **Satoshi** — across the whole system. Both family tokens 
 | Heading 2 in a dashboard | `<h2>` | `--t-h5` | `--t-h5-fluid` | `--lh-snug` | `--tr-snug` | `--fw-bold` |
 | Heading 3 in a dashboard | `<h3>` | `--t-h6` | — | `--lh-snug` | `--tr-normal` | `--fw-bold` |
 
-**A title in two tones never mixes them on a line (v6.3.0).** A page title or a slide title can end on the signal gradient: *Motion is*, then *feedback, not decoration.* The `.accent` is always the last part of the title, one per title, and it starts a line of its own even when the whole title would fit on one. `text-wrap: balance` still evens the lines inside each part.
+**A title in two tones breaks between them (v6.3.0).** A page title or a slide title can end on the signal gradient: *Motion is feedback,* then *not decoration.* The `.accent` is always the last part of the title, one per title. A title that fits on one line stays on one, in its two colours: *Action,* *ranked.* When it takes more, the accent starts a line of its own and no line is mixed. `text-wrap: balance` still evens the lines inside each part.
 
 ```css
+.page-title:has(> .accent) {
+  display: flex; flex-wrap: wrap;                      /* one line if both parts fit, else the accent goes down whole */
+  column-gap: .25em;                                   /* the space between the words, which a flex row drops */
+}
 .page-title .accent {
-  display: block; width: fit-content;                  /* a line of its own, the gradient as wide as the words */
+  display: block; width: fit-content;                  /* the gradient as wide as the words */
   background: var(--grad-signal); -webkit-background-clip: text; background-clip: text; color: transparent;
   padding-inline-end: calc(-1 * var(--tr-tight));      /* the gradient reaches the last letter */
   padding-block-end: var(--s-4); margin-block-end: calc(-1 * var(--s-4));  /* and the tail of a g, below a tight line */
 }
 ```
 
-- Keep the space before the `<span>` in the source: the break is drawn, and read aloud the title is one sentence.
+- Keep the space before the `<span>` in the source: the gap is drawn, and read aloud the title is one sentence.
+- Nothing but text and one `.accent` goes in the title: every other element would become a part of its own.
 - Never put the accent in the middle of a sentence, where it would cut the title in three.
 
 ## Layout
@@ -2774,7 +2779,7 @@ The steps of a linear journey, in order: done, current, upcoming. It shows where
 - **Vertical, on one axis.** In the column every dot sits at the top of its step, on a `--stp-cur` box, and never shrinks; the connector runs from the centre of one dot to the centre of the next however tall the text grows (v6.0.0).
 - **Done is drawn, upcoming is dashed.** The connector after a done step is `--grad-progress` at `--bw-2`; the one after the current and upcoming steps is a dashed `--obsidian-300` line, 4px dashes and 4px gaps (`--s-1`) (5.6 : 1 on a card).
 - **Contrast.** Upcoming labels and every meta line are `--obsidian-300` (5.6 : 1 on `--obsidian-800`); the number and the check on a filled dot are `--obsidian-950` (6.5 : 1 on `--primary-500`).
-- **Not a control.** The steps are not links: going back is the flow's own Back button.
+- **Not a control.** The steps are not links: going back is the flow's own Back button. Two flows on a page have their own buttons and their own status each.
 - **A step changes in both directions (v6.3.0).** Going forward, the solid line grows from the dot it leaves on `--d-base` · `--ease-standard`; going back it withdraws to that dot on the same pair. The dot's size, its gradient, the number and the check, the ring and the colours of the text ride `--d-quick` · `--ease-standard`. The page changes only `.is-done`, `aria-current` and the hidden word. While `[data-reveal]` is on the stepper the reveal owns the motion: a flow whose steps will change leaves it out, or removes it when the reveal has ended.
 - **Motion.** On view, every dot scales in on `--d-slow` · `--ease-spring` (opacity on `--ease-decel`) and its text rises 8px, from 500ms plus `--d-instant` per step; each connector draws to the next dot on `--d-slow` · `--ease-decel` from 600ms plus `--d-instant` per step, done or dashed alike, so the choreography holds for any number of steps. The current dot breathes: a 1px ring scales to 1.33 and fades, 2400ms, in a loop. Reduced motion: everything in place, the ring still, a step change immediate.
 
@@ -2818,7 +2823,7 @@ The steps of a linear journey, in order: done, current, upcoming. It shows where
 - Background: `--surface-raised`. Border: `1px solid --border`. Radius: `--r-lg`.
 - Every card carries a micro-header (`.card-meta`) with project code, date, or index. Label register,, `--t-micro`, `--obsidian-300`.
 - **With media** (optional): `.card-media` sits between the micro-header and the title. Margin `--s-2` above, `--s-5` below, none inline. Radius `--r-md`, `overflow: hidden`: the media is clipped to that radius. It holds one child — an `<img>` with its `alt`, a `<video>`, or a placeholder block — which takes the full width of the card body; the height is the child's own (an image keeps its aspect ratio, a placeholder declares one). The child's own margin is zeroed (`margin: 0 !important`, a ratified exception, § Code conventions) so nothing offsets it inside the clip.
-- **Card rise**: a card fades up as it comes into view: opacity 0→1 over `--s-8` of rise, `--d-slow` · `--ease-soft`, the page's own entrance (§ Page shell). A card already in view when the page opens rides with its page block. Cards that show later, together, go in reading order, `--d-instant` apart (capped at eight steps), and the content rides with its card, it does not enter on its own. A stat's count-up starts on the same frame as its card or block. A card inside a card moves with its parent. Under reduced motion the cards are at rest and every number shows its value.
+- **Card rise**: a card fades up as it comes into view: opacity 0→1 over `--s-8` of rise, `--d-slow` · `--ease-soft`, the page's own entrance (§ Page shell). A card already in view when the page opens rides with its page block. Cards that show later, together, go in reading order, `--d-instant` apart (capped at eight steps), and the content rides with its card, it does not enter on its own. A table that stands in a row of cards enters as one of them. A stat's count-up starts on the same frame as its card or block. A card inside a card moves with its parent. Under reduced motion the cards are at rest and every number shows its value.
 - **Media zoom**: on hover of the card, and on `:focus-within` when focus lands inside it, the media child scales to `1.05`. The zoom stays inside the clip: the card's border, radius and size do not change, and neither does the media box. Focus-within is the same effect, so the zoom works from the keyboard — on a card that holds something focusable, which in this anatomy is the action. Under `prefers-reduced-motion: reduce` there is no zoom on either trigger.
 - Hover: border shifts to `--border-strong`, shadow `--sh-2`.
 - **At most one action per card**, on its own row at the end; it is `.btn-primary` only when the card is the screen's single primary act.
@@ -4407,7 +4412,7 @@ Each rule below answers a bug that shipped in the 5.3.0 cycle; the check named a
 - **An elbow never falls on a box's line (B6), and a field's value sits in its middle (B7).**
 - **Reduced motion draws the same page (B16), and a step goes back as it goes forward (B17).** A diagram opened with reduced motion has the drawing and the node positions it has with motion; the Stepper's line, dot and number pass from one state to the other in both directions, and at once under reduced motion.
 - **A dialog takes the focus and gives it back (B18).** A Modal or a Drawer opened as the first on its page holds the focus, closes on Esc, and returns the focus to the button that opened it, at 1440 and 390.
-- **White and gradient never share a line (B19).** In a title in two tones the `.accent` ends the title and starts its own line, its gradient reaches every letter, tails included, and nothing runs past the title, in every section at 1440 and 390.
+- **White and gradient share a line only when the title is that line (B19).** In a title in two tones the `.accent` ends the title; a title that fits on one line takes one, and any other starts the accent on a line of its own. Its gradient reaches every letter, tails included, and nothing runs past the title, in every section at 1440 and 390.
 - **A sibling demo reads like its model (B8).** The Floating bar's strips and page match the Top navigation's: the same height at every tab, the bar alone in its strip.
 
 The B checks run in `release/behaviour.py`, called by the review sheet: the page opened from disk with every network request refused, at 1440, 800 and 390px, with a classic scrollbar where one matters.
@@ -4604,15 +4609,15 @@ A line breaks where it should, a stepper goes back as clearly as it goes forward
 - **`joined-words`, a new warning of `check_compliance`.** Two inline elements that touch in the source, `<span>Orders</span><b>42</b>`, are one word for a screen reader, a copy and a search, however far apart a gap draws them. The fix is a space between them. It never stops a page. A unit after its number, punctuation, an `aria-hidden` element and the parts of an Amaca component are left alone (convention C13).
 - **Headings in the contract.** A heading is text, not a component: one table gives each level its size, line height, tracking and weight. In a dashboard the page title is `--t-h3`, its `<h2>` `--t-h5`, its `<h3>` `--t-h6`. `resolve_request` answers *heading* with those tokens; a page header, a title composed with actions, still asks.
 - **`.badge-text`, the status as text.** Inside a card or a table cell it joins a status badge, drops the fill, the edge and the padding, and keeps the hue: the status lines up with its column. The lowest contrast is danger, 5.7:1 on a card.
-- **The Stepper moves in both directions.** Back, the line withdraws to the dot it came from and the check becomes the number again; forward, it grows. `.stepper-num` and `.stepper-ring` keep the number and the ring in every dot, so there is something to fade. A stepper written before still shows the same states. A flow whose steps change leaves `data-reveal` out, or removes it when the reveal has ended.
-- **Check 142 and behaviours B14 to B19:** the skill and the server give one answer on the two new rules; a diagram's edge labels are whole, its arrows enter square, and it is the same drawing under reduced motion; a step goes back; a dialog takes the focus, closes on Esc and gives the focus back; a title in two tones keeps them on separate lines.
+- **The Stepper moves in both directions.** Back, the line withdraws to the dot it came from and the check becomes the number again; forward, it grows. `.stepper-num` and `.stepper-ring` keep the number and the ring in every dot, so there is something to fade. A stepper written before still shows the same states. A flow whose steps change leaves `data-reveal` out, or removes it when the reveal has ended: the new demo does the second, and each of its two cards is a flow with its own Back and Continue.
+- **Check 142 and behaviours B14 to B19:** the skill and the server give one answer on the two new rules; a diagram's edge labels are whole, its arrows enter square, and it is the same drawing under reduced motion; a step goes back; a dialog takes the focus, closes on Esc and gives the focus back; a title in two tones stays on one line when it fits, and otherwise mixes them on none.
 
 **Changed**
 - **A page that passed `check_compliance` can now stop on `line-breaks`: a deliberate exception to SemVer.** An error that stops pages which passed is a breaking change, and this release stays MINOR by explicit decision. The exception covers two rules, `line-breaks` and `token-unknown`, in this version; the Versioning rules do not change. What can stop: a page with its own `:root` that does not load `tokens.css` and does not say how its lines break, checked by `check_compliance` or by the amaca-frontend skill. How to fix it: load `tokens.css`, or add two lines to the base styles, `h1,h2,h3,h4,h5,h6{text-wrap:balance}` and `p,li,dd,blockquote,figcaption,td{text-wrap:pretty}`. They have to reach the headings and the running text; on a caption alone they do not count. Three of the clean fixtures of the compliance tests stopped on it, and now carry the two lines.
 - **`token-unknown` flags every `var()` that nobody declares: the second rule of the same exception.** A page that passed can now stop on it. A name outside the token families, `--bg`, passed in silence, with a fallback or without; now it is an error, with the nearest tokens. How to fix it: use the nearest token it proposes or, if the variable is your project's own, pass the code that declares it too. A name of the Tailwind theme, or a component's optional hook read with its fallback, is not flagged.
 - **`resolve_request` reads names as people use them.** A part is found by its own name: *sidebar* was off-system and is the Navigation's, *btn-icon* is the Button's and no longer an Icon. A navigation bar is the Navigation, a progress bar the Progress, a radio button the Radio, a gantt chart the Timeline. A name that ends like a component and means another thing asks: an image slider is a carousel, a file input a file upload.
 - **The sidebar is for an app, a dashboard or documentation;** it said documentation only.
-- **A title in two tones never mixes them on a line.** The gradient part of a page title or a slide title, `.page-title .accent` and `.slide-title .accent`, starts a line of its own, even where the whole title would fit on one: the white lines first, then the gradient lines. Some titles take one more line: on this site 26 of 58 at 1440px and 15 at 390px. The accent is always the last part of the title; one in the middle of a sentence would cut the title in three, so the cover slide moves it to *in-car interface.* (Typography › Headings).
+- **A title in two tones breaks between them.** The gradient part of a page title or a slide title, `.page-title .accent` and `.slide-title .accent`, starts a line of its own when the title takes more than one: the white lines first, then the gradient lines. A title that fits on one line stays on it, in its two colours: on this site 18 of 58 at 1440px and 7 at 390px. Of the others, 7 take one more line than before at 1440px and 6 at 390px. The accent is always the last part of the title; one in the middle of a sentence would cut the title in three, so the cover slide moves it to *in-car interface.* (Typography › Headings).
 - **The amaca-frontend skill, v1.6.0,** applies the two text rules to what it writes: `line-breaks` stops the output, `joined-words` is shown as a warning.
 
 **Fixed**
@@ -4620,7 +4625,7 @@ A line breaks where it should, a stepper goes back as clearly as it goes forward
 - **Diagram labels and arrows.** A label beside its edge was cut in a top-down flowchart: the drawing now grows to hold it. Where edges converged, the arrowhead pointed sideways: the last leg enters the node square to its side.
 - **`raw-weight` no longer flags the first `@font-face` after a `<style>` tag.**
 - **The last two drawings with a hex by hand.** The presentation letterbox paints `--obsidian-950` instead of black, and the Principles easing curve is drawn on tokens. Check 138 has no exception left.
-- **The visual pass puts a row of toasts on whole pixels before the shot:** at a fraction of a pixel, two runs of the same page could differ.
+- **The visual pass draws each page afresh before the shot:** a block at a fraction of a pixel rounded one way or the other with what had been painted before it, so two runs of the same page could differ.
 
 **Unchanged**
 - No token is renamed or changes its value, and no class is removed.

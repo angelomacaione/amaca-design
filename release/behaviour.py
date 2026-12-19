@@ -37,12 +37,12 @@ Every check here answers an incident of the 5.3.0 cycle that shipped as a bug, n
       times too far apart; nothing here opened the page with reduced motion on)
   B17 a stepper goes back as it goes forward: the line and the dot pass through values between the two states in both
       directions, in a row, a column and the column of a narrow container; under reduced motion they are in place at
-      once; a stepper written before .stepper-num reads the same (v6.3.0: going back, everything jumped)
+      once; the buttons of a flow move that flow alone, with its status, and stop at its ends; a stepper written before .stepper-num reads the same (v6.3.0: going back, everything jumped)
   B18 a modal or a drawer takes the focus when it opens, closes on Esc and gives the focus back to its button, each one
       opened as the first on a fresh page, at 1440 and 390 (v6.3.0: one headless run had reported the first modal with no
       focus and deaf to Esc; nothing here looked, so nobody could say whether it was the page)
-  B19 a title in two tones never mixes them on a line: the accent is the last part of the title, it starts a line of its
-      own, its gradient reaches every letter and nothing runs past the title, in every section at 1440 and 390 (v6.3.0:
+  B19 a title in two tones that fits on one line stays on one; any other starts the accent, its last part, on a line of
+      its own, and no line is mixed. Its gradient reaches every letter and nothing runs past the title, in every section at 1440 and 390 (v6.3.0:
       half the titles at 1440 turned from white to gradient in the middle of a line)
 
 The page is opened from disk with every network request refused, as the owner opens it, and with a classic
@@ -526,6 +526,24 @@ def b17_stepper_both_ways(b, fails):
             n = pg.locator(f"{PART} [data-step-demo]").count()
             if n < 2:
                 fails.append(f"B17 {name}: the forward and back demo is missing")
+            # the reveal owns the motion until it ends, then leaves the stepper
+            for k in range(n):
+                pg.evaluate("([part, k]) => document.querySelectorAll(part + ' [data-step-demo]')[k].scrollIntoView({block:'center',behavior:'instant'})", [PART, k])
+                pg.wait_for_timeout(2200)
+                if pg.evaluate("([part, k]) => document.querySelectorAll(part + ' [data-step-demo]')[k].hasAttribute('data-reveal')", [PART, k]):
+                    fails.append(f"B17 {name} stepper {k + 1}: the reveal never ends")
+            # one flow at a time: its buttons move its own steps and its own status, and stop at its ends
+            for f in pg.evaluate(r"""(part) => { const out = [], cards = [...document.querySelectorAll(part + ' [data-step-flow]')];
+              const read = c => [...c.querySelectorAll('.stepper-step')].findIndex(s => s.hasAttribute('aria-current')) + '|' + c.querySelector('[role="status"]').textContent;
+              cards.forEach((c, i) => { const go = d => c.querySelector('[data-step-go="' + d + '"]'), rest = () => cards.filter(x => x !== c).map(read).join(), was = rest(), name = 'card ' + (i + 1);
+                go(1).click(); if (read(c) !== '2|Step 3 of 4') out.push(name + ': Continue gives ' + read(c));
+                go(1).focus(); go(1).click(); if (!go(1).disabled || read(c) !== '3|Step 4 of 4') out.push(name + ': the last step does not stop');
+                if (document.activeElement !== go(-1)) out.push(name + ': the focus is lost at the last step');
+                go(-1).click(); go(-1).click(); go(-1).focus(); go(-1).click(); if (!go(-1).disabled || read(c) !== '0|Step 1 of 4') out.push(name + ': the first step does not stop');
+                if (document.activeElement !== go(1)) out.push(name + ': the focus is lost at the first step');
+                go(1).click(); if (rest() !== was) out.push(name + ': its buttons move another card'); });
+              return out; }""", PART):
+                fails.append(f"B17 {name}" + (" (reduced motion)" if reduced else "") + f" {f}")
             for k in range(n):
                 tag = f"B17 {name} stepper {k + 1}" + (" (reduced motion)" if reduced else "")
                 for go, way in ((1, "forward"), (-1, "back")):
@@ -533,7 +551,7 @@ def b17_stepper_both_ways(b, fails):
                     # read whatever the machine is doing; a property with no transition is already at its end
                     r = pg.evaluate(r"""([part, k, go, read]) => { const p = document.querySelector(part), st = p.querySelectorAll('[data-step-demo]')[k], f = eval(read);
                       const run = () => st.getAnimations({ subtree: true }).filter(t => t instanceof CSSTransition); run().forEach(t => t.finish());
-                      const from = f(st); p.querySelector('[data-step-go="' + go + '"]').click(); st.offsetWidth;
+                      const from = f(st); st.closest('[data-step-flow]').querySelector('[data-step-go="' + go + '"]').click(); st.offsetWidth;
                       run().forEach(t => { const c = t.effect.getComputedTiming(); t.pause(); t.currentTime = c.delay + c.duration / 2; }); const mid = f(st);
                       run().forEach(t => t.finish()); return { from, mid, to: f(st) }; }""", [PART, k, go, STEP_READ])
                     a, z = r["from"], r["to"]
@@ -612,8 +630,15 @@ TWO_TONES = r"""(sid) => {
       if (past) out.push(name + ': text after the accent');
       white.push(...rects(n));
     }
-    const tone = rects(a), mid = q => q.top + q.height / 2;
-    if (white.some(x => tone.some(y => Math.abs(mid(x) - mid(y)) < 0.4 * y.height))) out.push(name + ': white and gradient on one line');
+    const tone = rects(a), mid = q => q.top + q.height / 2, same = (x, y) => Math.abs(mid(x) - mid(y)) < 0.4 * y.height;
+    const all = [...white, ...tone], one = all.every(x => same(x, all[0]));
+    if (!one && white.some(x => tone.some(y => same(x, y)))) out.push(name + ': white and gradient on one line of several');
+    // the whole title on one line, with a plain space: if that fits, the title has no reason to break
+    const c = h.cloneNode(true); c.style.cssText = 'display:block;position:absolute;visibility:hidden;width:max-content;max-width:none;white-space:nowrap';
+    c.querySelector('.accent').style.cssText = 'display:inline;padding:0;margin:0'; h.after(c);
+    const need = c.offsetWidth; c.remove();
+    if (!one && need < h.clientWidth - 4) out.push(name + ': breaks, and fits on one line');
+    if (one && tone[0].left - Math.max(...white.map(q => q.right)) < 4) out.push(name + ': no space between the two parts');
     const box = a.getBoundingClientRect();
     if (tone.some(q => q.right > box.right + 0.5 || q.left < box.left - 0.5)) out.push(name + ': a letter past the gradient');
     if (tone.some(q => q.bottom > box.bottom + 0.5)) out.push(name + ': the gradient ends above the tails of g, p and y');
