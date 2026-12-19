@@ -44,6 +44,9 @@ Every check here answers an incident of the 5.3.0 cycle that shipped as a bug, n
   B19 a title in two tones that fits on one line stays on one; any other starts the accent, its last part, on a line of
       its own, and no line is mixed. Its gradient reaches every letter and nothing runs past the title, in every section at 1440 and 390 (v6.3.0:
       half the titles at 1440 turned from white to gradient in the middle of a line)
+  B20 a block sits where it belongs: none holds another of its own kind, a Do and Don't holds only its Do and its Don't
+      cards, all of one width in a subsection, and a subsection is a child of its section, in every section at 1440 and
+      390 (v6.3.0: a closing tag one line too late drew the stepper's third pair inside its second, at half the width)
 
 The page is opened from disk with every network request refused, as the owner opens it, and with a classic
 scrollbar where a scrollbar can matter. Run it alone (exit 1 on a failure) or through review-sheet.py.
@@ -664,12 +667,53 @@ def b19_two_tones(b, fails):
         ctx.close()
 
 
+# The two blocks that do hold their own kind: a drawn layout made of cards, and a plain grid, which is only a way to place.
+NESTED = r"""(sid) => {
+  const out = [], s = document.getElementById(sid), text = e => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 40);
+  s.querySelectorAll(':is(div,section,article,figure,nav,ul,ol)[class]').forEach(e => {
+    const kind = e.classList[0], up = kind && e.parentElement.closest('.' + CSS.escape(kind));
+    if (up && s.contains(up) && kind !== 'grid' && !up.matches('.grid-demo-card')) out.push('.' + kind + ' inside another: "' + text(e) + '"');
+  });
+  let seen = 0;
+  const parts = [...s.querySelectorAll('.subsection')];
+  parts.forEach(u => { if (u.parentElement !== s) out.push('a subsection is not a child of its section: "' + text(u) + '"'); });
+  // one closing tag too many: what follows falls out of its subsection, and the next section out of the page's column
+  if (parts.length) [...s.children].forEach(c => { if (c.matches('.do-dont,.grid,.card,.chart-card,.table') && c.previousElementSibling?.matches('.subsection')) out.push('.' + c.classList[0] + ' fell out of its subsection: "' + text(c) + '"'); });
+  if (s.parentElement !== document.querySelector('.section').parentElement) out.push('the section is not beside the others');
+  s.querySelectorAll('.do-dont').forEach(d => {
+    const other = [...d.children].filter(c => !c.matches('.do,.dont'));
+    if (other.length) out.push('a Do and Don\'t holds ' + other.map(c => c.tagName.toLowerCase() + '.' + c.className).join(', '));
+    if (!d.querySelector(':scope > .do') || !d.querySelector(':scope > .dont')) out.push('a Do and Don\'t lacks one of the two: "' + text(d) + '"');
+  });
+  parts.forEach(u => {
+    const w = [...u.querySelectorAll('.do-dont > :is(.do,.dont)')].map(c => c.getBoundingClientRect().width).filter(Boolean);
+    seen += w.length;
+    if (w.length && Math.max(...w) - Math.min(...w) > 1) out.push('Do and Don\'t cards of ' + [...new Set(w.map(Math.round))].join(' and ') + 'px in one subsection');
+  });
+  return { seen, out };
+}"""
+
+
+def b20_nesting(b, fails):
+    for w, h in ((1440, 1000), (390, 844)):
+        ctx, pg, _ = open_at(b, w, h, "overview")
+        seen = 0
+        for sid in pg.evaluate("() => [...document.querySelectorAll('.section')].map(s => s.id).filter(Boolean)"):
+            pg.evaluate("(sid) => { document.querySelectorAll('.section').forEach(s => s.classList.remove('active')); document.getElementById(sid).classList.add('active'); }", sid)
+            r = pg.evaluate(NESTED, sid)
+            seen += r["seen"]
+            fails += [f"B20 #{sid} at {w}: {f}" for f in r["out"]]
+        if seen < 100:
+            fails.append(f"B20 at {w}: only {seen} Do and Don't cards were found")
+        ctx.close()
+
+
 def run(only=None):
     from playwright.sync_api import sync_playwright
     fails = []
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for name, fn in (("B1", b1_animations), ("B2", b2_anatomy), ("B3", b3_overlays), ("B5", b5_demo_links), ("B6", b6_elbows), ("B7", b7_centred), ("B8", b8_bar_strips), ("B9", b9_stepper), ("B10", b10_downloads), ("B11", b11_overflow), ("B12", b12_clip_text), ("B13", b13_inner_links), ("B14", b14_edge_labels), ("B15", b15_arrows), ("B16", b16_reduced_diagrams), ("B17", b17_stepper_both_ways), ("B18", b18_dialog_focus), ("B19", b19_two_tones)):
+        for name, fn in (("B1", b1_animations), ("B2", b2_anatomy), ("B3", b3_overlays), ("B5", b5_demo_links), ("B6", b6_elbows), ("B7", b7_centred), ("B8", b8_bar_strips), ("B9", b9_stepper), ("B10", b10_downloads), ("B11", b11_overflow), ("B12", b12_clip_text), ("B13", b13_inner_links), ("B14", b14_edge_labels), ("B15", b15_arrows), ("B16", b16_reduced_diagrams), ("B17", b17_stepper_both_ways), ("B18", b18_dialog_focus), ("B19", b19_two_tones), ("B20", b20_nesting)):
             if not only or name in only:
                 fn(b, fails)
         b.close()
