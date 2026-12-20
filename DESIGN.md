@@ -1,11 +1,11 @@
 ---
 name: Amaca
-version: 6.2.0
-updated: 2026-12-16
+version: 6.3.0
+updated: 2026-12-19
 author: Angelo Macaione
 license: MIT
 canonical: https://github.com/angelomacaione/amaca-design
-last_synced: 2026-12-16
+last_synced: 2026-12-19
 deploy_targets: [html, react, figma, dtcg]
 colors:
   primary: "#F051D5"
@@ -80,7 +80,7 @@ rounded:
 
 # AMACA DESIGN SYSTEM — `design.md`
 
-> **Version** 6.2.0 — 2026.12.16
+> **Version** 6.3.0 — 2026.12.19
 > **Author** Angelo Macaione
 > **Audience** AI coding assistants (Cursor, Copilot, Claude Code, Cline, Aider, Continue) and humans pairing with them inside an IDE.
 > **Purpose** The contract, read a section at a time: by an agent through the MCP server (`get_design_section`), by a rules file that points here, or by a person. Do not paste it whole into a rules file or import it into one: it is 459 KB, and a file a tool loads at every launch must stay short (§ IDE integration). Every output the model produces against this system should sound, look, and behave like the rest of the work.
@@ -281,6 +281,56 @@ Single typeface — **Satoshi** — across the whole system. Both family tokens 
 - Labels: 10px, uppercase, `--tr-label`, `--primary-400` for brand context or `--obsidian-300` for neutral. Never `--obsidian-400`: at 10px a label is small text, its floor is 4.5 : 1, and `--obsidian-400` reaches 3.38 : 1 at best (on `--obsidian-950`) and 2.93 : 1 on a card; `--obsidian-300` holds 5.64 : 1 on `--obsidian-800` and above. `--obsidian-400` stays the colour of disabled text and control outlines (v5.2.0).
 - Never use a font-size outside this scale. If the eye demands an in-between value, the issue is the surrounding hierarchy — fix that.
 - Never write a font-weight by hand: no number, no `bold` or `normal`. Every weight is a `--fw-*` token; a weight between two steps is a step the typeface does not have.
+
+### Line breaks
+
+**A heading evens its lines, running text never leaves a word alone on the last one (v6.3.0).** The base layer says it once, so every page that loads `tokens.css` has it:
+
+```css
+:where(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
+:where(p, li, dd, blockquote, figcaption, td) { text-wrap: pretty; }
+```
+
+- The titles that are not heading elements in every use take `balance` in their own rule: Modal, Drawer, Popover, Toast, Alert.
+- A page that carries its own `:root` instead of loading `tokens.css` carries the two declarations too. `check_compliance` stops it with `line-breaks`, an error, when one is missing or reaches the wrong elements: `balance` has to land on the headings and `pretty` on the running text, by tag, by class, by `:is()` and `:where()`, or inherited from `body`. On a caption alone it does not count.
+- A browser without `pretty` breaks the line as it always did: nothing else changes. Never force a break with `<br>` or a non-breaking space to fix a lonely word.
+
+### Headings
+
+**A heading is text, not a component.** It has no class and no registry item, and it is in the system: write the element and set it with the tokens of its row, in `--text`. The level follows the outline of the page, with one H1. A page header, a title composed with actions, is not a heading: it is off-system, stop and ask (§ 3.0).
+
+**In a dashboard the page title is `--t-h3`, its `<h2>` `--t-h5` and its `<h3>` `--t-h6`.** The title's element stays `<h1>`. Its size is the first step above a card title (`--t-h4`), and it stays below the big number of a stat (`--t-h2`): the title names the page, the numbers lead it. The headings under it step down from there, so none is larger than the title.
+
+| Heading | Element | Size | Size below 860px | Line height | Tracking | Weight |
+|---|---|---|---|---|---|---|
+| Page title · Heading 1 | `<h1>` | `--t-h1` | `--t-h1-fluid` | `--lh-tight` | `--tr-tight` | `--fw-bold` |
+| Heading 2 | `<h2>` | `--t-h2` | `--t-h2-fluid` | `--lh-tight` | `--tr-tight` | `--fw-bold` |
+| Heading 3 | `<h3>` | `--t-h3` | `--t-h3-fluid` | `--lh-snug` | `--tr-snug` | `--fw-bold` |
+| Heading 4 | `<h4>` | `--t-h4` | `--t-h4-fluid` | `--lh-snug` | `--tr-snug` | `--fw-bold` |
+| Heading 5 | `<h5>` | `--t-h5` | `--t-h5-fluid` | `--lh-snug` | `--tr-snug` | `--fw-bold` |
+| Heading 6 | `<h6>` | `--t-h6` | — | `--lh-snug` | `--tr-normal` | `--fw-bold` |
+| Dashboard title · Page title in a dashboard | `<h1>` | `--t-h3` | `--t-h3-fluid` | `--lh-snug` | `--tr-snug` | `--fw-bold` |
+| Heading 2 in a dashboard | `<h2>` | `--t-h5` | `--t-h5-fluid` | `--lh-snug` | `--tr-snug` | `--fw-bold` |
+| Heading 3 in a dashboard | `<h3>` | `--t-h6` | — | `--lh-snug` | `--tr-normal` | `--fw-bold` |
+
+**A title in two tones breaks between them (v6.3.0).** A page title or a slide title can end on the signal gradient: *Motion is feedback,* then *not decoration.* The `.accent` is always the last part of the title, one per title. A title that fits on one line stays on one, in its two colours: *Action,* *ranked.* When it takes more, the accent starts a line of its own and no line is mixed. `text-wrap: balance` still evens the lines inside each part.
+
+```css
+.page-title:has(> .accent) {
+  display: flex; flex-wrap: wrap;                      /* one line if both parts fit, else the accent goes down whole */
+  column-gap: .25em;                                   /* the space between the words, which a flex row drops */
+}
+.page-title .accent {
+  display: block; width: fit-content;                  /* the gradient as wide as the words */
+  background: var(--grad-signal); -webkit-background-clip: text; background-clip: text; color: transparent;
+  padding-inline-end: calc(-1 * var(--tr-tight));      /* the gradient reaches the last letter */
+  padding-block-end: var(--s-4); margin-block-end: calc(-1 * var(--s-4));  /* and the tail of a g, below a tight line */
+}
+```
+
+- Keep the space before the `<span>` in the source: the gap is drawn, and read aloud the title is one sentence.
+- Nothing but text and one `.accent` goes in the title: every other element would become a part of its own.
+- Never put the accent in the middle of a sentence, where it would cut the title in three.
 
 ## Layout
 
@@ -607,7 +657,7 @@ Every component below maps 1:1 to a class in `styles/components.css`. **Reuse cl
 | Dropdown · Select · Menu | `.select` · `.select-wrap` `.select-trigger` `.select-value` `.select-menu` `.select-option` `.select-option-label` `.select-check` `.select-kbd` `.select-group` `.select-divider` `.select-option-danger` · menu: `.select-menu-actions` · slider: `.select-menu-slider` | canonical | § 3.11 — three variants share the panel: listbox, Slider (dialog), Menu |
 | Time input | `.tp-wrap` `.tp-popover` `.tp-wheels` `.tp-wheel` `.tp-wheel-list` `.tp-wheel-item` `.tp-sep` | canonical | § 3.12 |
 | Date picker | `.dp-wrap` `.dp-popover` `.dp-header` `.dp-nav` `.dp-title` `.dp-dow` `.dp-grid` `.dp-day` `.dp-range` `.dp-months` `.dp-month-title` `.dp-presets` `.dp-preset` `.dp-year-grid` `.dp-year` `.dp-footer` `.dp-today-btn` | canonical | § 3.13 |
-| Badge | `.badge` `.badge-brand` `.badge-solid` `.badge-success` `.badge-warn` `.badge-danger` `.badge-info` | canonical | § 3.14 |
+| Badge | `.badge` `.badge-brand` `.badge-solid` `.badge-success` `.badge-warn` `.badge-danger` `.badge-info` `.badge-text` | canonical | § 3.14 |
 | Chip | `.chip` · `.chip-brand` `.chip-success` `.chip-warn` `.chip-danger` `.chip-info` · `.chip-dot` `.chip-dismiss` `.chip-add` | canonical | § 3.15 |
 | Alert | `.alert` `.alert-icon` `.alert-title` `.alert-body` `.alert-success` `.alert-warn` `.alert-danger` `.alert-info` | canonical | § 3.16 |
 | Toast | `.toast` `.toast-icon` `.toast-body` `.toast-title` `.toast-action` `.toast-dismiss` `.toast-success` `.toast-warn` `.toast-danger` | canonical | § 3.17 |
@@ -624,7 +674,7 @@ Every component below maps 1:1 to a class in `styles/components.css`. **Reuse cl
 | Segmented control | `.segmented` `.segmented-item` `.segmented-thumb` `.segmented-panel` · `.segmented-fill` | canonical | § 3.28 — two or three views of one thing; a tablist on a pill, one thumb that travels |
 | Breadcrumb | `.breadcrumb` (its crumbs are `a`, its current page `.active`) | canonical | § 3.29 |
 | Pagination | `.pagination` `.pagination-list` `.pagination-link` `.pagination-gap` `.pagination-status` | canonical | § 3.30 |
-| Stepper | `.stepper` `.stepper-vertical` `.stepper-list` `.stepper-step` `.stepper-dot` `.stepper-text` `.stepper-label` `.stepper-meta` `.stepper-sr-only` | canonical | § 3.31 — an ordered list; the current step carries `aria-current="step"` |
+| Stepper | `.stepper` `.stepper-vertical` `.stepper-list` `.stepper-step` `.stepper-dot` `.stepper-num` `.stepper-ring` `.stepper-text` `.stepper-label` `.stepper-meta` `.stepper-sr-only` | canonical | § 3.31 — an ordered list; the current step carries `aria-current="step"` |
 | Card | `.card` `.card-meta` `.card-media` `.card-actions` · `.card-row` `.card-strip` · `.card-feature` `.card-feature-side` `.card-feature-tags` `.card-feature-body` `.card-feature-foot` `.card-feature-time` `.card-feature-tab` | canonical | § 3.32 |
 | Accordion | `.accordion` `.acc-item` `.acc-trigger` `.acc-label` `.acc-num` `.acc-chevron` `.acc-panel` `.acc-panel-inner` `.acc-panel-body` | canonical | § 3.33 |
 | Divider | `.divider` `.divider-vertical` `.divider-label` | canonical | § 3.34 |
@@ -703,6 +753,7 @@ The aggregate of every ratified state row. A generator reads this table and neve
 | `.badge-danger` | default | `--danger` × `--tint-fill` | `--danger` × `--tint-edge` | `--danger` | — | blocker | — |
 | `.badge-info` | default | `--info` × `--tint-fill` | `--info` × `--tint-edge` | `--info` | — | a neutral fact | — |
 | `.badge-solid` | default | `--primary-500` | `--primary-500` | `--obsidian-050` | — | featured | § 6.3 · light label on primary, 2.83 : 1 |
+| `.badge-text` | default | none | none | — | — | the text keeps the colour of the badge it joins · no padding, no corner · `--t-micro`, `--tr-label`, uppercase · joins a status badge, in a card or a table cell | — |
 | `.input` `.textarea` `.select` | default | `--surface-field` | `--border-input` | `--text` | — | placeholder `--text-muted` | — |
 | `.input` `.textarea` `.select` | hover | — | `--obsidian-300` | — | — | the outline lightens one step; the fill stays · not on a focused, disabled, readonly or invalid field | — |
 | `.input` `.textarea` `.select` | focus-visible | — | `--primary-500` | — | `--ring-field` | `outline: none` is replaced, never removed | — |
@@ -1718,9 +1769,10 @@ Status the system computed — live, shipped, pending, blocker — shown next to
 <span class="badge badge-danger"><span class="dot"></span>Blocker</span>
 <span class="badge"><span class="dot"></span>Archive</span>
 <span class="badge badge-info"><span class="dot"></span>Info</span>
+<span class="badge badge-text badge-success">Shipped</span>
 ```
 
-The example is the § 19.1 demo, badge for badge; check 47 holds the two together.
+The example is the § 19.3 demo, badge for badge; check 47 holds the two together.
 
 | Variant | Surface | Use |
 |---|---|---|
@@ -1731,19 +1783,24 @@ The example is the § 19.1 demo, badge for badge; check 47 holds the two togethe
 | `.badge-danger` | `--danger` × `--tint-fill` / `--tint-edge` | Blocker |
 | `.badge-solid` | `--primary-500` fill, text `--obsidian-050` | Featured — one filled accent per viewport |
 | `.badge-info` | `--info` × `--tint-fill` / `--tint-edge` | Info — a neutral fact |
+| `.badge-text` | none; the text keeps the hue of the badge it joins | Text only — a status inside a card or a table cell |
 
 **Rules.**
 - **The badge's own register.** `--t-small`, weight 500, `--tr-snug`; padding `--s-2` `--s-4`, gap `--s-1`; corner `--r-md`. Line height and case come from the context. It is taller than the Chip on purpose: the badge reports, the chip is handled.
 - **A tint is a hue at two strengths**, a fill and an edge, text on the full token. The variants use the Chip's pair, `--tint-fill` / `--tint-edge`. The default's deep hue, `--tertiary-500`, uses the heavier `--tint-fill-deep` / `--tint-edge-deep`. Never a hand-written rgba.
 - **One line, always.** A badge never wraps (`white-space: nowrap`) and never shrinks in a flex row (`flex: none`): when room runs out, the text beside it wraps instead.
-- **The dot** (`.dot`, `--s-1` square, `--r-full`, `currentColor`) leads every status badge. The solid badge carries none.
+- **The dot** (`.dot`, `--s-1` square, `--r-full`, `currentColor`) leads every status badge. The solid badge and the text badge carry none.
 - **The solid badge takes the light label**, `--obsidian-050` on `--primary-500`: the second ratified exception of § 6.3, bounded like the first.
+- **Text only, inside a card or a table cell (v6.3.0).** `.badge-text` joins a status badge (`badge badge-text badge-success`) and takes its fill, edge and padding away: a pill in a table cell sets the status 16px in from the column it belongs to. It keeps the hue and takes the label register of `.card-meta`: `--t-micro`, uppercase, `--tr-label`. Every hue holds 4.5 : 1 on a card, a table and the page; the lowest is danger, 5.7 : 1 on a card. The word carries the state, so it is never left to the colour. Not in a sentence, where 10px uppercase breaks the line, and not with the solid badge, whose fill is its meaning.
 - **States: § 3.0.1.** `default` only: a badge is static — no hover, no focus. If it needs one, it is a button or a chip.
 
 
 **Variants.**
 - `type` — default (default) · `.badge-brand` · `.badge-success` · `.badge-warn` · `.badge-danger` · `.badge-info` · `.badge-solid`
+- `shape` — pill (default) · `.badge-text`
 **Do / Don't.** Do keep it to a word or two, the status first, on one line beside what it describes. Don't let it break onto two lines: when room runs out the text beside it wraps; the badge never does.
+
+**Do / Don't.** Do use the text badge in a card or a table cell, where the status lines up with the text around it. Don't put it in the middle of a sentence, or mix it with the pill in one column.
 
 ### Chip
 
@@ -2370,14 +2427,14 @@ A label for something already visible. Never a container for content.
 **Usage**
 
 *Use it when*
-- The sidebar for documentation; the top bar for marketing.
+- The sidebar for an app, a dashboard or documentation; the top bar for a marketing site.
 - The sidebar when there are more than five destinations.
 
 *Use something else when*
 - A linear journey with an order → Stepper.
 
 
-- **Sidebar nav** for documentation. Items use `.nav-item`. The sidebar wears the Bar material, so an item never fills: hover lightens the label to `--obsidian-050`, pressed dims it to `--obsidian-300`, as on the top bar. Active state: text `--obsidian-100` + magenta indicator bar (single shared `.nav-indicator` per group, animated via `transform: translateY()`). When the active item moves to another group, the new group's bar starts where the old one stands and the old one hides at once: one bar travels from the last position.
+- **Sidebar nav** for apps, dashboards and documentation. Items use `.nav-item`. The sidebar wears the Bar material, so an item never fills: hover lightens the label to `--obsidian-050`, pressed dims it to `--obsidian-300`, as on the top bar. Active state: text `--obsidian-100` + magenta indicator bar (single shared `.nav-indicator` per group, animated via `transform: translateY()`). When the active item moves to another group, the new group's bar starts where the old one stands and the old one hides at once: one bar travels from the last position.
 - **A sidebar label fits on one line (RIGID).** At most two nouns joined by `&`, at most 16 characters — the length of *Chat & Messaging*, the longest label that fit when the rule was written. A section that needs a third noun either names its family (the group *Feedback* names badges, chips, alerts and toasts as one family) or becomes two sections. A label that wraps turns the nav into a list of paragraphs and breaks the one-row rhythm the indicator bar rides.
 - **Top nav** for marketing only.
 
@@ -2691,15 +2748,15 @@ The steps of a linear journey, in order: done, current, upcoming. It shows where
 <nav class="stepper" aria-label="Checkout">
   <ol class="stepper-list">
     <li class="stepper-step is-done" style="--i:0">
-      <span class="stepper-dot"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg></span>
+      <span class="stepper-dot"><span class="stepper-num">1</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span>
       <span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only">Completed: </span>Cart</span><span class="stepper-meta">2 items</span></span>
     </li>
     <li class="stepper-step" aria-current="step" style="--i:1">
-      <span class="stepper-dot">2</span>
+      <span class="stepper-dot"><span class="stepper-num">2</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span>
       <span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only">Current: </span>Payment</span><span class="stepper-meta">In progress</span></span>
     </li>
     <li class="stepper-step" style="--i:2">
-      <span class="stepper-dot">3</span>
+      <span class="stepper-dot"><span class="stepper-num">3</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span>
       <span class="stepper-text"><span class="stepper-label">Review</span><span class="stepper-meta">Pending</span></span>
     </li>
   </ol>
@@ -2712,6 +2769,7 @@ The steps of a linear journey, in order: done, current, upcoming. It shows where
 | List | `.stepper-list` | An `ol`: the order is the meaning |
 | Step | `.stepper-step` | Upcoming by default; `.is-done`; the current one carries `aria-current="step"`. `--i` is its index, for the reveal |
 | Dot | `.stepper-dot` | 24px (`--s-6`), the current one 32px (`--s-8`), a circle. Done: the `check` icon; otherwise the number |
+| Number and ring | `.stepper-num` `.stepper-ring` | Each dot holds its number, its `check` icon and its ring from the start; the state shows one or the other, so a step that changes has something to fade. A stepper whose steps never change on screen may write only the number, or only the icon |
 | Text | `.stepper-text` `.stepper-label` `.stepper-meta` | Label `--t-small`; meta label `--t-micro` uppercase |
 | Hidden word | `.stepper-sr-only` | "Completed: " and "Current: " for the screen reader; colour never carries the state alone |
 
@@ -2721,8 +2779,9 @@ The steps of a linear journey, in order: done, current, upcoming. It shows where
 - **Vertical, on one axis.** In the column every dot sits at the top of its step, on a `--stp-cur` box, and never shrinks; the connector runs from the centre of one dot to the centre of the next however tall the text grows (v6.0.0).
 - **Done is drawn, upcoming is dashed.** The connector after a done step is `--grad-progress` at `--bw-2`; the one after the current and upcoming steps is a dashed `--obsidian-300` line, 4px dashes and 4px gaps (`--s-1`) (5.6 : 1 on a card).
 - **Contrast.** Upcoming labels and every meta line are `--obsidian-300` (5.6 : 1 on `--obsidian-800`); the number and the check on a filled dot are `--obsidian-950` (6.5 : 1 on `--primary-500`).
-- **Not a control.** The steps are not links: going back is the flow's own Back button.
-- **Motion.** On view, every dot scales in on `--d-slow` · `--ease-spring` (opacity on `--ease-decel`) and its text rises 8px, from 500ms plus `--d-instant` per step; each connector draws to the next dot on `--d-slow` · `--ease-decel` from 600ms plus `--d-instant` per step, done or dashed alike, so the choreography holds for any number of steps. The current dot breathes: a 1px ring scales to 1.33 and fades, 2400ms, in a loop. Reduced motion: everything in place, the ring still.
+- **Not a control.** The steps are not links: going back is the flow's own Back button. Two flows on a page have their own buttons and their own status each.
+- **A step changes in both directions (v6.3.0).** Going forward, the solid line grows from the dot it leaves on `--d-base` · `--ease-standard`; going back it withdraws to that dot on the same pair. The dot's size, its gradient, the number and the check, the ring and the colours of the text ride `--d-quick` · `--ease-standard`. The page changes only `.is-done`, `aria-current` and the hidden word. While `[data-reveal]` is on the stepper the reveal owns the motion: a flow whose steps will change leaves it out, or removes it when the reveal has ended.
+- **Motion.** On view, every dot scales in on `--d-slow` · `--ease-spring` (opacity on `--ease-decel`) and its text rises 8px, from 500ms plus `--d-instant` per step; each connector draws to the next dot on `--d-slow` · `--ease-decel` from 600ms plus `--d-instant` per step, done or dashed alike, so the choreography holds for any number of steps. The current dot breathes: a 1px ring scales to 1.33 and fades, 2400ms, in a loop. Reduced motion: everything in place, the ring still, a step change immediate.
 
 
 **Variants.**
@@ -2730,6 +2789,8 @@ The steps of a linear journey, in order: done, current, upcoming. It shows where
 **Do / Don't.** Do use the horizontal stepper for three to five steps with short labels, from 480px of width up; let it turn vertical below, or force the vertical one for long labels or more steps. Don't squeeze a horizontal stepper until its labels wrap, hide the labels to make it fit, or show more than one current step.
 
 **Do / Don't.** Do reveal it on one ladder: dot *n* scales in from 500ms + `--d-instant`·*n*, the connector that leaves it draws from 600ms + `--d-instant`·*n*, both on `--d-slow`; done or upcoming only changes the paint, so one more step is one more rung. Don't time the done and the upcoming steps as two phases, hold one back until the other ends, or start the ladder from the current step: the reveal would change every time the person moves on.
+
+**Do / Don't.** Do let a step go back as clearly as it goes forward: the line withdraws, the check becomes the number again. Don't rebuild the list at every step: a new element has no state to leave, so nothing moves.
 
 ### Card
 
@@ -2762,7 +2823,7 @@ The steps of a linear journey, in order: done, current, upcoming. It shows where
 - Background: `--surface-raised`. Border: `1px solid --border`. Radius: `--r-lg`.
 - Every card carries a micro-header (`.card-meta`) with project code, date, or index. Label register,, `--t-micro`, `--obsidian-300`.
 - **With media** (optional): `.card-media` sits between the micro-header and the title. Margin `--s-2` above, `--s-5` below, none inline. Radius `--r-md`, `overflow: hidden`: the media is clipped to that radius. It holds one child — an `<img>` with its `alt`, a `<video>`, or a placeholder block — which takes the full width of the card body; the height is the child's own (an image keeps its aspect ratio, a placeholder declares one). The child's own margin is zeroed (`margin: 0 !important`, a ratified exception, § Code conventions) so nothing offsets it inside the clip.
-- **Card rise**: a card fades up as it comes into view: opacity 0→1 over `--s-8` of rise, `--d-slow` · `--ease-soft`, the page's own entrance (§ Page shell). A card already in view when the page opens rides with its page block. Cards that show later, together, go in reading order, `--d-instant` apart (capped at eight steps), and the content rides with its card, it does not enter on its own. A stat's count-up starts on the same frame as its card or block. A card inside a card moves with its parent. Under reduced motion the cards are at rest and every number shows its value.
+- **Card rise**: a card fades up as it comes into view: opacity 0→1 over `--s-8` of rise, `--d-slow` · `--ease-soft`, the page's own entrance (§ Page shell). A card already in view when the page opens rides with its page block. Cards that show later, together, go in reading order, `--d-instant` apart (capped at eight steps), and the content rides with its card, it does not enter on its own. A table that stands in a row of cards enters as one of them. A stat's count-up starts on the same frame as its card or block. A card inside a card moves with its parent. Under reduced motion the cards are at rest and every number shows its value.
 - **Media zoom**: on hover of the card, and on `:focus-within` when focus lands inside it, the media child scales to `1.05`. The zoom stays inside the clip: the card's border, radius and size do not change, and neither does the media box. Focus-within is the same effect, so the zoom works from the keyboard — on a card that holds something focusable, which in this anatomy is the action. Under `prefers-reduced-motion: reduce` there is no zoom on either trigger.
 - Hover: border shifts to `--border-strong`, shadow `--sh-2`.
 - **At most one action per card**, on its own row at the end; it is `.btn-primary` only when the card is the screen's single primary act.
@@ -3461,7 +3522,7 @@ Rows in a column. Either **many things of one kind**, one row each (the items), 
 <div class="pie-wrap">
   <svg class="pie" viewBox="0 0 220 220" role="img" aria-label="Traffic sources donut chart">…</svg>
   <ul class="pie-legend">
-    <li><span class="swatch" style="--sw:var(--primary-500)" aria-hidden="true"></span><span class="lbl">Direct</span><span class="pct">54%</span></li>
+    <li><span class="swatch" style="--sw:var(--primary-500)" aria-hidden="true"></span><span class="lbl">Direct</span> <span class="pct">54%</span></li>
   </ul>
 </div>
 ```
@@ -3675,6 +3736,7 @@ flowchart TD
 - Semantic state only when a node encodes a real state — color + shape + label + legend (§ 6 #1).
 - Orthogonal routing, soft elbows. Never diagonal. Never CSS transforms on SVG `<g>` (§ 7.3).
 - **An elbow never falls on a box's line (v5.3.0).** A segment of an edge keeps `--s-4` of air from the border of every node and every group; the page's router moves a segment that runs along a border to `--s-4` outside it.
+- **Measured still (v6.3.0).** Mermaid writes a node's box and reads it back at once, so nothing it measures may have a transition. The page hands it a container of its own (`data-diagram-measure`) and, under reduced motion, components.css sets `transition: none` inside it: the kill-switch's 0.01ms was enough to make it read the old box and space the nodes ten times too far apart. With or without motion, the drawing is the same.
 
 
 **Variants.**
@@ -3700,7 +3762,7 @@ Slide decks on the system. A fixed **1920×1080** canvas authored at full size a
 **Anatomy.** `.slide-frame` (the 16:9 viewport) wraps a `.slide` (the canvas). Shared chrome: `.slide-brand` (logo mark + wordmark, top-left), `.slide-foot` (section label + page number — the `pg b` is the magenta moment), `.slide-body` (centered content). The slide carries its own oversized projection type (`.slide-title`, `.slide-eyebrow` = label + magenta rule, `.slide-copy`); still token-spaced, never hardcoded outside the slide scale.
 
 **Eight layouts** — a single `.slide` + a modifier:
-- `.slide--cover` — opening; big title (one `.accent` word on the signal gradient) + `.slide-lead`.
+- `.slide--cover` — opening; big title (its last words in one `.accent`, on the signal gradient and on a line of their own: § Typography · Headings) + `.slide-lead`.
 - `.slide--divider` — chapter break; a ghosted oversized `.slide-index` numeral (obsidian — a graphic, not an accent).
 - `.slide--content` / `.slide--data` — title + body copy / `.slide-bars`.
 - `.slide--split` — two columns: title + a `.split-list` of key/value rows.
@@ -3711,7 +3773,7 @@ Slide decks on the system. A fixed **1920×1080** canvas authored at full size a
 **Deck.** The live demo (`.deck-stage` + `.deck-bar` → `.deck-nav` / `.deck-dots`) walks the gallery slides — **manual only** (no auto-advance, § 6 floor #6), position remembered across reloads, ← / → keys.
 
 **Rules.**
-- The one magenta moment per slide is the single `.accent` (title word / marker / page number). Never two.
+- The one magenta moment per slide is the single `.accent` (end of the title / marker / page number). Never two.
 - Author at full 1920×1080; never hardcode the on-screen size — let `--slide-scale` fit it to the frame.
 - Token-only (§ 2): colors, spacing, radius. The slide's oversized type is its own scale but token-driven.
 - Worked example on the site: **§ 49 · Presentations** (demo deck + the eight layouts + anatomy + rules).
@@ -3741,7 +3803,7 @@ The starting frame for a project told as a story. It composes the system's compo
   <h1 class="cs-hero-title">Rebuilding Arc's in-car interface, one glance at a time.</h1>
   <p class="cs-hero-lede">A next-generation automotive HMI for a connected EV.</p>
   <div class="cs-meta">
-    <div class="item"><span class="k">Reading time</span><span class="v">8 minutes</span></div>
+    <div class="item"><span class="k">Reading time</span> <span class="v">8 minutes</span></div>
     <div class="item"><span class="k">Tags</span><ul class="tags"><li><a class="chip" href="…">Automotive</a></li></ul></div>
   </div>
   <img class="cube" src="assets/logo.svg" alt="">
@@ -3954,6 +4016,8 @@ How the system is written: naming, structure, units, files. Each convention carr
 | C9 | Code patterns by name: replay, staggered reveal, anchor-link routing, SVG attribute transforms, runtime-token anti-drift, collapse-to-zero | `info` | `none` | § Code conventions · JavaScript |
 | C10 | One number: a site section and its DESIGN.md § 3 entry share it | `info` | `parity` | § Components |
 | C11 | A component reaches for the role by meaning: text on `--text-*`, a border on `--border-*`; the ramp only where no role holds the meaning | `error` | `lint` (check_compliance `raw-ramp-in-component`, check 133) | § Colors · semantic |
+| C12 | Headings take `text-wrap: balance`, running text `text-wrap: pretty`; a page with its own `:root` carries both | `error` | `lint` (check_compliance `line-breaks`) | § Typography · Line breaks |
+| C13 | A separation between two words is a character in the source, not only a gap | `warn` | `lint` (check_compliance `joined-words`) | § Code conventions · HTML |
 
 Each convention's check in a form a machine runs (v6.1.0), the same shape as the law's. `implemented: false` marks a kind declared and not yet run: the convention holds, the machine does not hold it yet.
 
@@ -3988,6 +4052,12 @@ C11:
   kind: lint
   checks: [133]
   findings: [raw-ramp-in-component]
+C12:
+  kind: lint
+  findings: [line-breaks]
+C13:
+  kind: lint
+  findings: [joined-words]
 ```
 
 ### Law
@@ -4211,6 +4281,9 @@ Rules of the grammar: the *Motion* column accepts token pairs only (`--d-*` · `
 | Stepper | reveal | dot scale 0→1 (spatial) · fade (effect) | `--d-slow` · `--ease-spring` for scale, `--ease-decel` for opacity · 500ms + `--d-instant` per step | instant |
 | Stepper | reveal | text rise 8px (spatial) · fade (effect) | `--d-slow` · `--ease-decel` · 500ms + `--d-instant` per step | instant |
 | Stepper | reveal | connector draw, done or dashed (spatial) · appear (effect) | `--d-slow` · `--ease-decel` · 600ms + `--d-instant` per step; appears on `--d-quick` | instant |
+| Stepper | step forward | connector scale 0→1 from the dot it leaves (spatial) | `--d-base` · `--ease-standard` | instant |
+| Stepper | step back | connector scale 1→0 into that dot (spatial) | `--d-base` · `--ease-standard` | instant |
+| Stepper | step change | dot size (spatial) · gradient, number ⇄ check, ring, text colours (effect) | `--d-quick` · `--ease-standard` | instant |
 | Stepper | current (loop) | ring scale 1→1.33 (spatial) · fade (effect) | 2400ms · `--ease-standard` · infinite | still ring |
 | Progress | reveal · value change | fill draw (spatial) | `--d-scene` · `--ease-decel` · 700ms (7 × `--d-instant`) on reveal | instant — at its value |
 | Navigation · top bar | item hover / press | color (effect) | `--d-quick` · `--ease-standard` | instant |
@@ -4265,6 +4338,8 @@ Rules of the grammar: the *Motion* column accepts token pairs only (`--d-*` · `
 }
 ```
 Every component with hover transforms, fade-ins, or orchestrated animation must also override its specific transitions to `none` inside this query.
+
+**0.01ms is still a transition (v6.3.0).** A script that writes a size and reads it in the same frame gets the old value, because the transition has started and not ended. Where a library measures what it draws, its container takes `transition: none` in this query (Diagrams, the open list of Select).
 
 ## Iconography
 
@@ -4335,6 +4410,9 @@ Each rule below answers a bug that shipped in the 5.3.0 cycle; the check named a
 - **Motion plays when it can be seen (behaviour B1).** A chart, a progress bar, a stepper or a diagram starts when its part comes into view, at every width, and an Anatomy card never moves (B2).
 - **A floating panel opens on top (B3), a dialog moves nothing behind it (B4), a demo link never moves the page (B5).** The page under a modal or a drawer keeps its scroll and its width as the panel opens and closes; a link inside a demo acts in place.
 - **An elbow never falls on a box's line (B6), and a field's value sits in its middle (B7).**
+- **Reduced motion draws the same page (B16), and a step goes back as it goes forward (B17).** A diagram opened with reduced motion has the drawing and the node positions it has with motion; the Stepper's line, dot and number pass from one state to the other in both directions, and at once under reduced motion.
+- **A dialog takes the focus and gives it back (B18).** A Modal or a Drawer opened as the first on its page holds the focus, closes on Esc, and returns the focus to the button that opened it, at 1440 and 390.
+- **White and gradient share a line only when the title is that line (B19).** In a title in two tones the `.accent` ends the title; a title that fits on one line takes one, and any other starts the accent on a line of its own. Its gradient reaches every letter, tails included, and nothing runs past the title, in every section at 1440 and 390.
 - **A sibling demo reads like its model (B8).** The Floating bar's strips and page match the Top navigation's: the same height at every tab, the bar alone in its strip.
 
 The B checks run in `release/behaviour.py`, called by the review sheet: the page opened from disk with every network request refused, at 1440, 800 and 390px, with a classic scrollbar where one matters.
@@ -4379,6 +4457,7 @@ Firefox reads no `::-webkit-scrollbar` rule: it draws its own bar, dark because 
 - Semantic first: `<button>` for actions, `<a>` for navigation. Never `<div onclick>`.
 - ARIA only when semantic HTML can't express the role.
 - `data-*` for state hooks (`data-fade`, `data-reveal`, `data-replay`).
+- **A separation between two words is a character, not only a gap (v6.3.0).** Two inline elements with text that touch in the source (`<span>Orders</span><b>42</b>`) are one word, *Orders42*, for a screen reader, a copy and paste, a search and a reader of the file, however far apart `gap` or a margin draws them. Put a space between them. `check_compliance` warns with `joined-words`, and leaves alone what is meant to touch or is read apart: a whole unit after its number (`42<span>%</span>`, `4<span>kg</span>`, `sup`, `sub`; *stations* after *42* is a word, and warns); punctuation; an `aria-hidden` element; two controls side by side; the parts of an Amaca component.
 
 ### JavaScript
 
@@ -4467,7 +4546,7 @@ Three ways to wire Amaca into Cursor, and they compose.
 
 **The agent skill** (new in v3.5.0) — since Cursor 2.4 the Agent Skills open standard is a first-class input, loaded from `.cursor/skills/`, `.agents/skills/` and, for compatibility, from `.claude/skills/` and `.codex/skills/`. The IDE download now ships `amaca-frontend` unpacked under `.agents/skills/amaca-frontend/` — `.agents/` being the vendor-neutral path, so the same folder serves Cursor and Codex. The skill carries the multi-target workflow (`HTML.md`, `REACT.md`, `FIGMA.md`) that a rules file cannot: rules steer generation, the skill runs a procedure.
 
-**The skill verifies its own output** (new in v4.0.0) — the bundle ships `scripts/verify-output.py`, a deterministic, stdlib-only check of the artifact the skill just generated: token resolution, hex outside `:root`, px parity, registry closure, one primary, focus-visible, reduced-motion, the z scale, durations, spring-on-effects, no emoji. The closed lists are read from the bundle's own `tokens.css` and this file, so the verifier travels with the spec it enforces. It answers a different question from `verify-ds.py` — one generated artifact versus the system itself — and the two share no code, by rule. Output is deliverable only on exit 0.
+**The skill verifies its own output** (new in v4.0.0) — the bundle ships `scripts/verify-output.py`, a deterministic, stdlib-only check of the artifact the skill just generated: token resolution, hex outside `:root`, px parity, registry closure, one primary, focus-visible, reduced-motion, the z scale, durations, spring-on-effects, no emoji, line breaks and, as a warning, joined words (v6.3.0: the same two rules as `check_compliance`, held to one answer by check 142). The closed lists are read from the bundle's own `tokens.css` and this file, so the verifier travels with the spec it enforces. It answers a different question from `verify-ds.py` — one generated artifact versus the system itself — and the two share no code, by rule. Output is deliverable only on exit 0.
 
 The three are additive, not alternatives. Note that Cursor's `/migrate-to-skills` converts only *dynamic* rules — `alwaysApply: false` with no `globs` — so neither shipped `.mdc` shape is affected: the core is `alwaysApply: true`, the target files carry `globs`. `.cursorrules` (single legacy file) is deprecated and no longer documented by Cursor; it is not shipped.
 
@@ -4519,6 +4598,38 @@ The version line at the top of this document is the source of truth. The CSS fil
 8. Tag `vX.Y.Z` on the release commit — the changelog COMPARE links point at tags.
 
 ## Changelog
+
+### v6.3.0 — 2026.12.19 (MINOR)
+
+A line breaks where it should, a stepper goes back as clearly as it goes forward, and the server finds a thing by what people call it.
+
+**Added**
+- **How a line breaks.** `tokens.css` gives headings `text-wrap: balance` and running text `text-wrap: pretty`, at zero specificity, so a `nowrap` written anywhere wins. The titles of Modal, Drawer, Popover, Toast and Alert take `balance` in their own rule. A page that loads `tokens.css` has it with no change to its code, and some of its lines will break at another word (Typography › Line breaks, convention C12).
+- **`line-breaks`, a new error of `check_compliance`,** for a page that carries its own `:root` instead of loading `tokens.css`: see Changed, a page that passed can now stop.
+- **`joined-words`, a new warning of `check_compliance`.** Two inline elements that touch in the source, `<span>Orders</span><b>42</b>`, are one word for a screen reader, a copy and a search, however far apart a gap draws them. The fix is a space between them. It never stops a page. A unit after its number, punctuation, an `aria-hidden` element and the parts of an Amaca component are left alone (convention C13).
+- **Headings in the contract.** A heading is text, not a component: one table gives each level its size, line height, tracking and weight. In a dashboard the page title is `--t-h3`, its `<h2>` `--t-h5`, its `<h3>` `--t-h6`. `resolve_request` answers *heading* with those tokens; a page header, a title composed with actions, still asks.
+- **`.badge-text`, the status as text.** Inside a card or a table cell it joins a status badge, drops the fill, the edge and the padding, and keeps the hue: the status lines up with its column. The lowest contrast is danger, 5.7:1 on a card.
+- **The Stepper moves in both directions.** Back, the line withdraws to the dot it came from and the check becomes the number again; forward, it grows. `.stepper-num` and `.stepper-ring` keep the number and the ring in every dot, so there is something to fade. A stepper written before still shows the same states. A flow whose steps change leaves `data-reveal` out, or removes it when the reveal has ended: the new demo does the second, and each of its two cards is a flow with its own Back and Continue.
+- **Check 142 and behaviours B14 to B20:** the skill and the server give one answer on the two new rules; a diagram's edge labels are whole, its arrows enter square, and it is the same drawing under reduced motion; a step goes back; a dialog takes the focus, closes on Esc and gives the focus back; a title in two tones stays on one line when it fits, and otherwise mixes them on none; no block sits inside another of its own kind, and a Do and Don't holds one width.
+
+**Changed**
+- **A page that passed `check_compliance` can now stop on `line-breaks`: a deliberate exception to SemVer.** An error that stops pages which passed is a breaking change, and this release stays MINOR by explicit decision. The exception covers two rules, `line-breaks` and `token-unknown`, in this version; the Versioning rules do not change. What can stop: a page with its own `:root` that does not load `tokens.css` and does not say how its lines break, checked by `check_compliance` or by the amaca-frontend skill. How to fix it: load `tokens.css`, or add two lines to the base styles, `h1,h2,h3,h4,h5,h6{text-wrap:balance}` and `p,li,dd,blockquote,figcaption,td{text-wrap:pretty}`. They have to reach the headings and the running text; on a caption alone they do not count. Three of the clean fixtures of the compliance tests stopped on it, and now carry the two lines.
+- **`token-unknown` flags every `var()` that nobody declares: the second rule of the same exception.** A page that passed can now stop on it. A name outside the token families, `--bg`, passed in silence, with a fallback or without; now it is an error, with the nearest tokens. How to fix it: use the nearest token it proposes or, if the variable is your project's own, pass the code that declares it too. A name of the Tailwind theme, or a component's optional hook read with its fallback, is not flagged.
+- **`resolve_request` reads names as people use them.** A part is found by its own name: *sidebar* was off-system and is the Navigation's, *btn-icon* is the Button's and no longer an Icon. A navigation bar is the Navigation, a progress bar the Progress, a radio button the Radio, a gantt chart the Timeline. A name that ends like a component and means another thing asks: an image slider is a carousel, a file input a file upload.
+- **The sidebar is for an app, a dashboard or documentation;** it said documentation only.
+- **A title in two tones breaks between them.** The gradient part of a page title or a slide title, `.page-title .accent` and `.slide-title .accent`, starts a line of its own when the title takes more than one: the white lines first, then the gradient lines. A title that fits on one line stays on it, in its two colours: on this site 18 of 58 at 1440px and 7 at 390px. Of the others, 7 take one more line than before at 1440px and 6 at 390px. The accent is always the last part of the title; one in the middle of a sentence would cut the title in three, so the cover slide moves it to *in-car interface.* (Typography › Headings).
+- **The amaca-frontend skill, v1.6.0,** applies the two text rules to what it writes: `line-breaks` stops the output, `joined-words` is shown as a warning.
+
+**Fixed**
+- **Diagrams under reduced motion.** The nodes came out about ten times too far apart: the 0.01ms transition of the reduced-motion rule made Mermaid read each node's old box. What it measures has no transition now, and the drawing is the same with and without motion.
+- **Diagram labels and arrows.** A label beside its edge was cut in a top-down flowchart: the drawing now grows to hold it. Where edges converged, the arrowhead pointed sideways: the last leg enters the node square to its side.
+- **`raw-weight` no longer flags the first `@font-face` after a `<style>` tag.**
+- **The last two drawings with a hex by hand.** The presentation letterbox paints `--obsidian-950` instead of black, and the Principles easing curve is drawn on tokens. Check 138 has no exception left.
+- **The visual pass draws each page afresh before the shot:** a block at a fraction of a pixel rounded one way or the other with what had been painted before it, so two runs of the same page could differ.
+
+**Unchanged**
+- No token is renamed or changes its value, and no class is removed.
+- Modal and Drawer are as they were. One automated run had found the first dialog of a page without the focus; it does not happen again in the runs made to find it, so nothing was corrected, and B18 watches it.
 
 ### v6.2.0 — 2026.12.16 (MINOR)
 

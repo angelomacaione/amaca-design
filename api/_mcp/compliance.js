@@ -24,7 +24,8 @@ const KEYWORD_EASE = { 'ease': '--ease-standard', 'ease-in-out': '--ease-standar
 // their Check column, so the link reads from both ends (v5.3.0)
 const LAW = { 'colour-literal': 'L4', 'raw-px': 'L4', 'raw-duration': 'L8', 'raw-easing': 'L8', 'spring-on-effect': 'L8',
   'loop-clock': 'L8', 'raw-delay': 'L8', 'one-primary': 'L3', 'reduced-motion': 'L7', 'class-off-registry': 'C2',
-  'token-undeclared': 'L4', 'token-unknown': 'L4', 'raw-weight': 'L4', 'raw-ramp-in-component': 'C11' };
+  'token-undeclared': 'L4', 'token-unknown': 'L4', 'raw-weight': 'L4', 'raw-ramp-in-component': 'C11',
+  'line-breaks': 'C12', 'joined-words': 'C13' };
 // a step of the obsidian ramp whose role has the same value and the same kind: a component reaches for the role (v6.1.0).
 // A warning in 6.1.0, an error from 6.2.0. Fills stay out: a hover or a part is a step, not a surface.
 const ROLE_TEXT = { '100': '--text', '200': '--text-secondary', '300': '--text-muted' };
@@ -148,6 +149,207 @@ function selectorAt(code, idx) {
   return code.slice(Math.max(code.lastIndexOf('}', open), code.lastIndexOf('{', open - 1), code.lastIndexOf(';', open)) + 1, open).trim();
 }
 
+// The custom properties of the system that are not tokens: the theme's names, and the hooks its components read. A hook
+// is optional and read with a fallback (--float-top); the few read bare are set by the page shell (--topbar-h).
+function knownProps(repo) {
+  if (repo._props) return repo._props;
+  const names = (css) => new Set([...css.matchAll(/(?:^|[\s{;"'])(--[\w-]+)\s*:/gm)].map((m) => m[1]));
+  const all = blankComments(repo.componentsCss || ''), hooks = names(all), bare = new Set();
+  for (const m of all.matchAll(/var\(\s*(--[\w-]+)/g)) hooks.add(m[1]);
+  for (const it of Object.values(repo.items)) for (const f of it.files || []) {
+    if (!/amaca\/(?!tokens)[\w-]+\.css$/.test(f.path)) continue;
+    const css = blankComments(f.content || ''), own = names(css);
+    for (const m of css.matchAll(/var\(\s*(--[\w-]+)\s*(,?)/g)) if (!m[2] && !own.has(m[1])) bare.add(m[1]);
+  }
+  return (repo._props = { theme: names(blankComments(repo.themeCss || '')), hooks, bare });
+}
+
+// every way code gives a custom property a value: CSS, @property, style="", a JSX style object, setProperty
+function declaredProps(code) {
+  return new Set([...code.matchAll(/(?:^|[\s{;"'`,(\[])(--[\w-]+)["'`]?(?:\s+as\s+[\w.]+)?\]?\s*:/gm), ...code.matchAll(/@property\s+(--[\w-]+)/g),
+    ...code.matchAll(/setProperty\(\s*["'`](--[\w-]+)/g)].map((m) => m[1]));
+}
+
+// a var() named in a sentence is not a value: the text right after a tag that holds words, with no brace in between
+const inProse = (code, idx) => /^<\/?(p|li|h[1-6]|span|strong|em|b|i|a|td|th|dt|dd|div|small|label|figcaption|summary)\b[^<>]*>[^<>{}]*$/i.test(code.slice(Math.max(0, code.lastIndexOf('<', idx)), idx));
+
+// what a common invented name is after; then the tokens that share a word with it, then the ones spelled like it
+const MEANS = [[/^(bg|background|canvas|page|body|base)$/, ['--surface', '--surface-raised', '--surface-sunken']], [/^(fg|foreground|text|ink|copy)$/, ['--text', '--text-secondary', '--text-muted']],
+  [/^(muted|subtle|dim|secondary)$/, ['--text-muted', '--text-secondary']], [/^(border|line|stroke|divider|outline)$/, ['--border', '--border-subtle', '--border-strong']],
+  [/^(accent|brand|primary|magenta)$/, ['--primary-500', '--primary-400']], [/^(panel|card|surface)$/, ['--surface-raised', '--surface']],
+  [/^(radius|rounded|corner)$/, ['--r-md', '--r-lg', '--r-full']], [/^(space|spacing|gap|gutter|pad|padding)$/, ['--s-4', '--s-6', '--s-2']],
+  [/^(shadow|elevation)$/, ['--sh-1', '--sh-2', '--sh-3']], [/^(duration|speed)$/, ['--d-quick', '--d-base', '--d-slow']], [/^(error|destructive)$/, ['--danger']]];
+function nearTokens(T, name) {
+  const all = [...T.all.keys()], words = name.slice(2).toLowerCase().split(/[-_]/).filter(Boolean);
+  const out = [];
+  for (const w of words) for (const [re, to] of MEANS) if (re.test(w)) out.push(...to);
+  if (!out.length) out.push(...all.filter((n) => n.slice(2).split('-').some((p) => p.length > 2 && words.includes(p))));
+  if (!out.length) {
+    const pairs = (s) => { const r = []; for (let i = 0; i < s.length - 1; i++) r.push(s.slice(i, i + 2)); return r; };
+    const a = pairs(name), like = (n) => { const b = pairs(n); return 2 * a.filter((x) => b.includes(x)).length / (a.length + b.length); };
+    out.push(...all.slice().sort((x, y) => like(y) - like(x)));
+  }
+  return [...new Set(out)].filter((n) => T.all.has(n)).slice(0, 3);
+}
+
+// v6.3.0 — two inline elements with text that touch in the source: one word for a screen reader, a copy and a search,
+// however far apart a gap draws them ("MCP di Amaca42,3k"). Returns [{ idx, left, right }]. One pass, no tree: each open
+// element keeps the two ends of its text and the sibling that closed right before.
+const INLINE = /^(span|b|strong|em|i|a|code|small|kbd|mark|label|abbr|time|q|cite|button|sub|sup|s|u)$/;
+const VOID = /^(br|img|input|hr|wbr|meta|link|col|source|path|area|embed|track|base)$/;
+const SPACES = /&(nbsp|ensp|emsp|thinsp|#160|#x0*a0);/gi;
+const MARKS = { middot: '·', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', laquo: '«', raquo: '»', quot: '"', apos: "'" };
+// a unit, whole, after a digit: "42 stations" is two words, "4kg" is one figure. Case counts: "A day" is not amperes
+const UNIT = new RegExp('^(' + ['[%‰€$£°×Ω]|°[CF]',
+  'px|r?em|ch|fr|vw|vh|vmin|vmax|[dsl]v[wh]|cq[wh]|pt|dpi|ppi|dpr|fps|[kMGT]?[Bb]ps|[kKMGTP]i?[Bb]|[kMGT]?bit',
+  '[nµμm]?s|sec|mins?|hrs?|h|[kMG]?Hz|bpm|rpm|[kMG]Wh?|Wh?|mWh?|[mk]?V|m?Ah|mA|[mk]?Ω|dB|lm|lx|[kM]?J|kcal|[hkM]?Pa|[kM]?N|ppm',
+  '[kKcCdmµμn]?m[²³]?|[kmµμ]?g|t|lbs?|oz|[mcdh]?[lL]|gal|ft|yd|mi|mph|kph',
+  '[kKMBxX]|bn|mln|mld|mrd|Mio|st|nd|rd|th'].join('|') + ')(?![\\p{L}\\p{N}])', 'u');
+const OPENS = /[(\[{\/“«‘'"#@~+·–—-]$/, CLOSES = /^[)\]}.,;:!?…”»’'"\/·–—-]/;
+const TAGS = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w.-]*)((?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^>"'{])*)>|[^<]+|</g;
+function joinedWords(source, canonical) {
+  const out = [], EDGE = 64;
+  const node = (tag, attr, idx) => ({ tag, attr, idx, head: '', tail: '', prev: null });
+  const stack = [node('', '', 0)];
+  const take = (n, head, tail) => { if (n.head.length < EDGE) n.head = (n.head + head).slice(0, EDGE); n.tail = (n.tail + tail).slice(-EDGE); };
+  const part = (n) => ((/\bclass(?:Name)?\s*=\s*\{?["'`]([^"'`]*)/.exec(n.attr) || [])[1] || '').split(/\s+/).some((c) => canonical.has(c));
+  const hidden = (n) => /\baria-hidden(?!\s*=\s*["'{]*false)/.test(n.attr);
+  const control = (n) => /^(button|a|label)$/.test(n.tag);
+  const close = () => {
+    const b = stack.pop(), up = stack[stack.length - 1], a = up.prev;
+    if (a && INLINE.test(b.tag) && /\S/.test(a.tail) && /\S/.test(b.head) && !/\s$/.test(a.tail) && !/^\s/.test(b.head)
+      && !stack.some((n) => n.tag === 'pre' || n.tag === 'code') && !hidden(a) && !hidden(b) && !(control(a) && control(b))
+      && !OPENS.test(a.tail) && !CLOSES.test(b.head) && !(/\d$/.test(a.tail) && UNIT.test(b.head))
+      && !/^su[bp]$/.test(a.tag) && !/^su[bp]$/.test(b.tag) && !(part(a) && part(b)) && !part(up)) {
+      out.push({ idx: b.idx, left: a.tail.trim().slice(-24), right: b.head.trim().slice(0, 24) });
+    }
+    take(up, b.head, b.tail);
+    up.prev = INLINE.test(b.tag) ? b : null;
+  };
+  const re = new RegExp(TAGS);
+  for (let m; (m = re.exec(source));) {
+    const top = stack[stack.length - 1];
+    if (m[0].startsWith('<!--')) continue;
+    if (!m[2]) {
+      const t = m[0].replace(SPACES, ' ').replace(/&([a-z]+);/gi, (x, n) => MARKS[n.toLowerCase()] || x);
+      take(top, t.slice(0, EDGE), t.slice(-EDGE)); top.prev = null; continue;
+    }
+    const tag = m[2].toLowerCase();
+    if (m[1]) {
+      let i = stack.length - 1;
+      while (i > 0 && stack[i].tag !== tag) i--;
+      if (i > 0) while (stack.length > i) close();
+    } else if (/^(script|style|svg|template)$/.test(tag) && !/\/$/.test(m[3])) {
+      const end = source.slice(re.lastIndex).search(new RegExp('</' + tag + '\\s*>', 'i'));
+      re.lastIndex = end < 0 ? source.length : re.lastIndex + end + source.slice(re.lastIndex + end).indexOf('>') + 1;
+      top.prev = null;
+    } else if (VOID.test(tag) || /\/$/.test(m[3])) top.prev = null;
+    else stack.push(node(tag, m[3], m.index));
+  }
+  return out;
+}
+
+// ---- line breaks: where the two declarations land (v6.3.0). A rule that reaches no title, or no running text, does not
+// count; whatever cannot be read here (a class only a script puts on, a value in a variable) is given the benefit of the doubt.
+const splitTop = (text, sep) => { // split on a separator outside (), [] and quotes
+  const out = ['']; let depth = 0, quote = '';
+  for (const ch of text) {
+    if (quote) { if (ch === quote) quote = ''; } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '(' || ch === '[') depth++; else if (ch === ')' || ch === ']') depth--;
+    if (!quote && depth === 0 && sep.includes(ch)) out.push(''); else out[out.length - 1] += ch;
+  }
+  return out.map((x) => x.trim()).filter(Boolean);
+};
+
+// the selector of every rule that gives text-wrap the value; an at-rule is looked through, & is its parent
+function wrapSelectors(css, value) {
+  const says = new RegExp('^(text-wrap(-style)?\\s*:.*(\\b' + value + '\\b|var\\()|@apply\\b.*\\btext-' + value + '\\b)', 's');
+  const out = [], stack = []; let buf = '', depth = 0;
+  const end = () => { if (stack.length && says.test(buf.trim())) out.push(stack[stack.length - 1]); buf = ''; };
+  for (const ch of css) {
+    if (ch === '(') depth++; else if (ch === ')' && depth) depth--;
+    if (ch === '{' && !depth) {
+      const up = stack[stack.length - 1] || '', own = buf.replace(/^[\s`{]+/, '').trim();
+      stack.push(own.startsWith('@') || !own ? up : own.includes('&') ? own.split('&').join(':is(' + (up || '*') + ')') : own); buf = '';
+    } else if (ch === '}' && !depth) { end(); stack.pop(); } else if (ch === ';' && !depth) end();
+    else buf += ch;
+  }
+  return out.flatMap((x) => splitTop(x, ','));
+}
+
+// what a selector selects: the last compound, its states and attributes left aside, read as a test on an element
+function subject(selector) {
+  const last = splitTop(selector, ' \t\n\r\f>+~').pop() || '', groups = []; let rest = '', i = 0;
+  if (/::/.test(last)) return { tag: '', cls: [], id: '', groups: [], test: () => false }; // a pseudo-element is not the text
+  while (i < last.length) {
+    const m = /^(:[\w-]+)?([([])/.exec(last.slice(i));
+    if (!m) { rest += last[i++]; continue; }
+    let j = i + m[0].length, d = 1; const from = j;
+    for (; j < last.length && d; j++) d += '(['.includes(last[j]) ? 1 : ')]'.includes(last[j]) ? -1 : 0;
+    if (/^:(is|where|matches)$/.test(m[1] || '')) groups.push(splitTop(last.slice(from, j - 1), ',').map(subject));
+    i = j;
+  }
+  const root = /:root\b/.test(rest); rest = rest.replace(/:[\w-]+/g, '');
+  const tag = root ? 'html' : ((/^[a-zA-Z][\w-]*/.exec(rest) || [''])[0]).toLowerCase();
+  const cls = [...rest.matchAll(/\.([\w-]+)/g)].map((m) => m[1]), id = (/#([\w-]+)/.exec(rest) || [])[1] || '';
+  return { tag, cls, id, groups, test: (n) => (!tag || n.tag === tag) && cls.every((c) => n.words.has(c)) && (!id || n.words.has(id)) && groups.every((g) => g.some((x) => x.test(n))) };
+}
+const flat = (x) => [x, ...x.groups.flat().flatMap(flat)];
+
+// every element of the code with the words of its tag (classes, id, className expressions) and the elements around it
+function elements(source) {
+  const out = [], stack = [], re = new RegExp(TAGS);
+  for (let m; (m = re.exec(source));) {
+    if (!m[2]) continue;
+    const tag = m[2].toLowerCase();
+    if (m[1]) { const i = stack.map((n) => n.tag).lastIndexOf(tag); if (i >= 0) stack.length = i; continue; }
+    if (/^(script|style|template)$/.test(tag) && !/\/$/.test(m[3])) {
+      const end = source.slice(re.lastIndex).search(new RegExp('</' + tag + '\\s*>', 'i'));
+      re.lastIndex = end < 0 ? source.length : re.lastIndex + end; continue;
+    }
+    const n = { tag, attr: m[3], words: new Set(m[3].split(/[\s"'`{}(),?:=]+/)), up: stack[stack.length - 1] || null };
+    out.push(n);
+    if (!VOID.test(tag) && !/\/$/.test(m[3])) stack.push(n);
+  }
+  return out;
+}
+
+const TITLES = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+// [value, the elements it is for, the ones that do not stand for them while those are on the page]
+const WRAPS = [['balance', TITLES, []], ['pretty', ['p', 'li', 'dd', 'blockquote', 'td'], ['figcaption']]];
+function wrapReaches(source, css, value, wanted) {
+  const els = elements(source), bare = source.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ');
+  const onPage = (tags) => tags.filter((t) => new RegExp('<' + t + '(?![\\w-])', 'i').test(bare)); // in the markup or in a script's string
+  const there = onPage(wanted);
+  const inMarkup = els.filter((n) => there.includes(n.tag));
+  const around = (n, test) => { for (; n; n = n.up) if (test(n)) return true; return false; }; // text-wrap inherits
+  const own = new RegExp('(^|[\\s"\'`:])text-' + value + '(?![\\w-])|text-wrap(-style)?\\s*:[^;"]*\\b' + value + '\\b|textWrap(Style)?\\s*:\\s*["\'`][^"\'`]*\\b' + value + '\\b');
+  const child = new RegExp('\\[[^\\]]*(?<![a-zA-Z0-9-])(' + wanted.join('|') + ')(?![\\w-])[^\\]]*\\]:text-' + value + '(?![\\w-])');
+  const selectors = wrapSelectors(css, value);
+  if (!selectors.length && !own.test(bare)) return false;
+  if (!there.length) return true; // no such element to look at: the declaration is all there is to ask
+  // a variant like [&_h2]:text-balance speaks for the elements it names, not for the one that carries it
+  if (els.some((n) => child.test(n.attr) || (own.test(n.attr.replace(/\S*\]:text-\w+/g, ' ')) && inMarkup.some((x) => around(x, (y) => y === n))))) return true;
+  if (!inMarkup.length && own.test(bare)) return true; // titles and classes both written by a script
+  return selectors.some((sel) => {
+    const s = subject(sel), parts = flat(s);
+    if (parts.some((p) => p.tag === 'html' || p.tag === 'body') || inMarkup.some((n) => around(n, s.test))) return true;
+    if (parts.some((p) => there.includes(p.tag) && !p.cls.length) && !inMarkup.some((n) => parts.some((p) => p.tag === n.tag))) return true; // a tag only a script writes
+    return parts.some((p) => p.cls.concat(p.id || []).some((c) => !els.some((n) => n.words.has(c)) && new RegExp('(?<![\\w-])' + c + '(?![\\w-])').test(bare)));
+  });
+}
+
+// the classes the inventory of § 3.0 names, the site-only rows included: their parts are laid out by their component. A
+// family (`.chat-*`) is a prefix; a state (.is-done) is nobody's part. DESIGN.md alone, because the skill's own verifier
+// reads the same rows from the copy in its bundle and must answer the same.
+function inventoryClasses(design) {
+  const names = new Set(), families = [];
+  for (const row of String(design || '').matchAll(/^\|[^|\n]+\|([^|\n]+)\|\s*(?:canonical|css-only|site-only|rule)\s*\|/gm)) {
+    for (const m of row[1].matchAll(/`\.([\w-]+)(\*?)`/g)) if (m[2]) families.push(m[1]); else if (!/^(is|has)-/.test(m[1])) names.add(m[1]);
+  }
+  return { has: (c) => names.has(c) || families.some((f) => c.startsWith(f)) };
+}
+
 function check(repo, source) {
   const code = blankShown(blankComments(String(source || '')));
   const calm = reducedMotionSpans(code);
@@ -218,7 +420,8 @@ function check(repo, source) {
         if (roles[x[1]]) add(d.idx, 'error', 'raw-ramp-in-component', `${d.prop}: ${x[0]}`, `var(${roles[x[1]]}): same value, named for what it does`, 'Colors › Color · semantic (v5.0.0)');
       }
     }
-    if (d.prop === 'font-weight' && !/^@font-face/.test(selectorAt(code, d.idx))) {
+    // read at its end: before the first rule of a page the selector also holds the <style> tag
+    if (d.prop === 'font-weight' && !/@font-face$/i.test(selectorAt(code, d.idx))) {
       const w = v.trim().replace(/\s*!important$/, '').replace(/px$/, '');
       if (WEIGHT_FIX[w]) add(d.idx, 'error', 'raw-weight', `font-weight: ${w}`, WEIGHT_FIX[w], 'Typography');
     }
@@ -264,21 +467,27 @@ function check(repo, source) {
   // declares the tokens it uses but forgets one. An undefined var() drops the whole declaration in silence:
   // the deck's numbers appeared at once because --d-slow was missing from its :root.
   const families = new Set([...T.all.keys()].map((n) => n.slice(2).split('-')[0]));
-  const declared = new Set([...code.matchAll(/(^|[\s{;"'])(--[a-z0-9-]+)\s*:/gm)].map((m) => m[2]));
+  const declared = declaredProps(code);
+  const props = knownProps(repo);
   const ownsTokens = [...declared].some((n) => T.all.has(n));
   const page = /<!doctype|<html[\s>]/i.test(code);
   const linked = /tokens\.css|amaca-design|@amaca|amaca\.design/.test(code);
   let firstMissing = null;
-  for (const m of code.matchAll(/var\(\s*(--[a-z0-9-]+)/g)) {
+  for (const m of code.matchAll(/var\(\s*(--[\w-]+)\s*(,?)/g)) {
     const name = m[1];
-    if (declared.has(name) || !name.slice(2).includes('-')) continue; // --d, --e: a component's own variable
+    if (declared.has(name)) continue;
     if (!T.all.has(name)) {
-      if (!families.has(name.slice(2).split('-')[0])) continue; // a project's own variable
+      if (props.theme.has(name) || props.bare.has(name) || (m[2] && props.hooks.has(name)) || inProse(code, m.index)) continue;
+      if (!name.slice(2).includes('-') || !families.has(name.slice(2).split('-')[0])) { // v6.3.0: --bg passed in silence
+        add(m.index, 'error', 'token-unknown', name, `not an Amaca token, and this code does not declare it; the nearest are ${nearTokens(T, name).join(', ')}. If it is your project's own variable, pass the code that declares it too`, 'Code conventions');
+        continue;
+      }
       const fam = name.slice(2).split('-')[0];
       const near = [...T.all.keys()].filter((n) => n.slice(2).split('-')[0] === fam);
       add(m.index, 'error', 'token-unknown', name, `not an Amaca token; the ${fam} family has ${near.slice(0, 12).join(', ')}${near.length > 12 ? '…' : ''}`, 'Code conventions');
       continue;
     }
+    if (!name.slice(2).includes('-')) continue;
     if (ownsTokens) add(m.index, 'error', 'token-undeclared', name, `declare it with the others: ${name}: ${T.all.get(name)}; (an undefined var() drops the whole declaration)`, 'Code conventions');
     else if (page && !linked && firstMissing === null) firstMissing = m.index;
   }
@@ -330,6 +539,23 @@ function check(repo, source) {
   const killSwitch = /prefers-reduced-motion|motion-reduce:|motion-safe:/.test(code);
   if (anyMotion !== null && anyMotion !== undefined && !killSwitch) {
     add(anyMotion, 'warning', 'reduced-motion', 'transition or animation with no prefers-reduced-motion override', 'components.css carries the global kill-switch (durations to 0.01ms); a component with a transform, a fade-in or an orchestrated animation also sets its own transitions to none inside @media (prefers-reduced-motion: reduce), or motion-reduce: in Tailwind', 'Motion › Spatial vs Effects; Accessibility');
+  }
+
+  // 5 — how lines break (v6.3.0): tokens.css says it for every page that loads it; a page with its own :root says it too
+  const sheet = [...code.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
+  const root = sheet.map((m) => ({ m, at: m[0].search(/:root\b[^{}]*\{[^}]*--[\w-]+\s*:/) })).find((x) => x.at >= 0);
+  const loads = /<link\b[^>]*tokens\.css|@import[^;]*(tokens\.css|@amaca|amaca\.design)/i.test(code);
+  if (root && !loads && /<(body|main|section|article|div|h[1-6]|p|li|td)\b/i.test(code)) {
+    const css = sheet.map((m) => m[1]).join('\n');
+    const missing = WRAPS.filter(([v, tags, last]) => !wrapReaches(code, css, v, tags.some((t) => new RegExp('<' + t + '(?![\\w-])', 'i').test(code)) ? tags : tags.concat(last)))
+      .map(([v, tags, last]) => [v, `${tags.slice(0, v === 'pretty' ? 4 : 6).concat(last, v === 'pretty' ? 'td' : []).join(',')}{text-wrap:${v}}`]);
+    if (missing.length) add(root.m.index + root.at, 'error', 'line-breaks', `a page with its own :root and no text-wrap: ${missing.map(([v]) => v + (v === 'balance' ? ' on its titles' : ' on its text')).join(', or ')}`, `add ${missing.map(([, css]) => css).join(' ')} to its base styles, or load tokens.css, which has them: a word alone on the last line is a defect`, 'Typography › Line breaks');
+  }
+
+  // 6 — words that only the layout keeps apart (v6.3.0); read from the source: a comment between two elements separates nothing
+  if (!repo._inventory) repo._inventory = inventoryClasses(repo.design);
+  for (const j of joinedWords(String(source || ''), repo._inventory)) {
+    add(j.idx, 'warning', 'joined-words', `${j.left}|${j.right}`, 'two words with nothing between them in the source: read aloud, copied or searched they are one. Put a space between the two elements; a gap or a margin separates them only for the eye', 'Code conventions › HTML');
   }
 
   out.sort((a, b) => a.line - b.line);

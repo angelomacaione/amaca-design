@@ -12,7 +12,7 @@
       "path": "amaca/diagram.css",
       "type": "registry:file",
       "target": "styles/amaca/diagram.css",
-      "content": ".diagram{\n  margin:0;\n  display:flex;\n  flex-direction:column;\n  gap:var(--s-5);\n  padding:var(--s-6);\n  background:var(--obsidian-900);\n  border:var(--bw-1) solid var(--border);\n  border-radius:var(--r-lg);\n}\n.diagram-canvas{\n  display:flex;\n  justify-content:center;\n  align-items:center;\n  min-height:140px;\n  padding:var(--s-4) var(--s-2);\n  overflow-x:auto;\n}\n.diagram-canvas svg{\n  max-width:100%;\n  height:auto;\n  display:block;\n}\n.diagram-canvas foreignObject{\n  overflow:visible;\n}\n.diagram-caption{\n  font-family:var(--font-sans);\n  font-size:var(--t-micro);\n  letter-spacing:var(--tr-label);\n  text-transform:uppercase;\n  color:var(--text-muted);\n}\n.diagram-caption .num{\n  color:var(--primary-400);\n}\n.diagram-legend{\n  display:flex;\n  flex-wrap:wrap;\n  gap:var(--s-3) var(--s-5);\n  padding-top:var(--s-4);\n  border-top:var(--bw-1) solid var(--border-subtle);\n}\n.diagram-legend-item{\n  display:flex;\n  align-items:center;\n  gap:var(--s-2);\n  font-size:var(--t-small);\n  color:var(--text-secondary);\n}\n.diagram-legend-swatch{\n  width:20px;\n  height:20px;\n  flex-shrink:0;\n  background:var(--obsidian-800);\n  border:var(--bw-1) solid var(--border-strong);\n}\n.diagram-legend-meta{\n  font-family:var(--font-sans);\n  font-size:var(--t-micro);\n  letter-spacing:var(--tr-label);\n  text-transform:uppercase;\n  color:var(--text-muted);\n}\n@media (max-width: 720px){\n  .diagram{\n    padding:var(--s-5);\n  }\n  .diagram-canvas{\n    padding:var(--s-2) 0;\n  }\n}\n"
+      "content": "@media (prefers-reduced-motion: reduce){\n  .diagram svg, .diagram svg *{\n    transition:none !important;\n  }\n}\n.diagram{\n  margin:0;\n  display:flex;\n  flex-direction:column;\n  gap:var(--s-5);\n  padding:var(--s-6);\n  background:var(--obsidian-900);\n  border:var(--bw-1) solid var(--border);\n  border-radius:var(--r-lg);\n}\n.diagram-canvas{\n  display:flex;\n  justify-content:center;\n  align-items:center;\n  min-height:140px;\n  padding:var(--s-4) var(--s-2);\n  overflow-x:auto;\n}\n.diagram-canvas svg{\n  max-width:100%;\n  height:auto;\n  display:block;\n}\n.diagram-canvas foreignObject{\n  overflow:visible;\n}\n.diagram-caption{\n  font-family:var(--font-sans);\n  font-size:var(--t-micro);\n  letter-spacing:var(--tr-label);\n  text-transform:uppercase;\n  color:var(--text-muted);\n}\n.diagram-caption .num{\n  color:var(--primary-400);\n}\n.diagram-legend{\n  display:flex;\n  flex-wrap:wrap;\n  gap:var(--s-3) var(--s-5);\n  padding-top:var(--s-4);\n  border-top:var(--bw-1) solid var(--border-subtle);\n}\n.diagram-legend-item{\n  display:flex;\n  align-items:center;\n  gap:var(--s-2);\n  font-size:var(--t-small);\n  color:var(--text-secondary);\n}\n.diagram-legend-swatch{\n  width:20px;\n  height:20px;\n  flex-shrink:0;\n  background:var(--obsidian-800);\n  border:var(--bw-1) solid var(--border-strong);\n}\n.diagram-legend-meta{\n  font-family:var(--font-sans);\n  font-size:var(--t-micro);\n  letter-spacing:var(--tr-label);\n  text-transform:uppercase;\n  color:var(--text-muted);\n}\n@media (max-width: 720px){\n  .diagram{\n    padding:var(--s-5);\n  }\n  .diagram-canvas{\n    padding:var(--s-2) 0;\n  }\n}\n"
     },
     {
       "path": "amaca/diagram.html",
@@ -23,7 +23,7 @@
   ],
   "meta": {
     "amaca": {
-      "version": "6.2.0",
+      "version": "6.3.0",
       "source": "DESIGN.md § 3.44 Diagrams",
       "site": "https://www.amaca.design/#diagrams",
       "usage": {
@@ -99,7 +99,8 @@
         "Exactly one magenta focus node per diagram (:::focus). More than one = decorating (§ 1.4).",
         "Semantic state only when a node encodes a real state — color + shape + label + legend (§ 6 #1).",
         "Orthogonal routing, soft elbows. Never diagonal. Never CSS transforms on SVG &lt;g&gt; (§ 7.3).",
-        "An elbow never falls on a box's line (v5.3.0). A segment of an edge keeps --s-4 of air from the border of every node and every group; the page's router moves a segment that runs along a border to --s-4 outside it."
+        "An elbow never falls on a box's line (v5.3.0). A segment of an edge keeps --s-4 of air from the border of every node and every group; the page's router moves a segment that runs along a border to --s-4 outside it.",
+        "Measured still (v6.3.0). Mermaid writes a node's box and reads it back at once, so nothing it measures may have a transition. The page hands it a container of its own (data-diagram-measure) and, under reduced motion, components.css sets transition: none inside it: the kill-switch's 0.01ms was enough to make it read the old box and space the nodes ten times too far apart. With or without motion, the drawing is the same."
       ],
       "classes": [
         "diagram",

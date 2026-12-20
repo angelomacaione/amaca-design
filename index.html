@@ -11,11 +11,11 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 
 <script>window.dInstant=function(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--d-instant'))||100};document.documentElement.classList.add('cards-rise');setTimeout(function(){if(!window.__cardsRise)document.documentElement.classList.remove('cards-rise')},4000)</script>
-<link rel="stylesheet" href="styles/tokens.css?v=b83750b1">
-<link rel="stylesheet" href="styles/components.css?v=344cb31c">
+<link rel="stylesheet" href="styles/tokens.css?v=f8ee5e41">
+<link rel="stylesheet" href="styles/components.css?v=b3a46670">
 
 <style id="__animations_inline">
-@media screen and (prefers-reduced-motion: no-preference){.cards-rise :is(.card,.chart-card,.cs-card):not(:is(.card,.chart-card,.cs-card) *):not(.kit-stage *):not(.has-risen){opacity:0}}
+@media screen and (prefers-reduced-motion: no-preference){.cards-rise :is(.card,.chart-card,.cs-card,.grid > .card ~ .table):not(:is(.card,.chart-card,.cs-card) *):not(.kit-stage *):not(.has-risen){opacity:0}}
 [data-fade]{opacity:0;transform:translateY(12px);transition:opacity var(--d-slow) var(--ease-decel), transform var(--d-slow) var(--ease-decel)}
 [data-fade].is-in{opacity:1;transform:translateY(0)}
 [data-fade-chart]{opacity:0;transform:translateY(16px) scale(0.98);transform-origin:center bottom;transition:opacity var(--d-scene) var(--ease-decel), transform var(--d-scene) var(--ease-decel)}
@@ -26,6 +26,16 @@
 .cs-section.is-in > .cs-section-title{transition-delay:var(--d-instant)}
 .cs-section.is-in > .cs-section-body{transition-delay:calc(2 * var(--d-instant))}
 html{scroll-behavior:smooth}
+/* § 35.5: the buttons of a flow. Centred under a stepper that runs across, at the end under one that runs down: the same 480px as the stepper. */
+[data-step-flow]{container-type:inline-size}
+.step-go{display:flex;justify-content:flex-end;gap:var(--s-2);margin-top:var(--s-6)}
+@container (min-width: 480.02px){.step-go-centre{justify-content:center}}
+/* The two flows on one row, a third for the column and two for the row, from 900px of width; the buttons share one line. */
+.step-flows{container-type:inline-size}
+.step-flows > .grid{grid-template-columns:minmax(0,1fr);gap:var(--s-5)}
+.step-flows [data-step-flow]{display:flex;flex-direction:column}
+.step-flows .stepper{margin-block:auto}
+@container (min-width: 900.02px){.step-flows > .grid{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
 .section[id]{scroll-margin-top:var(--s-24)}
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
@@ -112,7 +122,7 @@ html{scroll-behavior:smooth}
       </g>
     </g>
     <text x="600" y="600" text-anchor="middle" fill="#E3E7EC" font-family="ui-sans-serif,system-ui,sans-serif" font-size="56" font-weight="700" letter-spacing="2">Amaca</text>
-    <text x="600" y="648" text-anchor="middle" fill="#8A94A3" font-family="Satoshi, ui-sans-serif, sans-serif" font-size="22" letter-spacing="6">DESIGN SYSTEM · V6.2.0</text>
+    <text x="600" y="648" text-anchor="middle" fill="#8A94A3" font-family="Satoshi, ui-sans-serif, sans-serif" font-size="22" letter-spacing="6">DESIGN SYSTEM · V6.3.0</text>
   </svg>
 </template>
 <a href="#main-content" class="skip-link">Skip to content</a>
@@ -124,7 +134,7 @@ html{scroll-behavior:smooth}
       <div class="brand-mark"><img src="assets/logo.svg" alt="Amaca"/></div>
       <div class="brand-text">
         <span class="name">Amaca</span>
-        <span class="meta">V6.2.0 · DESIGN SYSTEM</span>
+        <span class="meta">V6.3.0 · DESIGN SYSTEM</span>
       </div>
     </div>
 
@@ -270,11 +280,11 @@ html{scroll-behavior:smooth}
           </p>
           <p class="page-lede">Amaca is my personal design system. It started as a side project — a place to practice the kind of system I'd been wanting to build for years (full story <a href="https://angelomacaione.com/case-studies/one-url-instead-of-eleven-files" target="_blank" rel="noopener">here</a>). It's grown into something more specific: a design system where motion is a foundation, not a finish, and where every rule is written so an AI agent can read and apply it as cleanly as a human can.</p>
           <div class="page-meta">
-            <div class="mk"><span class="k">Version</span><span class="v">6.2.0</span></div>
+            <div class="mk"><span class="k">Version</span><span class="v">6.3.0</span></div>
             <div class="mk"><span class="k">Theme</span><span class="v">Dark-first</span></div>
             <div class="mk"><span class="k">Typeface</span><span class="v">Satoshi</span></div>
             <div class="mk"><span class="k">Primary</span><span class="v">#F051D5 — Magenta</span></div>
-            <div class="mk"><span class="k">Updated</span><span class="v">Dec 16, 2026</span></div>
+            <div class="mk"><span class="k">Updated</span><span class="v">Dec 19, 2026</span></div>
           </div>
         </div>
         <div class="subsection">
@@ -359,18 +369,18 @@ the mark is an animated SVG, one vector file describing every rotation and every
 
           <!-- downloads:start (generated by release/downloads.py) -->
           <div class="dl-grid">
-          <div class="card dl-card" id="dl-claude"><div class="dl-main"><div class="dl-eyebrow">Claude</div><h3 class="dl-title">Claude — skill + amaca.md</h3><p class="dl-desc">The rules as a Claude skill, tokens bundled, and amaca.md for Claude Code.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-claude.zip" download>amaca-claude.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Claude — skill + amaca.md: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-claude-how-tab" aria-selected="true" aria-controls="dl-claude-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-claude-in-tab" aria-selected="false" aria-controls="dl-claude-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-claude-how" aria-labelledby="dl-claude-how-tab"><ol class="dl-steps"><li><b>Claude app or desktop</b>: Customize → Skills → + → Create skill → Upload a skill, and choose <code>amaca-frontend.zip</code>. Code execution must be on (Settings → Capabilities).</li><li><b>Claude Code</b>: copy <code>claude-code/amaca.md</code> into <code>.claude/rules/</code>; it loads when Claude works on UI files. Or add <code>@amaca.md</code> to your own CLAUDE.md.</li><li>Keep <code>DESIGN.md</code> and <code>tokens.css</code> in the repo. Do not import DESIGN.md: it is read a section at a time.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-claude-in" aria-labelledby="dl-claude-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">795 B</span><span class="dl-file">amaca-frontend.zip</span><span class="dl-size">218 KB</span><span class="dl-file">claude-code/amaca.md</span><span class="dl-size">17 KB</span><span class="dl-file">claude-code/DESIGN.md</span><span class="dl-size">494 KB</span><span class="dl-file">claude-code/tokens.css</span><span class="dl-size">16 KB</span></div></div></div></div></div>
-          <div class="card dl-card" id="dl-plugin"><div class="dl-main"><div class="dl-eyebrow">Plugin</div><h3 class="dl-title">Agent plugin</h3><p class="dl-desc">One package, two manifests, one skill: Agent Plugins for Cursor, Codex, Copilot, VS Code and Kiro, and the Claude Code manifest.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-plugin.zip" download>amaca-plugin.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Agent plugin: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-plugin-how-tab" aria-selected="true" aria-controls="dl-plugin-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-plugin-in-tab" aria-selected="false" aria-controls="dl-plugin-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-plugin-how" aria-labelledby="dl-plugin-how-tab"><ol class="dl-steps"><li><b>Claude Code</b>: <code>/plugin marketplace add angelomacaione/amaca-design</code>, then <code>/plugin install amaca-design@amaca</code>. The archive is pinned by its SHA-256.</li><li><b>Editors with Agent Plugins</b> (Cursor, Codex, Copilot, VS Code, Kiro): install <code>amaca-plugin.zip</code> from the editor's plugin manager.</li><li>Install it, don't unzip it into a project.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-plugin-in" aria-labelledby="dl-plugin-in-tab" hidden><div class="dl-files"><span class="dl-file">amaca-design/LICENSE</span><span class="dl-size">1 KB</span><span class="dl-file">amaca-design/plugin.json</span><span class="dl-size">545 B</span><span class="dl-file">amaca-design/README.md</span><span class="dl-size">2 KB</span><span class="dl-file">amaca-design/.claude-plugin/plugin.json</span><span class="dl-size">642 B</span><span class="dl-file">amaca-design/skills/amaca-frontend/ · 9 files</span><span class="dl-size">627 KB</span></div></div></div></div></div>
+          <div class="card dl-card" id="dl-claude"><div class="dl-main"><div class="dl-eyebrow">Claude</div><h3 class="dl-title">Claude — skill + amaca.md</h3><p class="dl-desc">The rules as a Claude skill, tokens bundled, and amaca.md for Claude Code.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-claude.zip" download>amaca-claude.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Claude — skill + amaca.md: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-claude-how-tab" aria-selected="true" aria-controls="dl-claude-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-claude-in-tab" aria-selected="false" aria-controls="dl-claude-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-claude-how" aria-labelledby="dl-claude-how-tab"><ol class="dl-steps"><li><b>Claude app or desktop</b>: Customize → Skills → + → Create skill → Upload a skill, and choose <code>amaca-frontend.zip</code>. Code execution must be on (Settings → Capabilities).</li><li><b>Claude Code</b>: copy <code>claude-code/amaca.md</code> into <code>.claude/rules/</code>; it loads when Claude works on UI files. Or add <code>@amaca.md</code> to your own CLAUDE.md.</li><li>Keep <code>DESIGN.md</code> and <code>tokens.css</code> in the repo. Do not import DESIGN.md: it is read a section at a time.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-claude-in" aria-labelledby="dl-claude-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">795 B</span><span class="dl-file">amaca-frontend.zip</span><span class="dl-size">229 KB</span><span class="dl-file">claude-code/amaca.md</span><span class="dl-size">17 KB</span><span class="dl-file">claude-code/DESIGN.md</span><span class="dl-size">511 KB</span><span class="dl-file">claude-code/tokens.css</span><span class="dl-size">16 KB</span></div></div></div></div></div>
+          <div class="card dl-card" id="dl-plugin"><div class="dl-main"><div class="dl-eyebrow">Plugin</div><h3 class="dl-title">Agent plugin</h3><p class="dl-desc">One package, two manifests, one skill: Agent Plugins for Cursor, Codex, Copilot, VS Code and Kiro, and the Claude Code manifest.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-plugin.zip" download>amaca-plugin.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Agent plugin: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-plugin-how-tab" aria-selected="true" aria-controls="dl-plugin-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-plugin-in-tab" aria-selected="false" aria-controls="dl-plugin-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-plugin-how" aria-labelledby="dl-plugin-how-tab"><ol class="dl-steps"><li><b>Claude Code</b>: <code>/plugin marketplace add angelomacaione/amaca-design</code>, then <code>/plugin install amaca-design@amaca</code>. The archive is pinned by its SHA-256.</li><li><b>Editors with Agent Plugins</b> (Cursor, Codex, Copilot, VS Code, Kiro): install <code>amaca-plugin.zip</code> from the editor's plugin manager.</li><li>Install it, don't unzip it into a project.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-plugin-in" aria-labelledby="dl-plugin-in-tab" hidden><div class="dl-files"><span class="dl-file">amaca-design/LICENSE</span><span class="dl-size">1 KB</span><span class="dl-file">amaca-design/plugin.json</span><span class="dl-size">545 B</span><span class="dl-file">amaca-design/README.md</span><span class="dl-size">2 KB</span><span class="dl-file">amaca-design/.claude-plugin/plugin.json</span><span class="dl-size">642 B</span><span class="dl-file">amaca-design/skills/amaca-frontend/ · 9 files</span><span class="dl-size">659 KB</span></div></div></div></div></div>
           <div class="card dl-card" id="dl-figma"><div class="dl-main"><div class="dl-eyebrow">Figma</div><h3 class="dl-title">Figma — /amaca-figma skill</h3><p class="dl-desc">In-canvas custom skill: builds with Amaca Variables, audits what landed on canvas, repairs in a verify loop. Fetch-first: it never invents values.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-figma.zip" download>amaca-figma.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Figma — /amaca-figma skill: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-figma-how-tab" aria-selected="true" aria-controls="dl-figma-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-figma-in-tab" aria-selected="false" aria-controls="dl-figma-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-figma-how" aria-labelledby="dl-figma-how-tab"><ol class="dl-steps"><li>In a Figma file: prompt box → attachment icon → Skills → Add skill, and upload <code>amaca-figma.md</code>.</li><li>Invoke it with <code>/amaca-figma</code>: <i>build a pricing card</i>, or <i>audit this selection</i>.</li><li>It reads amaca.design/llms-full.txt before acting and stops if it cannot.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-figma-in" aria-labelledby="dl-figma-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">616 B</span><span class="dl-file">amaca-figma.md</span><span class="dl-size">19 KB</span></div></div></div></div></div>
-          <div class="card dl-card" id="dl-stitch"><div class="dl-main"><div class="dl-eyebrow">Google · Stitch</div><h3 class="dl-title">Google design.md</h3><p class="dl-desc">The spec in the Google Labs design.md standard, for Stitch and any agent that reads it.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-stitch.zip" download>amaca-stitch.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Google design.md: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-stitch-how-tab" aria-selected="true" aria-controls="dl-stitch-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-stitch-in-tab" aria-selected="false" aria-controls="dl-stitch-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-stitch-how" aria-labelledby="dl-stitch-how-tab"><ol class="dl-steps"><li>In your Stitch project, import <code>DESIGN.md</code> as the project's design rules.</li><li>Needs a frontier-tier model: on a lighter one the spec is read as context, not as instructions.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-stitch-in" aria-labelledby="dl-stitch-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">444 B</span><span class="dl-file">DESIGN.md</span><span class="dl-size">494 KB</span></div></div></div></div></div>
-          <div class="card dl-card" id="dl-agents"><div class="dl-main"><div class="dl-eyebrow">Repo root</div><h3 class="dl-title">AGENTS.md</h3><p class="dl-desc">The open agent-rules file: Codex, Copilot, Cursor and Devin read it at the repo root.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-agents.zip" download>amaca-agents.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="AGENTS.md: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-agents-how-tab" aria-selected="true" aria-controls="dl-agents-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-agents-in-tab" aria-selected="false" aria-controls="dl-agents-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-agents-how" aria-labelledby="dl-agents-how-tab"><ol class="dl-steps"><li>No AGENTS.md yet: put it at the repo root. Already have one: paste Amaca's under its own <code>## Amaca</code> heading; the nearest AGENTS.md to a file wins, so a copy in a subfolder covers only that folder.</li><li><b>Aider</b>: add <code>read: AGENTS.md</code> to <code>.aider.conf.yml</code>. <b>Claude Code</b> does not read AGENTS.md: use the Claude bundle, or <code>@AGENTS.md</code> in your CLAUDE.md.</li><li>Keep <code>DESIGN.md</code> and <code>tokens.css</code> beside it.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-agents-in" aria-labelledby="dl-agents-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">693 B</span><span class="dl-file">AGENTS.md</span><span class="dl-size">18 KB</span><span class="dl-file">DESIGN.md</span><span class="dl-size">494 KB</span><span class="dl-file">tokens.css</span><span class="dl-size">16 KB</span></div></div></div></div></div>
-          <div class="card dl-card" id="dl-ide"><div class="dl-main"><div class="dl-eyebrow">IDE</div><h3 class="dl-title">Cursor · Copilot · Codex</h3><p class="dl-desc">Scoped rules: amaca-core always on, amaca-html and amaca-react on the files they govern, the Copilot mirror and the agent skill unpacked.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-ide.zip" download>amaca-ide.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Cursor · Copilot · Codex: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-ide-how-tab" aria-selected="true" aria-controls="dl-ide-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-ide-in-tab" aria-selected="false" aria-controls="dl-ide-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-ide-how" aria-labelledby="dl-ide-how-tab"><ol class="dl-steps"><li>Unzip at the repo root: <code>.cursor/rules/</code> for Cursor, <code>.github/</code> for Copilot, <code>.agents/skills/</code> for Codex.</li><li>AGENTS.md goes at the root only if you have none; otherwise paste it under <code>## Amaca</code> in yours.</li><li><b>Continue</b>: copy <code>.cursor/rules/amaca-core.mdc</code> into <code>.continue/rules/amaca.md</code>; it keeps its frontmatter.</li><li>Needs a frontier-tier model: on a lighter one the spec is read as context, not as instructions.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-ide-in" aria-labelledby="dl-ide-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">1 KB</span><span class="dl-file">.cursor/rules/amaca-core.mdc</span><span class="dl-size">4 KB</span><span class="dl-file">.cursor/rules/amaca-html.mdc</span><span class="dl-size">3 KB</span><span class="dl-file">.cursor/rules/amaca-react.mdc</span><span class="dl-size">3 KB</span><span class="dl-file">.github/copilot-instructions.md</span><span class="dl-size">5 KB</span><span class="dl-file">.github/instructions/amaca-html.instructions.md</span><span class="dl-size">2 KB</span><span class="dl-file">.github/instructions/amaca-react.instructions.md</span><span class="dl-size">2 KB</span><span class="dl-file">.agents/skills/amaca-frontend/ · 9 files</span><span class="dl-size">627 KB</span><span class="dl-file">AGENTS.md</span><span class="dl-size">18 KB</span><span class="dl-file">DESIGN.md</span><span class="dl-size">494 KB</span><span class="dl-file">tokens.css</span><span class="dl-size">16 KB</span></div></div></div></div></div>
+          <div class="card dl-card" id="dl-stitch"><div class="dl-main"><div class="dl-eyebrow">Google · Stitch</div><h3 class="dl-title">Google design.md</h3><p class="dl-desc">The spec in the Google Labs design.md standard, for Stitch and any agent that reads it.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-stitch.zip" download>amaca-stitch.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Google design.md: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-stitch-how-tab" aria-selected="true" aria-controls="dl-stitch-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-stitch-in-tab" aria-selected="false" aria-controls="dl-stitch-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-stitch-how" aria-labelledby="dl-stitch-how-tab"><ol class="dl-steps"><li>In your Stitch project, import <code>DESIGN.md</code> as the project's design rules.</li><li>Needs a frontier-tier model: on a lighter one the spec is read as context, not as instructions.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-stitch-in" aria-labelledby="dl-stitch-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">444 B</span><span class="dl-file">DESIGN.md</span><span class="dl-size">511 KB</span></div></div></div></div></div>
+          <div class="card dl-card" id="dl-agents"><div class="dl-main"><div class="dl-eyebrow">Repo root</div><h3 class="dl-title">AGENTS.md</h3><p class="dl-desc">The open agent-rules file: Codex, Copilot, Cursor and Devin read it at the repo root.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-agents.zip" download>amaca-agents.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="AGENTS.md: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-agents-how-tab" aria-selected="true" aria-controls="dl-agents-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-agents-in-tab" aria-selected="false" aria-controls="dl-agents-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-agents-how" aria-labelledby="dl-agents-how-tab"><ol class="dl-steps"><li>No AGENTS.md yet: put it at the repo root. Already have one: paste Amaca's under its own <code>## Amaca</code> heading; the nearest AGENTS.md to a file wins, so a copy in a subfolder covers only that folder.</li><li><b>Aider</b>: add <code>read: AGENTS.md</code> to <code>.aider.conf.yml</code>. <b>Claude Code</b> does not read AGENTS.md: use the Claude bundle, or <code>@AGENTS.md</code> in your CLAUDE.md.</li><li>Keep <code>DESIGN.md</code> and <code>tokens.css</code> beside it.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-agents-in" aria-labelledby="dl-agents-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">693 B</span><span class="dl-file">AGENTS.md</span><span class="dl-size">18 KB</span><span class="dl-file">DESIGN.md</span><span class="dl-size">511 KB</span><span class="dl-file">tokens.css</span><span class="dl-size">16 KB</span></div></div></div></div></div>
+          <div class="card dl-card" id="dl-ide"><div class="dl-main"><div class="dl-eyebrow">IDE</div><h3 class="dl-title">Cursor · Copilot · Codex</h3><p class="dl-desc">Scoped rules: amaca-core always on, amaca-html and amaca-react on the files they govern, the Copilot mirror and the agent skill unpacked.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-ide.zip" download>amaca-ide.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Cursor · Copilot · Codex: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-ide-how-tab" aria-selected="true" aria-controls="dl-ide-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-ide-in-tab" aria-selected="false" aria-controls="dl-ide-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-ide-how" aria-labelledby="dl-ide-how-tab"><ol class="dl-steps"><li>Unzip at the repo root: <code>.cursor/rules/</code> for Cursor, <code>.github/</code> for Copilot, <code>.agents/skills/</code> for Codex.</li><li>AGENTS.md goes at the root only if you have none; otherwise paste it under <code>## Amaca</code> in yours.</li><li><b>Continue</b>: copy <code>.cursor/rules/amaca-core.mdc</code> into <code>.continue/rules/amaca.md</code>; it keeps its frontmatter.</li><li>Needs a frontier-tier model: on a lighter one the spec is read as context, not as instructions.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-ide-in" aria-labelledby="dl-ide-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">1 KB</span><span class="dl-file">.cursor/rules/amaca-core.mdc</span><span class="dl-size">4 KB</span><span class="dl-file">.cursor/rules/amaca-html.mdc</span><span class="dl-size">3 KB</span><span class="dl-file">.cursor/rules/amaca-react.mdc</span><span class="dl-size">3 KB</span><span class="dl-file">.github/copilot-instructions.md</span><span class="dl-size">5 KB</span><span class="dl-file">.github/instructions/amaca-html.instructions.md</span><span class="dl-size">2 KB</span><span class="dl-file">.github/instructions/amaca-react.instructions.md</span><span class="dl-size">2 KB</span><span class="dl-file">.agents/skills/amaca-frontend/ · 9 files</span><span class="dl-size">659 KB</span><span class="dl-file">AGENTS.md</span><span class="dl-size">18 KB</span><span class="dl-file">DESIGN.md</span><span class="dl-size">511 KB</span><span class="dl-file">tokens.css</span><span class="dl-size">16 KB</span></div></div></div></div></div>
           <div class="card dl-card" id="dl-chat"><div class="dl-main"><div class="dl-eyebrow">Chat</div><h3 class="dl-title">ChatGPT · Gemini · any chat</h3><p class="dl-desc">A self-contained paste-in, every token value and every component part inlined, no companion files.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-chat.zip" download>amaca-chat.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="ChatGPT · Gemini · any chat: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-chat-how-tab" aria-selected="true" aria-controls="dl-chat-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-chat-in-tab" aria-selected="false" aria-controls="dl-chat-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-chat-how" aria-labelledby="dl-chat-how-tab"><ol class="dl-steps"><li><b>ChatGPT</b>: a Project or a custom GPT, with <code>AI-INSTRUCTIONS.md</code> as its instructions.</li><li><b>Gemini</b>: Customize → Skills → Create → Create manually, and paste <code>AI-INSTRUCTIONS.md</code> as the instructions. Gems retire on 17 November 2026.</li><li><b>Any other chat</b>: attach the file and start with <i>Use this as the canonical reference for tokens, components and voice.</i></li><li>Needs a frontier-tier model: on a lighter one the spec is read as context, not as instructions.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-chat-in" aria-labelledby="dl-chat-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">771 B</span><span class="dl-file">AI-INSTRUCTIONS.md</span><span class="dl-size">17 KB</span></div></div></div></div></div>
           <div class="card dl-card" id="dl-appbuilder"><div class="dl-main"><div class="dl-eyebrow">Builders</div><h3 class="dl-title">v0 · Lovable · Base44 · Bolt</h3><p class="dl-desc">The same paste-in, for builders with no filesystem of yours.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-appbuilder.zip" download>amaca-appbuilder.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="v0 · Lovable · Base44 · Bolt: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-appbuilder-how-tab" aria-selected="true" aria-controls="dl-appbuilder-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-appbuilder-in-tab" aria-selected="false" aria-controls="dl-appbuilder-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-appbuilder-how" aria-labelledby="dl-appbuilder-how-tab"><ol class="dl-steps"><li>Paste <code>AI-INSTRUCTIONS.md</code> into the builder's instructions or knowledge.</li><li>Where it takes files, add <code>theme.css</code> from the Tailwind bundle as the project's foundation.</li><li>Describe the screen, not a mood: the tokens carry the look.</li><li>Needs a frontier-tier model: on a lighter one the spec is read as context, not as instructions.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-appbuilder-in" aria-labelledby="dl-appbuilder-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">598 B</span><span class="dl-file">AI-INSTRUCTIONS.md</span><span class="dl-size">17 KB</span></div></div></div></div></div>
           <div class="card dl-card" id="dl-tailwind"><div class="dl-main"><div class="dl-eyebrow">Tailwind</div><h3 class="dl-title">Tailwind v4 @theme</h3><p class="dl-desc">Every token as a @theme block: bg-primary-500, p-4, rounded-lg.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-tailwind.zip" download>amaca-tailwind.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Tailwind v4 @theme: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-tailwind-how-tab" aria-selected="true" aria-controls="dl-tailwind-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-tailwind-in-tab" aria-selected="false" aria-controls="dl-tailwind-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-tailwind-how" aria-labelledby="dl-tailwind-how-tab"><ol class="dl-steps"><li><code>npm install amaca-design</code>, or copy both files into your styles.</li><li>In your entry CSS: <code>@import "tailwindcss";</code> then <code>@import "amaca-design/theme.css";</code>, which brings tokens.css.</li><li>A typo such as <code>bg-primary-550</code> produces nothing: the scale is closed.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-tailwind-in" aria-labelledby="dl-tailwind-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">517 B</span><span class="dl-file">theme.css</span><span class="dl-size">7 KB</span><span class="dl-file">tokens.css</span><span class="dl-size">16 KB</span></div></div></div></div></div>
-          <div class="card dl-card" id="dl-css"><div class="dl-main"><div class="dl-eyebrow">React / CSS</div><h3 class="dl-title">Raw CSS variables</h3><p class="dl-desc">tokens.css (variables and reset) and components.css: var(--token) everywhere, no build step.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-react-css.zip" download>amaca-react-css.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Raw CSS variables: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-css-how-tab" aria-selected="true" aria-controls="dl-css-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-css-in-tab" aria-selected="false" aria-controls="dl-css-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-css-how" aria-labelledby="dl-css-how-tab"><ol class="dl-steps"><li>Load <code>tokens.css</code> first, then <code>components.css</code>.</li><li>Write the canonical classes (<code>.btn-primary</code>, <code>.card</code>, <code>.field</code>) and <code>var(--token)</code> for every value.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-css-in" aria-labelledby="dl-css-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">448 B</span><span class="dl-file">tokens.css</span><span class="dl-size">16 KB</span><span class="dl-file">components.css</span><span class="dl-size">216 KB</span></div></div></div></div></div>
+          <div class="card dl-card" id="dl-css"><div class="dl-main"><div class="dl-eyebrow">React / CSS</div><h3 class="dl-title">Raw CSS variables</h3><p class="dl-desc">tokens.css (variables and reset) and components.css: var(--token) everywhere, no build step.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-react-css.zip" download>amaca-react-css.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="Raw CSS variables: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-css-how-tab" aria-selected="true" aria-controls="dl-css-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-css-in-tab" aria-selected="false" aria-controls="dl-css-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-css-how" aria-labelledby="dl-css-how-tab"><ol class="dl-steps"><li>Load <code>tokens.css</code> first, then <code>components.css</code>.</li><li>Write the canonical classes (<code>.btn-primary</code>, <code>.card</code>, <code>.field</code>) and <code>var(--token)</code> for every value.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-css-in" aria-labelledby="dl-css-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">448 B</span><span class="dl-file">tokens.css</span><span class="dl-size">16 KB</span><span class="dl-file">components.css</span><span class="dl-size">220 KB</span></div></div></div></div></div>
           <div class="card dl-card" id="dl-dtcg"><div class="dl-main"><div class="dl-eyebrow">DTCG</div><h3 class="dl-title">DTCG pipeline</h3><p class="dl-desc">Every token as W3C DTCG JSON, with what each one is for, for Style Dictionary, Tokens Studio and any DTCG build.</p><a class="btn btn-primary btn-sm" href="https://raw.githubusercontent.com/angelomacaione/amaca-design/main/downloads/zips/amaca-dtcg.zip" download>amaca-dtcg.zip</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="DTCG pipeline: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-dtcg-how-tab" aria-selected="true" aria-controls="dl-dtcg-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-dtcg-in-tab" aria-selected="false" aria-controls="dl-dtcg-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-dtcg-how" aria-labelledby="dl-dtcg-how-tab"><ol class="dl-steps"><li>Feed <code>tokens.dtcg.json</code> to your token build and transform to any target.</li><li>Gradients, fluid type and em tracking carry their CSS in <code>$extensions.amaca</code> or as a CSS string: DTCG cannot hold them.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-dtcg-in" aria-labelledby="dl-dtcg-in-tab" hidden><div class="dl-files"><span class="dl-file">README.md</span><span class="dl-size">496 B</span><span class="dl-file">tokens.dtcg.json</span><span class="dl-size">44 KB</span></div></div></div></div></div>
-          <div class="card dl-card" id="dl-npm"><div class="dl-main"><div class="dl-eyebrow">npm · CDN</div><h3 class="dl-title">The whole system, versioned</h3><p class="dl-desc">The package: tokens, components, the Tailwind theme, the DTCG file and the spec.</p><a class="btn btn-primary btn-sm" href="https://www.npmjs.com/package/amaca-design" target="_blank" rel="noopener">npm · amaca-design</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="The whole system, versioned: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-npm-how-tab" aria-selected="true" aria-controls="dl-npm-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-npm-in-tab" aria-selected="false" aria-controls="dl-npm-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-npm-how" aria-labelledby="dl-npm-how-tab"><ol class="dl-steps"><li><code>npm install amaca-design</code>, then import <code>amaca-design/tokens.css</code> before <code>amaca-design/components.css</code>.</li><li>No install: link the same two files from <code>cdn.jsdelivr.net/npm/amaca-design@6/</code>.</li><li>Satoshi loads from www.amaca.design: its files are not in the package.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-npm-in" aria-labelledby="dl-npm-in-tab" hidden><div class="dl-files"><span class="dl-file">DESIGN.md</span><span class="dl-size">494 KB</span><span class="dl-file">LICENSE</span><span class="dl-size">1 KB</span><span class="dl-file">THIRD-PARTY-NOTICES.md</span><span class="dl-size">5 KB</span><span class="dl-file">components.css</span><span class="dl-size">216 KB</span><span class="dl-file">theme.css</span><span class="dl-size">7 KB</span><span class="dl-file">tokens.css</span><span class="dl-size">16 KB</span><span class="dl-file">tokens.dtcg.json</span><span class="dl-size">44 KB</span><span class="dl-file">package.json</span><span class="dl-size"></span><span class="dl-file">README.md</span><span class="dl-size"></span></div></div></div></div></div>
+          <div class="card dl-card" id="dl-npm"><div class="dl-main"><div class="dl-eyebrow">npm · CDN</div><h3 class="dl-title">The whole system, versioned</h3><p class="dl-desc">The package: tokens, components, the Tailwind theme, the DTCG file and the spec.</p><a class="btn btn-primary btn-sm" href="https://www.npmjs.com/package/amaca-design" target="_blank" rel="noopener">npm · amaca-design</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="The whole system, versioned: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-npm-how-tab" aria-selected="true" aria-controls="dl-npm-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-npm-in-tab" aria-selected="false" aria-controls="dl-npm-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-npm-how" aria-labelledby="dl-npm-how-tab"><ol class="dl-steps"><li><code>npm install amaca-design</code>, then import <code>amaca-design/tokens.css</code> before <code>amaca-design/components.css</code>.</li><li>No install: link the same two files from <code>cdn.jsdelivr.net/npm/amaca-design@6/</code>.</li><li>Satoshi loads from www.amaca.design: its files are not in the package.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-npm-in" aria-labelledby="dl-npm-in-tab" hidden><div class="dl-files"><span class="dl-file">DESIGN.md</span><span class="dl-size">511 KB</span><span class="dl-file">LICENSE</span><span class="dl-size">1 KB</span><span class="dl-file">THIRD-PARTY-NOTICES.md</span><span class="dl-size">5 KB</span><span class="dl-file">components.css</span><span class="dl-size">220 KB</span><span class="dl-file">theme.css</span><span class="dl-size">7 KB</span><span class="dl-file">tokens.css</span><span class="dl-size">16 KB</span><span class="dl-file">tokens.dtcg.json</span><span class="dl-size">44 KB</span><span class="dl-file">package.json</span><span class="dl-size"></span><span class="dl-file">README.md</span><span class="dl-size"></span></div></div></div></div></div>
           <div class="card dl-card" id="dl-shadcn"><div class="dl-main"><div class="dl-eyebrow">shadcn</div><h3 class="dl-title">One component at a time</h3><p class="dl-desc">A registry item per component: its CSS, an example and its contract in meta.amaca.</p><a class="btn btn-primary btn-sm" href="https://www.amaca.design/r/registry.json" target="_blank" rel="noopener">registry.json</a></div><div class="dl-side"><div class="segmented segmented-fill" role="tablist" aria-label="One component at a time: install or contents" data-segmented><button type="button" class="segmented-item" role="tab" id="dl-shadcn-how-tab" aria-selected="true" aria-controls="dl-shadcn-how"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.56 6.61l2.06 0l0-2.06l-2.4-2.4a4.12 4.12 0 0 1 5.49 5.49l4.12 4.12a1.46 1.46 0 0 1-2.06 2.06l-4.12-4.12a4.12 4.12 0 0 1-5.49-5.49l2.4 2.4"/></svg>How to install</button><button type="button" class="segmented-item" role="tab" id="dl-shadcn-in-tab" aria-selected="false" aria-controls="dl-shadcn-in" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>What&rsquo;s inside</button><span class="segmented-thumb" aria-hidden="true"></span></div><div class="dl-panels"><div class="segmented-panel is-in" role="tabpanel" id="dl-shadcn-how" aria-labelledby="dl-shadcn-how-tab"><ol class="dl-steps"><li><code>npx shadcn add https://www.amaca.design/r/button.json</code> writes the component's CSS and example, with the tokens and the components it uses.</li><li>No React and no components.json needed. The index is <code>/r/registry.json</code>.</li></ol></div><div class="segmented-panel" role="tabpanel" id="dl-shadcn-in" aria-labelledby="dl-shadcn-in-tab" hidden><div class="dl-files"><span class="dl-file">styles/amaca/&lt;name&gt;.css</span><span class="dl-size"></span><span class="dl-file">components/amaca/&lt;name&gt;.html</span><span class="dl-size"></span><span class="dl-file">the contract, in meta.amaca</span><span class="dl-size"></span></div></div></div></div></div>
           </div>
           <!-- downloads:end -->
@@ -443,11 +453,11 @@ the mark is an animated SVG, one vector file describing every rotation and every
             </div>
             <div class="card" style="padding:var(--s-6);display:flex;flex-direction:column;gap:var(--s-3)">
               <div style="font-family:var(--font-sans);font-size:var(--t-micro);letter-spacing:var(--tr-label);color:var(--primary-400)">VERSIONING — SKILL</div>
-              <p style="color:var(--text-muted);line-height:var(--lh-loose);margin:0;font-size:var(--t-body)">Decoupled from spec version. The skill's own SemVer covers workflow changes — new posture rules, verification checks, deploy targets. v1.5.2 re-bundles on spec v6.2.0 — multi-target across HTML, React, and Figma — and since v1.2.0 it verifies its own output before handing it over. The in-canvas Figma skill (amaca-figma) versions separately.</p>
+              <p style="color:var(--text-muted);line-height:var(--lh-loose);margin:0;font-size:var(--t-body)">Decoupled from spec version. The skill's own SemVer covers workflow changes — new posture rules, verification checks, deploy targets. v1.6.0 checks line breaks and joined words too — multi-target across HTML, React, and Figma — and since v1.2.0 it verifies its own output before handing it over. The in-canvas Figma skill (amaca-figma) versions separately.</p>
               <div style="display:flex;align-items:center;gap:var(--s-3);margin-top:auto;padding-top:var(--s-3);border-top:var(--bw-1) solid var(--border-subtle);font-family:var(--font-sans);font-size:var(--t-micro);letter-spacing:var(--tr-label);color:var(--text-muted);flex-wrap:wrap;row-gap:var(--s-2)">
-                <span>CURRENT · <span style="color:var(--text)">v1.5.2</span></span>
+                <span>CURRENT · <span style="color:var(--text)">v1.6.0</span></span>
                 <span style="color:var(--obsidian-600)">→</span>
-                <span>NEXT · <span style="color:var(--text)">v1.6</span></span>
+                <span>NEXT · <span style="color:var(--text)">v1.7</span></span>
               </div>
             </div>
             <div class="card" style="padding:var(--s-6);display:flex;flex-direction:column;gap:var(--s-3)">
@@ -556,7 +566,7 @@ the mark is an animated SVG, one vector file describing every rotation and every
         <div class="usage"><div class="usage-col"><div class="hd">Use it when</div><ul><li>Long-form text left-aligned, at most 80 characters per line.</li></ul></div><div class="usage-col"><div class="hd">Use something else when</div><ul><li>Body text centred or wider than 80 characters → left-align it and cap the measure.</li></ul></div></div>
         <div class="subsection">
           <div class="subsection-head"><h2 class="subsection-title">Display scale</h2><span class="subsection-num">§ 02.1</span></div>
-          <p class="subsection-desc">The display end of the scale, display to h6, one Swatch type tile each (§ 3.36): the sample in its class at full size, cropped at the end of the line, then size / leading / tracking and weight. Negative tracking is part of the voice at this size, not a tweak.</p>
+          <p class="subsection-desc">The display end of the scale, display to h6, one Swatch type tile each (§ 3.36): the sample in its class at full size, cropped at the end of the line, then size / leading / tracking and weight. Negative tracking is part of the voice at this size, not a tweak. A heading is text, not a component: write the element and set it with the tokens of its tile. In a dashboard the page title, still an h1, is set at <code>--t-h3</code>, its h2 at <code>--t-h5</code> and its h3 at <code>--t-h6</code>.</p>
           <div class="swatch-list">
             <div class="swatch-tile swatch-tile-type" data-type="display"><div class="swatch-tile-fill"><p class="ty-display swatch-type-sample">Reshape.</p></div><div class="swatch-tile-meta"><span class="swatch-tile-name">Display</span><span class="swatch-tile-hex">--t-display</span><span class="swatch-tile-hex">112 / 1.05 / -4%</span><span class="swatch-tile-role">Marketing hero only · Black 900</span></div></div>
             <div class="swatch-tile swatch-tile-type" data-type="h1"><div class="swatch-tile-fill"><p class="ty-h1 swatch-type-sample">Design that compounds.</p></div><div class="swatch-tile-meta"><span class="swatch-tile-name">Heading 1</span><span class="swatch-tile-hex">--t-h1</span><span class="swatch-tile-hex">76 / 1.05 / -4%</span><span class="swatch-tile-role">Page title (one per page) · Bold 700</span></div></div>
@@ -702,7 +712,7 @@ the mark is an animated SVG, one vector file describing every rotation and every
       <section class="section" id="motion">
         <div class="page-header">
           <div class="page-eyebrow">§ 06 · Foundations / Motion</div>
-          <h1 class="page-title">Motion is <span class="accent">feedback, not decoration.</span></h1>
+          <h1 class="page-title">Motion is feedback, <span class="accent">not decoration.</span></h1>
           <p class="page-lede">Six durations, five easings. Decel for entrances, Soft for reading entrances, Accel for exits, Ease in-out for state changes, Spring for playful reveals, Draw for data reveals.</p>
         </div>
         <div class="subsection">
@@ -867,6 +877,9 @@ the mark is an animated SVG, one vector file describing every rotation and every
               <tr><td>Stepper</td><td>reveal</td><td class="muted">dot scale 0→1 (spatial) · fade (effect)</td><td><code>--d-slow</code> · <code>--ease-spring</code> for scale, <code>--ease-decel</code> for opacity · 500ms + <code>--d-instant</code> per step</td><td class="muted">instant</td></tr>
               <tr><td>Stepper</td><td>reveal</td><td class="muted">text rise 8px (spatial) · fade (effect)</td><td><code>--d-slow</code> · <code>--ease-decel</code> · 500ms + <code>--d-instant</code> per step</td><td class="muted">instant</td></tr>
               <tr><td>Stepper</td><td>reveal</td><td class="muted">connector draw, done or dashed (spatial) · appear (effect)</td><td><code>--d-slow</code> · <code>--ease-decel</code> · 600ms + <code>--d-instant</code> per step; appears on <code>--d-quick</code></td><td class="muted">instant</td></tr>
+              <tr><td>Stepper</td><td>step forward</td><td class="muted">connector scale 0→1 from the dot it leaves (spatial)</td><td><code>--d-base</code> · <code>--ease-standard</code></td><td class="muted">instant</td></tr>
+              <tr><td>Stepper</td><td>step back</td><td class="muted">connector scale 1→0 into that dot (spatial)</td><td><code>--d-base</code> · <code>--ease-standard</code></td><td class="muted">instant</td></tr>
+              <tr><td>Stepper</td><td>step change</td><td class="muted">dot size (spatial) · gradient, number ⇄ check, ring, text colours (effect)</td><td><code>--d-quick</code> · <code>--ease-standard</code></td><td class="muted">instant</td></tr>
               <tr><td>Stepper</td><td>current (loop)</td><td class="muted">ring scale 1→1.33 (spatial) · fade (effect)</td><td>2400ms · <code>--ease-standard</code> · infinite</td><td class="muted">still ring</td></tr>
               <tr><td>Progress</td><td>reveal · value change</td><td class="muted">fill draw (spatial)</td><td><code>--d-scene</code> · <code>--ease-decel</code> · 700ms (7 × <code>--d-instant</code>) on reveal</td><td class="muted">instant — at its value</td></tr>
               <tr><td>Navigation · top bar</td><td>item hover / press</td><td class="muted">color (effect)</td><td><code>--d-quick</code> · <code>--ease-standard</code></td><td class="muted">instant</td></tr>
@@ -3106,7 +3119,7 @@ the mark is an animated SVG, one vector file describing every rotation and every
         <div class="subsection">
           <div class="subsection-head"><h2 class="subsection-title">Rules</h2><span class="subsection-num">§ 19.2</span></div>
           <p class="subsection-desc">What the contract holds the badge to, word for word from its section of DESIGN.md.</p>
-          <!-- rules:badge --><ul class="page-rules"><li><strong>The badge's own register.</strong> <code>--t-small</code>, weight 500, <code>--tr-snug</code>; padding <code>--s-2</code> <code>--s-4</code>, gap <code>--s-1</code>; corner <code>--r-md</code>. Line height and case come from the context. It is taller than the Chip on purpose: the badge reports, the chip is handled.</li><li><strong>A tint is a hue at two strengths</strong>, a fill and an edge, text on the full token. The variants use the Chip's pair, <code>--tint-fill</code> / <code>--tint-edge</code>. The default's deep hue, <code>--tertiary-500</code>, uses the heavier <code>--tint-fill-deep</code> / <code>--tint-edge-deep</code>. Never a hand-written rgba.</li><li><strong>One line, always.</strong> A badge never wraps (<code>white-space: nowrap</code>) and never shrinks in a flex row (<code>flex: none</code>): when room runs out, the text beside it wraps instead.</li><li><strong>The dot</strong> (<code>.dot</code>, <code>--s-1</code> square, <code>--r-full</code>, <code>currentColor</code>) leads every status badge. The solid badge carries none.</li><li><strong>The solid badge takes the light label</strong>, <code>--obsidian-050</code> on <code>--primary-500</code>: the second ratified exception of § 6.3, bounded like the first.</li><li><strong>States: § 3.0.1.</strong> <code>default</code> only: a badge is static — no hover, no focus. If it needs one, it is a button or a chip.</li></ul><!-- /rules:badge -->
+          <!-- rules:badge --><ul class="page-rules"><li><strong>The badge's own register.</strong> <code>--t-small</code>, weight 500, <code>--tr-snug</code>; padding <code>--s-2</code> <code>--s-4</code>, gap <code>--s-1</code>; corner <code>--r-md</code>. Line height and case come from the context. It is taller than the Chip on purpose: the badge reports, the chip is handled.</li><li><strong>A tint is a hue at two strengths</strong>, a fill and an edge, text on the full token. The variants use the Chip's pair, <code>--tint-fill</code> / <code>--tint-edge</code>. The default's deep hue, <code>--tertiary-500</code>, uses the heavier <code>--tint-fill-deep</code> / <code>--tint-edge-deep</code>. Never a hand-written rgba.</li><li><strong>One line, always.</strong> A badge never wraps (<code>white-space: nowrap</code>) and never shrinks in a flex row (<code>flex: none</code>): when room runs out, the text beside it wraps instead.</li><li><strong>The dot</strong> (<code>.dot</code>, <code>--s-1</code> square, <code>--r-full</code>, <code>currentColor</code>) leads every status badge. The solid badge and the text badge carry none.</li><li><strong>The solid badge takes the light label</strong>, <code>--obsidian-050</code> on <code>--primary-500</code>: the second ratified exception of § 6.3, bounded like the first.</li><li><strong>Text only, inside a card or a table cell (v6.3.0).</strong> <code>.badge-text</code> joins a status badge (<code>badge badge-text badge-success</code>) and takes its fill, edge and padding away: a pill in a table cell sets the status 16px in from the column it belongs to. It keeps the hue and takes the label register of <code>.card-meta</code>: <code>--t-micro</code>, uppercase, <code>--tr-label</code>. Every hue holds 4.5 : 1 on a card, a table and the page; the lowest is danger, 5.7 : 1 on a card. The word carries the state, so it is never left to the colour. Not in a sentence, where 10px uppercase breaks the line, and not with the solid badge, whose fill is its meaning.</li><li><strong>States: § 3.0.1.</strong> <code>default</code> only: a badge is static — no hover, no focus. If it needs one, it is a button or a chip.</li></ul><!-- /rules:badge -->
         </div>
 
         <div class="subsection">
@@ -3121,11 +3134,28 @@ the mark is an animated SVG, one vector file describing every rotation and every
             <span class="badge badge-danger"><span class="dot"></span>Blocker</span>
             <span class="badge"><span class="dot"></span>Archive</span>
             <span class="badge badge-info"><span class="dot"></span>Info</span>
+            <span class="badge badge-text badge-success">Shipped</span>
           </div>
         </div>
 
         <div class="subsection">
-          <div class="subsection-head"><h2 class="subsection-title">In context</h2><span class="subsection-num">§ 19.4</span></div>
+          <div class="subsection-head"><h2 class="subsection-title">Text only</h2><span class="subsection-num">§ 19.4</span></div>
+          <p class="subsection-desc">Inside a card or a table cell the status drops the pill and lines up with the text around it. <code>.badge-text</code> joins any status badge and keeps its hue.</p>
+          <div class="grid grid-2" style="gap:var(--s-5);align-items:start">
+            <article class="card"><div class="card-meta"><span>CS-022 · 2026</span><span class="badge badge-text badge-success">Shipped</span></div><h3>Harbour · booking flow</h3><p>Four steps became two. Live in six ports.</p></article>
+            <table class="table">
+              <thead><tr><th>Environment</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Production</td><td><span class="badge badge-text badge-success">Shipped</span></td></tr>
+                <tr><td>Staging</td><td><span class="badge badge-text badge-warn">Pending</span></td></tr>
+                <tr><td>Preview</td><td><span class="badge badge-text badge-danger">Blocker</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-head"><h2 class="subsection-title">In context</h2><span class="subsection-num">§ 19.5</span></div>
           <p class="subsection-desc">Badges in running context — rows, cards, headers — where they annotate a noun rather than announce a state.</p>
           <div class="card" style="padding:var(--s-6)">
             <div style="display:flex;align-items:center;justify-content:space-between;padding:var(--s-4) 0;border-bottom:var(--bw-1) solid var(--border-subtle)"><div><div style="font-weight:var(--fw-bold);font-size:var(--t-body)">Arc Automotive HMI</div><div class="ty-small" style="margin-top:var(--s-0-5)">2024–2025 · 18 months</div></div><span class="badge badge-success"><span class="dot"></span>Shipped</span></div>
@@ -3135,7 +3165,7 @@ the mark is an animated SVG, one vector file describing every rotation and every
         </div>
 
         <div class="subsection">
-          <div class="subsection-head"><h2 class="subsection-title">Do / Don't</h2><span class="subsection-num">§ 19.5</span></div>
+          <div class="subsection-head"><h2 class="subsection-title">Do / Don't</h2><span class="subsection-num">§ 19.6</span></div>
           <p class="subsection-desc">A badge is a label read at a glance; it holds its line.</p>
           <div class="do-dont">
             <div class="do">
@@ -3145,6 +3175,16 @@ the mark is an animated SVG, one vector file describing every rotation and every
             <div class="dont">
               <div class="hd"><span>✕</span>Don't</div>
               <p>Let it break onto two lines. When room runs out the text beside it wraps; the badge never does.</p>
+            </div>
+          </div>
+          <div class="do-dont">
+            <div class="do">
+              <div class="hd"><span>✓</span>Do</div>
+              <p>Use the text badge in a card or a table cell, where the status lines up with the text around it.</p>
+            </div>
+            <div class="dont">
+              <div class="hd"><span>✕</span>Don't</div>
+              <p>Put it in the middle of a sentence, or mix it with the pill in one column.</p>
             </div>
           </div>
         </div>
@@ -3339,6 +3379,7 @@ button.chip:disabled{
   color:var(<b>--primary-400</b>);
 }
 .alert-title{
+  text-wrap:balance;
   grid-column:2;
   grid-row:1;
   font-weight:var(<b>--fw-bold</b>);
@@ -3468,6 +3509,7 @@ button.chip:disabled{
   color:var(<b>--primary-400</b>);
 }
 .toast-title{
+  text-wrap:balance;
   grid-column:2;
   grid-row:1;
   font-weight:var(<b>--fw-bold</b>);
@@ -4202,6 +4244,7 @@ button.chip:disabled{
   margin-bottom:var(<b>--s-4</b>);
 }
 .modal-title{
+  text-wrap:balance;
   margin:0;
   font-size:var(<b>--t-h6</b>);
   font-weight:var(<b>--fw-bold</b>);
@@ -4360,6 +4403,7 @@ button.chip:disabled{
   margin-bottom:var(<b>--s-3</b>);
 }
 .popover-title{
+  text-wrap:balance;
   margin:0;
   font-size:var(<b>--t-body</b>);
   font-weight:var(<b>--fw-bold</b>);
@@ -4485,6 +4529,7 @@ button.chip:disabled{
   padding:var(<b>--pad</b>) var(<b>--pad</b>) var(<b>--s-4</b>);
 }
 .drawer-title{
+  text-wrap:balance;
   margin:0;
   font-size:var(<b>--t-h6</b>);
   font-weight:var(<b>--fw-bold</b>);
@@ -4645,9 +4690,9 @@ button.chip:disabled{
         <div class="page-header">
           <div class="page-eyebrow">§ 30 · Navigation / Navigation</div>
           <h1 class="page-title">Wayfinding, <span class="accent">un-decorated.</span></h1>
-          <p class="page-lede">Top nav for marketing. Sidebar nav for dense documentation (this system uses its own). Breadcrumbs in the label register — always.</p>
+          <p class="page-lede">Top nav for marketing. Sidebar nav for apps, dashboards and documentation (this system uses its own). Breadcrumbs in the label register — always.</p>
         </div>
-        <div class="usage"><div class="usage-col"><div class="hd">Use it when</div><ul><li>The sidebar for documentation; the top bar for marketing.</li><li>The sidebar when there are more than five destinations.</li></ul></div><div class="usage-col"><div class="hd">Use something else when</div><ul><li>A linear journey with an order → Stepper.</li></ul></div></div>
+        <div class="usage"><div class="usage-col"><div class="hd">Use it when</div><ul><li>The sidebar for an app, a dashboard or documentation; the top bar for a marketing site.</li><li>The sidebar when there are more than five destinations.</li></ul></div><div class="usage-col"><div class="hd">Use something else when</div><ul><li>A linear journey with an order → Stepper.</li></ul></div></div>
         <div class="subsection">
           <div class="subsection-head"><h2 class="subsection-title">Anatomy and code</h2><span class="subsection-num">§ 30.1</span></div>
           <p class="subsection-desc">The top bar and the sidebar, each leaning on its edge, part by part, with the tokens that draw each part. Switch to Code for its HTML and the rules of components.css that draw it, ready to copy or download.</p>
@@ -5432,7 +5477,7 @@ button.chip:disabled{
         <div class="subsection">
           <div class="subsection-head"><h2 class="subsection-title">Anatomy and code</h2><span class="subsection-num">§ 35.1</span></div>
           <p class="subsection-desc">The stepper, part by part, with the tokens that draw each part. Switch to Code for its HTML and the rules of components.css that draw it, ready to copy or download.</p>
-          <!-- kit:stepper --><div class="kit" data-kit="stepper" data-kit-file="amaca-stepper.html"><div class="kit-stage" inert><nav class="stepper stepper-vertical" aria-label="Checkout"><ol class="stepper-list"><li class="stepper-step is-done"><span class="stepper-dot"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg></span><span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only">Completed: </span>Cart</span><span class="stepper-meta">Done</span></span></li><li class="stepper-step" aria-current="step"><span class="stepper-dot">2</span><span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only">Current: </span>Payment</span><span class="stepper-meta">Now</span></span></li><li class="stepper-step"><span class="stepper-dot">3</span><span class="stepper-text"><span class="stepper-label">Review</span><span class="stepper-meta">Next</span></span></li></ol></nav></div><div class="kit-panel"><div class="kit-head"><div class="segmented" role="tablist" aria-label="Anatomy or code" data-segmented><button type="button" class="segmented-item" role="tab" id="kit-stepper-anatomy-tab" aria-selected="true" aria-controls="kit-stepper-anatomy"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>Anatomy</button><button type="button" class="segmented-item" role="tab" id="kit-stepper-code-tab" aria-selected="false" aria-controls="kit-stepper-code" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.75 5.25L2 8l2.75 2.75M11.25 5.25L14 8l-2.75 2.75M9 3l-2 10"/></svg>Code</button><span class="segmented-thumb" aria-hidden="true"></span></div></div><div class="segmented-panel kit-body is-in" role="tabpanel" id="kit-stepper-anatomy" aria-labelledby="kit-stepper-anatomy-tab"><div class="kit-part"><span class="kit-num">1</span><span class="kit-label">Dot</span><span class="kit-main">--obsidian-800 --bw-1 --obsidian-300 --r-full --stp-dot<span class="kit-sub">done --primary-500 · current --grad-progress --sh-glow --stp-cur</span></span></div><div class="kit-part"><span class="kit-num">2</span><span class="kit-label">Number</span><span class="kit-main">--text-muted --t-caption --fw-bold</span></div><div class="kit-part"><span class="kit-num">3</span><span class="kit-label">Pulse</span><span class="kit-main">--bw-1 --primary-500 --r-full</span></div><div class="kit-part"><span class="kit-num">4</span><span class="kit-label">Connector</span><span class="kit-main">--obsidian-300 --s-1 --s-2 --bw-2<span class="kit-sub">done --grad-progress</span></span></div><div class="kit-part"><span class="kit-num">5</span><span class="kit-label">Label</span><span class="kit-main">--text-muted --t-small --fw-regular<span class="kit-sub">done --text --fw-bold · current --primary-200 --fw-bold</span></span></div><div class="kit-part"><span class="kit-num">6</span><span class="kit-label">Meta</span><span class="kit-main">--text-muted --font-sans --t-micro --tr-label<span class="kit-sub">current --primary-200</span></span></div></div><div class="segmented-panel kit-body" role="tabpanel" id="kit-stepper-code" aria-labelledby="kit-stepper-code-tab" hidden><div class="kit-code-bar"><span class="kit-group">HTML · CSS</span><span class="kit-tools"><button type="button" class="btn btn-ghost btn-sm" data-kit-copy>Copy</button><button type="button" class="btn btn-ghost btn-sm" data-kit-download><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10M8 2.5v7M4.75 6.75L8 10l3.25-3.25"/></svg> Download</button></span></div><pre class="kit-code" data-kit-part="html">&lt;nav class=&quot;stepper stepper-vertical&quot; aria-label=&quot;Checkout&quot;&gt;&lt;ol class=&quot;stepper-list&quot;&gt;&lt;li class=&quot;stepper-step is-done&quot;&gt;&lt;span class=&quot;stepper-dot&quot;&gt;&lt;svg class=&quot;icon&quot; viewBox=&quot;0 0 16 16&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;&lt;path d=&quot;M3 8.5l3 3 7-7.5&quot;/&gt;&lt;/svg&gt;&lt;/span&gt;&lt;span class=&quot;stepper-text&quot;&gt;&lt;span class=&quot;stepper-label&quot;&gt;&lt;span class=&quot;stepper-sr-only&quot;&gt;Completed: &lt;/span&gt;Cart&lt;/span&gt;&lt;span class=&quot;stepper-meta&quot;&gt;Done&lt;/span&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;stepper-step&quot; aria-current=&quot;step&quot;&gt;&lt;span class=&quot;stepper-dot&quot;&gt;2&lt;/span&gt;&lt;span class=&quot;stepper-text&quot;&gt;&lt;span class=&quot;stepper-label&quot;&gt;&lt;span class=&quot;stepper-sr-only&quot;&gt;Current: &lt;/span&gt;Payment&lt;/span&gt;&lt;span class=&quot;stepper-meta&quot;&gt;Now&lt;/span&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;stepper-step&quot;&gt;&lt;span class=&quot;stepper-dot&quot;&gt;3&lt;/span&gt;&lt;span class=&quot;stepper-text&quot;&gt;&lt;span class=&quot;stepper-label&quot;&gt;Review&lt;/span&gt;&lt;span class=&quot;stepper-meta&quot;&gt;Next&lt;/span&gt;&lt;/span&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/nav&gt;</pre><pre class="kit-code" data-kit-part="css">.stepper{
+          <!-- kit:stepper --><div class="kit" data-kit="stepper" data-kit-file="amaca-stepper.html"><div class="kit-stage" inert><nav class="stepper stepper-vertical" aria-label="Checkout"><ol class="stepper-list"><li class="stepper-step is-done"><span class="stepper-dot"><span class="stepper-num">1</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span><span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only">Completed: </span>Cart</span><span class="stepper-meta">Done</span></span></li><li class="stepper-step" aria-current="step"><span class="stepper-dot"><span class="stepper-num">2</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span><span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only">Current: </span>Payment</span><span class="stepper-meta">Now</span></span></li><li class="stepper-step"><span class="stepper-dot"><span class="stepper-num">3</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span><span class="stepper-text"><span class="stepper-label">Review</span><span class="stepper-meta">Next</span></span></li></ol></nav></div><div class="kit-panel"><div class="kit-head"><div class="segmented" role="tablist" aria-label="Anatomy or code" data-segmented><button type="button" class="segmented-item" role="tab" id="kit-stepper-anatomy-tab" aria-selected="true" aria-controls="kit-stepper-anatomy"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>Anatomy</button><button type="button" class="segmented-item" role="tab" id="kit-stepper-code-tab" aria-selected="false" aria-controls="kit-stepper-code" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.75 5.25L2 8l2.75 2.75M11.25 5.25L14 8l-2.75 2.75M9 3l-2 10"/></svg>Code</button><span class="segmented-thumb" aria-hidden="true"></span></div></div><div class="segmented-panel kit-body is-in" role="tabpanel" id="kit-stepper-anatomy" aria-labelledby="kit-stepper-anatomy-tab"><div class="kit-part"><span class="kit-num">1</span><span class="kit-label">Dot</span><span class="kit-main">--obsidian-800 --bw-1 --obsidian-300 --r-full --stp-dot<span class="kit-sub">done --primary-500 · current --primary-500 --stp-cur</span></span></div><div class="kit-part"><span class="kit-num">2</span><span class="kit-label">Number</span><span class="kit-main">--text-muted --t-caption --fw-bold</span></div><div class="kit-part"><span class="kit-num">3</span><span class="kit-label">Pulse</span><span class="kit-main">--bw-1 --primary-500 --r-full</span></div><div class="kit-part"><span class="kit-num">4</span><span class="kit-label">Connector</span><span class="kit-main">--obsidian-300 --s-1 --s-2 --bw-2<span class="kit-sub">done --grad-progress</span></span></div><div class="kit-part"><span class="kit-num">5</span><span class="kit-label">Label</span><span class="kit-main">--text-muted --t-small --fw-regular<span class="kit-sub">done --text --fw-bold · current --primary-200 --fw-bold</span></span></div><div class="kit-part"><span class="kit-num">6</span><span class="kit-label">Meta</span><span class="kit-main">--text-muted --font-sans --t-micro --tr-label<span class="kit-sub">current --primary-200</span></span></div></div><div class="segmented-panel kit-body" role="tabpanel" id="kit-stepper-code" aria-labelledby="kit-stepper-code-tab" hidden><div class="kit-code-bar"><span class="kit-group">HTML · CSS</span><span class="kit-tools"><button type="button" class="btn btn-ghost btn-sm" data-kit-copy>Copy</button><button type="button" class="btn btn-ghost btn-sm" data-kit-download><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10M8 2.5v7M4.75 6.75L8 10l3.25-3.25"/></svg> Download</button></span></div><pre class="kit-code" data-kit-part="html">&lt;nav class=&quot;stepper stepper-vertical&quot; aria-label=&quot;Checkout&quot;&gt;&lt;ol class=&quot;stepper-list&quot;&gt;&lt;li class=&quot;stepper-step is-done&quot;&gt;&lt;span class=&quot;stepper-dot&quot;&gt;&lt;span class=&quot;stepper-num&quot;&gt;1&lt;/span&gt;&lt;svg class=&quot;icon&quot; viewBox=&quot;0 0 16 16&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;&lt;path d=&quot;M3 8.5l3 3 7-7.5&quot;/&gt;&lt;/svg&gt;&lt;span class=&quot;stepper-ring&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;stepper-text&quot;&gt;&lt;span class=&quot;stepper-label&quot;&gt;&lt;span class=&quot;stepper-sr-only&quot;&gt;Completed: &lt;/span&gt;Cart&lt;/span&gt;&lt;span class=&quot;stepper-meta&quot;&gt;Done&lt;/span&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;stepper-step&quot; aria-current=&quot;step&quot;&gt;&lt;span class=&quot;stepper-dot&quot;&gt;&lt;span class=&quot;stepper-num&quot;&gt;2&lt;/span&gt;&lt;svg class=&quot;icon&quot; viewBox=&quot;0 0 16 16&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;&lt;path d=&quot;M3 8.5l3 3 7-7.5&quot;/&gt;&lt;/svg&gt;&lt;span class=&quot;stepper-ring&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;stepper-text&quot;&gt;&lt;span class=&quot;stepper-label&quot;&gt;&lt;span class=&quot;stepper-sr-only&quot;&gt;Current: &lt;/span&gt;Payment&lt;/span&gt;&lt;span class=&quot;stepper-meta&quot;&gt;Now&lt;/span&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;stepper-step&quot;&gt;&lt;span class=&quot;stepper-dot&quot;&gt;&lt;span class=&quot;stepper-num&quot;&gt;3&lt;/span&gt;&lt;svg class=&quot;icon&quot; viewBox=&quot;0 0 16 16&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;&lt;path d=&quot;M3 8.5l3 3 7-7.5&quot;/&gt;&lt;/svg&gt;&lt;span class=&quot;stepper-ring&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;stepper-text&quot;&gt;&lt;span class=&quot;stepper-label&quot;&gt;Review&lt;/span&gt;&lt;span class=&quot;stepper-meta&quot;&gt;Next&lt;/span&gt;&lt;/span&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/nav&gt;</pre><pre class="kit-code" data-kit-part="css">.stepper{
   --stp-dot:var(<b>--s-6</b>);
   --stp-cur:var(<b>--s-8</b>);
   container-type:inline-size;
@@ -5463,19 +5508,29 @@ button.chip:disabled{
   background:repeating-linear-gradient(90deg,var(<b>--obsidian-300</b>) 0 var(<b>--s-1</b>),transparent var(<b>--s-1</b>) var(<b>--s-2</b>));
   transform:translateY(-50%);
 }
-.stepper-step:last-child::after{
-  display:none;
-}
-.stepper-step.is-done::after{
+.stepper-step::before{
+  content:&quot;&quot;;
+  position:absolute;
+  z-index:1;
+  top:calc(var(<b>--stp-cur</b>) / 2);
+  left:50%;
+  width:100%;
   height:var(<b>--bw-2</b>);
-  border:0;
   border-radius:var(<b>--r-xs</b>);
   background:var(<b>--grad-progress</b>);
   box-shadow:var(<b>--sh-glow-soft</b>);
+  transform:translateY(-50%) scaleX(0);
+  transform-origin:left;
+}
+.stepper-step.is-done::before{
+  transform:translateY(-50%) scaleX(1);
+}
+.stepper-step:last-child::before, .stepper-step:last-child::after{
+  display:none;
 }
 .stepper-dot{
   position:relative;
-  z-index:1;
+  z-index:2;
   flex-shrink:0;
   width:var(<b>--stp-dot</b>);
   height:var(<b>--stp-dot</b>);
@@ -5489,6 +5544,25 @@ button.chip:disabled{
   background:var(<b>--obsidian-800</b>);
   box-shadow:inset 0 0 0 var(<b>--bw-1</b>) var(<b>--obsidian-300</b>);
 }
+.stepper-dot &gt; *{
+  grid-area:1/1;
+}
+.stepper-step.is-done .stepper-num{
+  opacity:0;
+}
+.stepper-dot::before{
+  content:&quot;&quot;;
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-radius:inherit;
+  background:var(<b>--grad-progress</b>);
+  box-shadow:var(<b>--sh-glow</b>);
+  opacity:0;
+}
+.stepper-step[aria-current=&quot;step&quot;] .stepper-dot::before{
+  opacity:1;
+}
 .stepper-step.is-done .stepper-dot{
   background:var(<b>--primary-500</b>);
   box-shadow:none;
@@ -5498,12 +5572,31 @@ button.chip:disabled{
   width:var(<b>--stp-cur</b>);
   height:var(<b>--stp-cur</b>);
   margin:0;
-  background:var(<b>--grad-progress</b>);
-  box-shadow:var(<b>--sh-glow</b>);
+  background:var(<b>--primary-500</b>);
+  box-shadow:none;
   color:var(<b>--obsidian-950</b>);
   font-weight:var(<b>--fw-bold</b>);
 }
 .stepper-step[aria-current=&quot;step&quot;] .stepper-dot::after{
+  content:&quot;&quot;;
+  position:absolute;
+  inset:calc(-1 * var(<b>--s-1</b>));
+  border-radius:var(<b>--r-full</b>);
+  box-shadow:0 0 0 var(<b>--bw-1</b>) var(<b>--primary-500</b>);
+  animation:stepper-pulse 2400ms var(<b>--ease-standard</b>) infinite;
+}
+.stepper-step[aria-current=&quot;step&quot;] .stepper-dot:has(&gt; .stepper-ring)::after{
+  content:none;
+}
+.stepper-ring{
+  position:absolute;
+  inset:0;
+  opacity:0;
+}
+.stepper-step[aria-current=&quot;step&quot;] .stepper-ring{
+  opacity:1;
+}
+.stepper-ring::after{
   content:&quot;&quot;;
   position:absolute;
   inset:calc(-1 * var(<b>--s-1</b>));
@@ -5551,6 +5644,28 @@ button.chip:disabled{
 .stepper-step[aria-current=&quot;step&quot;] .stepper-meta{
   color:var(<b>--primary-200</b>);
 }
+.stepper:not([data-reveal]) .stepper-step::before{
+  transition:transform var(<b>--d-base</b>) var(<b>--ease-standard</b>);
+}
+.stepper:not([data-reveal]) .stepper-dot{
+  transition-property:width,height,margin,background-color,box-shadow,color;
+  transition-duration:var(<b>--d-quick</b>);
+  transition-timing-function:var(<b>--ease-standard</b>);
+}
+.stepper:not([data-reveal]) .stepper-dot::before, .stepper:not([data-reveal]) .stepper-dot &gt; *{
+  transition:opacity var(<b>--d-quick</b>) var(<b>--ease-standard</b>);
+}
+.stepper:not([data-reveal]) .stepper-label, .stepper:not([data-reveal]) .stepper-meta{
+  transition:color var(<b>--d-quick</b>) var(<b>--ease-standard</b>);
+}
+.stepper[data-reveal] .stepper-step::before{
+  opacity:0;
+}
+.stepper[data-reveal] .stepper-step.is-done::after{
+  border-radius:var(<b>--r-xs</b>);
+  background:var(<b>--grad-progress</b>);
+  box-shadow:var(<b>--sh-glow-soft</b>);
+}
 .stepper[data-reveal] .stepper-step::after{
   opacity:0;
   transform:translateY(-50%) scaleX(0);
@@ -5589,9 +5704,18 @@ button.chip:disabled{
   background:repeating-linear-gradient(180deg,var(<b>--obsidian-300</b>) 0 var(<b>--s-1</b>),transparent var(<b>--s-1</b>) var(<b>--s-2</b>));
   transform:translateX(-50%);
 }
-.stepper-vertical .stepper-step.is-done::after{
+.stepper-vertical .stepper-step::before{
+  left:calc(var(<b>--stp-cur</b>) / 2);
   width:var(<b>--bw-2</b>);
-  border:0;
+  height:calc(100% + var(<b>--s-8</b>));
+  background:linear-gradient(180deg,var(<b>--primary-200</b>),var(<b>--primary-500</b>));
+  transform:translateX(-50%) scaleY(0);
+  transform-origin:top;
+}
+.stepper-vertical .stepper-step.is-done::before{
+  transform:translateX(-50%) scaleY(1);
+}
+.stepper-vertical[data-reveal] .stepper-step.is-done::after{
   background:linear-gradient(180deg,var(<b>--primary-200</b>),var(<b>--primary-500</b>));
 }
 .stepper-vertical[data-reveal] .stepper-step::after{
@@ -5624,10 +5748,18 @@ button.chip:disabled{
     background:repeating-linear-gradient(180deg,var(<b>--obsidian-300</b>) 0 var(<b>--s-1</b>),transparent var(<b>--s-1</b>) var(<b>--s-2</b>));
     transform:translateX(-50%);
   }
-  .stepper-step.is-done::after{
+  .stepper-step::before{
+    left:calc(var(<b>--stp-cur</b>) / 2);
     width:var(<b>--bw-2</b>);
     height:calc(100% + var(<b>--s-8</b>));
-    border:0;
+    background:linear-gradient(180deg,var(<b>--primary-200</b>),var(<b>--primary-500</b>));
+    transform:translateX(-50%) scaleY(0);
+    transform-origin:top;
+  }
+  .stepper-step.is-done::before{
+    transform:translateX(-50%) scaleY(1);
+  }
+  .stepper[data-reveal] .stepper-step.is-done::after{
     background:linear-gradient(180deg,var(<b>--primary-200</b>),var(<b>--primary-500</b>));
   }
   .stepper[data-reveal] .stepper-step::after{
@@ -5650,7 +5782,10 @@ button.chip:disabled{
   .stepper-vertical[data-reveal] .stepper-step::after{
     transform:translateX(-50%);
   }
-  .stepper-step[aria-current=&quot;step&quot;] .stepper-dot::after{
+  .stepper:not([data-reveal]) .stepper-step::before, .stepper:not([data-reveal]) .stepper-dot, .stepper:not([data-reveal]) .stepper-dot::before, .stepper:not([data-reveal]) .stepper-dot &gt; *, .stepper:not([data-reveal]) .stepper-label, .stepper:not([data-reveal]) .stepper-meta{
+    transition:none;
+  }
+  .stepper-ring::after, .stepper-step[aria-current=&quot;step&quot;] .stepper-dot::after{
     animation:none;
     transform:none;
     opacity:var(<b>--opacity-disabled</b>);
@@ -5665,7 +5800,7 @@ button.chip:disabled{
         <div class="subsection">
           <div class="subsection-head"><h2 class="subsection-title">Rules</h2><span class="subsection-num">§ 35.2</span></div>
           <p class="subsection-desc">What the contract holds the stepper to, word for word from its section of DESIGN.md.</p>
-          <!-- rules:stepper --><ul class="page-rules"><li><strong>Horizontal while the labels fit.</strong> Three to five steps with short labels, from 480px of the stepper's own width. Below 480px it turns vertical by itself (a container query); <code>.stepper-vertical</code> forces the column for long labels or more steps.</li><li><strong>One current step.</strong> Exactly one <code>aria-current="step"</code>; done steps before it, upcoming steps after.</li><li><strong>Vertical, on one axis.</strong> In the column every dot sits at the top of its step, on a <code>--stp-cur</code> box, and never shrinks; the connector runs from the centre of one dot to the centre of the next however tall the text grows (v6.0.0).</li><li><strong>Done is drawn, upcoming is dashed.</strong> The connector after a done step is <code>--grad-progress</code> at <code>--bw-2</code>; the one after the current and upcoming steps is a dashed <code>--obsidian-300</code> line, 4px dashes and 4px gaps (<code>--s-1</code>) (5.6 : 1 on a card).</li><li><strong>Contrast.</strong> Upcoming labels and every meta line are <code>--obsidian-300</code> (5.6 : 1 on <code>--obsidian-800</code>); the number and the check on a filled dot are <code>--obsidian-950</code> (6.5 : 1 on <code>--primary-500</code>).</li><li><strong>Not a control.</strong> The steps are not links: going back is the flow's own Back button.</li><li><strong>Motion.</strong> On view, every dot scales in on <code>--d-slow</code> · <code>--ease-spring</code> (opacity on <code>--ease-decel</code>) and its text rises 8px, from 500ms plus <code>--d-instant</code> per step; each connector draws to the next dot on <code>--d-slow</code> · <code>--ease-decel</code> from 600ms plus <code>--d-instant</code> per step, done or dashed alike, so the choreography holds for any number of steps. The current dot breathes: a 1px ring scales to 1.33 and fades, 2400ms, in a loop. Reduced motion: everything in place, the ring still.</li></ul><!-- /rules:stepper -->
+          <!-- rules:stepper --><ul class="page-rules"><li><strong>Horizontal while the labels fit.</strong> Three to five steps with short labels, from 480px of the stepper's own width. Below 480px it turns vertical by itself (a container query); <code>.stepper-vertical</code> forces the column for long labels or more steps.</li><li><strong>One current step.</strong> Exactly one <code>aria-current="step"</code>; done steps before it, upcoming steps after.</li><li><strong>Vertical, on one axis.</strong> In the column every dot sits at the top of its step, on a <code>--stp-cur</code> box, and never shrinks; the connector runs from the centre of one dot to the centre of the next however tall the text grows (v6.0.0).</li><li><strong>Done is drawn, upcoming is dashed.</strong> The connector after a done step is <code>--grad-progress</code> at <code>--bw-2</code>; the one after the current and upcoming steps is a dashed <code>--obsidian-300</code> line, 4px dashes and 4px gaps (<code>--s-1</code>) (5.6 : 1 on a card).</li><li><strong>Contrast.</strong> Upcoming labels and every meta line are <code>--obsidian-300</code> (5.6 : 1 on <code>--obsidian-800</code>); the number and the check on a filled dot are <code>--obsidian-950</code> (6.5 : 1 on <code>--primary-500</code>).</li><li><strong>Not a control.</strong> The steps are not links: going back is the flow's own Back button. Two flows on a page have their own buttons and their own status each.</li><li><strong>A step changes in both directions (v6.3.0).</strong> Going forward, the solid line grows from the dot it leaves on <code>--d-base</code> · <code>--ease-standard</code>; going back it withdraws to that dot on the same pair. The dot's size, its gradient, the number and the check, the ring and the colours of the text ride <code>--d-quick</code> · <code>--ease-standard</code>. The page changes only <code>.is-done</code>, <code>aria-current</code> and the hidden word. While <code>[data-reveal]</code> is on the stepper the reveal owns the motion: a flow whose steps will change leaves it out, or removes it when the reveal has ended.</li><li><strong>Motion.</strong> On view, every dot scales in on <code>--d-slow</code> · <code>--ease-spring</code> (opacity on <code>--ease-decel</code>) and its text rises 8px, from 500ms plus <code>--d-instant</code> per step; each connector draws to the next dot on <code>--d-slow</code> · <code>--ease-decel</code> from 600ms plus <code>--d-instant</code> per step, done or dashed alike, so the choreography holds for any number of steps. The current dot breathes: a 1px ring scales to 1.33 and fades, 2400ms, in a loop. Reduced motion: everything in place, the ring still, a step change immediate.</li></ul><!-- /rules:stepper -->
         </div>
 
         <div class="subsection">
@@ -5705,7 +5840,38 @@ button.chip:disabled{
         </div>
 
         <div class="subsection">
-          <div class="subsection-head"><h2 class="subsection-title">Do and don&rsquo;t</h2><span class="subsection-num">§ 35.5</span></div>
+          <div class="subsection-head"><h2 class="subsection-title">Forward and back</h2><span class="subsection-num">§ 35.5</span></div>
+          <p class="subsection-desc">The steps follow the flow in both directions: the line grows from the dot it leaves and withdraws to it, on <code>--d-base</code>; the dot and the colours answer on <code>--d-quick</code>. The buttons belong to the flow, not to the stepper: each card here is a flow of its own.</p>
+          <div class="step-flows"><div class="grid">
+          <div class="chart-card" data-step-flow>
+            <div class="chart-head"><span class="t" data-fade>Checkout · vertical</span><span class="s" role="status" data-step-status data-fade>Step 2 of 4</span></div>
+            <nav class="stepper stepper-vertical" aria-label="Checkout, vertical" data-step-demo data-reveal>
+              <ol class="stepper-list">
+                <li class="stepper-step is-done" style="--i:0"><span class="stepper-dot"><span class="stepper-num">1</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span> <span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only">Completed: </span>Address</span><span class="stepper-meta">Step 1</span></span></li>
+                <li class="stepper-step" aria-current="step" style="--i:1"><span class="stepper-dot"><span class="stepper-num">2</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span> <span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only">Current: </span>Delivery</span><span class="stepper-meta">Step 2</span></span></li>
+                <li class="stepper-step" style="--i:2"><span class="stepper-dot"><span class="stepper-num">3</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span> <span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only"></span>Payment</span><span class="stepper-meta">Step 3</span></span></li>
+                <li class="stepper-step" style="--i:3"><span class="stepper-dot"><span class="stepper-num">4</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span> <span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only"></span>Review</span><span class="stepper-meta">Step 4</span></span></li>
+              </ol>
+            </nav>
+            <div class="step-go" role="group" aria-label="Checkout, vertical"><button type="button" class="btn btn-secondary btn-sm" data-step-go="-1"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M7 3.5L2.5 8 7 12.5"/></svg>Back</button><button type="button" class="btn btn-secondary btn-sm" data-step-go="1">Continue<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9 3.5L13.5 8 9 12.5"/></svg></button></div>
+          </div>
+          <div class="chart-card" data-step-flow>
+            <div class="chart-head"><span class="t" data-fade>Checkout · order flow</span><span class="s" role="status" data-step-status data-fade>Step 2 of 4</span></div>
+            <nav class="stepper" aria-label="Checkout, horizontal" data-step-demo data-reveal>
+              <ol class="stepper-list">
+                <li class="stepper-step is-done" style="--i:0"><span class="stepper-dot"><span class="stepper-num">1</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span> <span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only">Completed: </span>Address</span><span class="stepper-meta">Step 1</span></span></li>
+                <li class="stepper-step" aria-current="step" style="--i:1"><span class="stepper-dot"><span class="stepper-num">2</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span> <span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only">Current: </span>Delivery</span><span class="stepper-meta">Step 2</span></span></li>
+                <li class="stepper-step" style="--i:2"><span class="stepper-dot"><span class="stepper-num">3</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span> <span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only"></span>Payment</span><span class="stepper-meta">Step 3</span></span></li>
+                <li class="stepper-step" style="--i:3"><span class="stepper-dot"><span class="stepper-num">4</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7.5"/></svg><span class="stepper-ring" aria-hidden="true"></span></span> <span class="stepper-text"><span class="stepper-label"><span class="stepper-sr-only"></span>Review</span><span class="stepper-meta">Step 4</span></span></li>
+              </ol>
+            </nav>
+            <div class="step-go step-go-centre" role="group" aria-label="Checkout, horizontal"><button type="button" class="btn btn-secondary btn-sm" data-step-go="-1"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8h-11M7 3.5L2.5 8 7 12.5"/></svg>Back</button><button type="button" class="btn btn-secondary btn-sm" data-step-go="1">Continue<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 8h11M9 3.5L13.5 8 9 12.5"/></svg></button></div>
+          </div>
+          </div></div>
+        </div>
+
+        <div class="subsection">
+          <div class="subsection-head"><h2 class="subsection-title">Do and don&rsquo;t</h2><span class="subsection-num">§ 35.6</span></div>
           <p class="subsection-desc">Horizontal while every label fits on one line; vertical when they don&rsquo;t. One ladder for the reveal, whatever the state.</p>
           <div class="do-dont">
             <div class="do">
@@ -5725,6 +5891,16 @@ button.chip:disabled{
             <div class="dont">
               <div class="hd"><span>✕</span>Don&rsquo;t</div>
               <p>Time the done and the upcoming steps as two phases, hold one back until the other ends, or start the ladder from the current step: the reveal would change every time the person moves on.</p>
+            </div>
+          </div>
+          <div class="do-dont">
+            <div class="do">
+              <div class="hd"><span>✓</span>Do</div>
+              <p>Let a step go back as clearly as it goes forward: the line withdraws, the check becomes the number again.</p>
+            </div>
+            <div class="dont">
+              <div class="hd"><span>✕</span>Don&rsquo;t</div>
+              <p>Rebuild the list at every step: a new element has no state to leave, so nothing moves.</p>
             </div>
           </div>
         </div>
@@ -5779,7 +5955,7 @@ button.chip:disabled{
         <div class="subsection">
           <div class="subsection-head"><h2 class="subsection-title">Rules</h2><span class="subsection-num">§ 36.2</span></div>
           <p class="subsection-desc">What the contract holds the card to, word for word from its section of DESIGN.md.</p>
-          <!-- rules:card --><ul class="page-rules"><li>Background: <code>--surface-raised</code>. Border: <code>1px solid --border</code>. Radius: <code>--r-lg</code>.</li><li>Every card carries a micro-header (<code>.card-meta</code>) with project code, date, or index. Label register,, <code>--t-micro</code>, <code>--obsidian-300</code>.</li><li><strong>Card rise</strong>: a card fades up as it comes into view: opacity 0→1 over <code>--s-8</code> of rise, <code>--d-slow</code> · <code>--ease-soft</code>, the page's own entrance (§ Page shell). A card already in view when the page opens rides with its page block. Cards that show later, together, go in reading order, <code>--d-instant</code> apart (capped at eight steps), and the content rides with its card, it does not enter on its own. A stat's count-up starts on the same frame as its card or block. A card inside a card moves with its parent. Under reduced motion the cards are at rest and every number shows its value.</li><li>Hover: border shifts to <code>--border-strong</code>, shadow <code>--sh-2</code>.</li><li><strong>At most one action per card</strong>, on its own row at the end; it is <code>.btn-primary</code> only when the card is the screen's single primary act.</li></ul><!-- /rules:card -->
+          <!-- rules:card --><ul class="page-rules"><li>Background: <code>--surface-raised</code>. Border: <code>1px solid --border</code>. Radius: <code>--r-lg</code>.</li><li>Every card carries a micro-header (<code>.card-meta</code>) with project code, date, or index. Label register,, <code>--t-micro</code>, <code>--obsidian-300</code>.</li><li><strong>Card rise</strong>: a card fades up as it comes into view: opacity 0→1 over <code>--s-8</code> of rise, <code>--d-slow</code> · <code>--ease-soft</code>, the page's own entrance (§ Page shell). A card already in view when the page opens rides with its page block. Cards that show later, together, go in reading order, <code>--d-instant</code> apart (capped at eight steps), and the content rides with its card, it does not enter on its own. A table that stands in a row of cards enters as one of them. A stat's count-up starts on the same frame as its card or block. A card inside a card moves with its parent. Under reduced motion the cards are at rest and every number shows its value.</li><li>Hover: border shifts to <code>--border-strong</code>, shadow <code>--sh-2</code>.</li><li><strong>At most one action per card</strong>, on its own row at the end; it is <code>.btn-primary</code> only when the card is the screen's single primary act.</li></ul><!-- /rules:card -->
         </div>
 
         <div class="subsection">
@@ -7641,7 +7817,12 @@ flowchart LR
 </template></div><figcaption class="diagram-caption"><span class="num">FIG-01</span> · Token to component</figcaption></figure></div><div class="kit-panel"><div class="kit-head"><div class="segmented" role="tablist" aria-label="Anatomy or code" data-segmented><button type="button" class="segmented-item" role="tab" id="kit-diagram-anatomy-tab" aria-selected="true" aria-controls="kit-diagram-anatomy"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M10.08 8l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 3.83l2.08 2.08l2.08-2.08l-2.08-2.08z"/><path d="M5.92 12.17l2.08 2.08l2.08-2.08l-2.08-2.08z"/></svg>Anatomy</button><button type="button" class="segmented-item" role="tab" id="kit-diagram-code-tab" aria-selected="false" aria-controls="kit-diagram-code" tabindex="-1"><svg class="icon icon-md" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.75 5.25L2 8l2.75 2.75M11.25 5.25L14 8l-2.75 2.75M9 3l-2 10"/></svg>Code</button><span class="segmented-thumb" aria-hidden="true"></span></div></div><div class="segmented-panel kit-body is-in" role="tabpanel" id="kit-diagram-anatomy" aria-labelledby="kit-diagram-anatomy-tab"><div class="kit-part"><span class="kit-num">1</span><span class="kit-label">Shell</span><span class="kit-main">--obsidian-900 --bw-1 --border --r-lg --s-6 --s-5</span></div><div class="kit-part"><span class="kit-num">2</span><span class="kit-label">Canvas</span><span class="kit-main">140px</span></div><div class="kit-part"><span class="kit-num">3</span><span class="kit-label">Caption</span><span class="kit-main">--text-muted --font-sans --t-micro --tr-label</span></div><div class="kit-part"><span class="kit-num">4</span><span class="kit-label">Index</span><span class="kit-main">--primary-400</span></div></div><div class="segmented-panel kit-body" role="tabpanel" id="kit-diagram-code" aria-labelledby="kit-diagram-code-tab" hidden><div class="kit-code-bar"><span class="kit-group">HTML · CSS</span><span class="kit-tools"><button type="button" class="btn btn-ghost btn-sm" data-kit-copy>Copy</button><button type="button" class="btn btn-ghost btn-sm" data-kit-download><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10M8 2.5v7M4.75 6.75L8 10l3.25-3.25"/></svg> Download</button></span></div><pre class="kit-code" data-kit-part="html">&lt;figure class=&quot;diagram&quot; data-anim=&quot;pending&quot; style=&quot;width:min(100%, calc(var(<b>--s-32</b>) * 4))&quot;&gt;&lt;div class=&quot;diagram-canvas&quot; role=&quot;img&quot; aria-label=&quot;Flowchart: a token feeds a component.&quot;&gt;&lt;template class=&quot;diagram-src&quot;&gt;
 flowchart LR
   T[&quot;Token&quot;]:::focus --&gt; C[&quot;Component&quot;]
-&lt;/template&gt;&lt;/div&gt;&lt;figcaption class=&quot;diagram-caption&quot;&gt;&lt;span class=&quot;num&quot;&gt;FIG-01&lt;/span&gt; · Token to component&lt;/figcaption&gt;&lt;/figure&gt;</pre><pre class="kit-code" data-kit-part="css">.diagram{
+&lt;/template&gt;&lt;/div&gt;&lt;figcaption class=&quot;diagram-caption&quot;&gt;&lt;span class=&quot;num&quot;&gt;FIG-01&lt;/span&gt; · Token to component&lt;/figcaption&gt;&lt;/figure&gt;</pre><pre class="kit-code" data-kit-part="css">@media (prefers-reduced-motion: reduce){
+  .diagram svg, .diagram svg *{
+    transition:none !important;
+  }
+}
+.diagram{
   margin:0;
   display:flex;
   flex-direction:column;
@@ -7690,7 +7871,7 @@ flowchart LR
         <div class="subsection">
           <div class="subsection-head"><h2 class="subsection-title">Rules</h2><span class="subsection-num">§ 48.2</span></div>
           <p class="subsection-desc">What the contract holds the diagram to, word for word from its section of DESIGN.md.</p>
-          <!-- rules:diagrams --><ul class="page-rules"><li>One diagram per figure; the source lives in <code>&lt;template class="diagram-src"&gt;</code> and never renders as raw text.</li><li>Theme only from tokens read at runtime. A hex literal in <code>themeVariables</code> is a regression (§ 9).</li><li>Exactly one magenta focus node per diagram (<code>:::focus</code>). More than one = decorating (§ 1.4).</li><li>Semantic state only when a node encodes a real state — color + shape + label + legend (§ 6 #1).</li><li>Orthogonal routing, soft elbows. Never diagonal. Never CSS transforms on SVG <code>&lt;g&gt;</code> (§ 7.3).</li><li><strong>An elbow never falls on a box's line (v5.3.0).</strong> A segment of an edge keeps <code>--s-4</code> of air from the border of every node and every group; the page's router moves a segment that runs along a border to <code>--s-4</code> outside it.</li></ul><!-- /rules:diagrams -->
+          <!-- rules:diagrams --><ul class="page-rules"><li>One diagram per figure; the source lives in <code>&lt;template class="diagram-src"&gt;</code> and never renders as raw text.</li><li>Theme only from tokens read at runtime. A hex literal in <code>themeVariables</code> is a regression (§ 9).</li><li>Exactly one magenta focus node per diagram (<code>:::focus</code>). More than one = decorating (§ 1.4).</li><li>Semantic state only when a node encodes a real state — color + shape + label + legend (§ 6 #1).</li><li>Orthogonal routing, soft elbows. Never diagonal. Never CSS transforms on SVG <code>&lt;g&gt;</code> (§ 7.3).</li><li><strong>An elbow never falls on a box's line (v5.3.0).</strong> A segment of an edge keeps <code>--s-4</code> of air from the border of every node and every group; the page's router moves a segment that runs along a border to <code>--s-4</code> outside it.</li><li><strong>Measured still (v6.3.0).</strong> Mermaid writes a node's box and reads it back at once, so nothing it measures may have a transition. The page hands it a container of its own (<code>data-diagram-measure</code>) and, under reduced motion, components.css sets <code>transition: none</code> inside it: the kill-switch's 0.01ms was enough to make it read the old box and space the nodes ten times too far apart. With or without motion, the drawing is the same.</li></ul><!-- /rules:diagrams -->
         </div>
 
         <div class="subsection">
@@ -7884,7 +8065,7 @@ flowchart TD
       .slide-card .slide-caption{margin:var(--s-4) 0 0;font-size:var(--t-small);color:var(--text-muted);line-height:var(--lh-normal)}
 
       /* 16:9 viewport that scales the fixed canvas down to fit */
-      .slide-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:var(--r-md);overflow:hidden;background:#000;border:1px solid var(--border-subtle)}
+      .slide-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:var(--r-md);overflow:hidden;background:var(--obsidian-950);border:1px solid var(--border-subtle)}
       /* the fixed 1920×1080 canvas — slides are authored at full size, then scaled */
       .slide{position:absolute;top:0;left:0;width:1920px;height:1080px;transform-origin:top left;transform:scale(var(--slide-scale,0.29));background:var(--obsidian-950);color:var(--text);font-family:var(--font-sans);overflow:hidden;--pad-x:120px;--pad-y:88px}
 
@@ -7902,6 +8083,8 @@ flowchart TD
       .slide-title{margin:0;font-weight:var(--fw-bold);letter-spacing:var(--tr-tight);line-height:var(--lh-tight)}
       .slide-title .accent{background:var(--grad-signal);-webkit-background-clip:text;background-clip:text;color:transparent}
       .slide-title .accent,.slide--stat .slide-stat{padding-inline-end:calc(-1 * var(--tr-tight));margin-inline-end:var(--tr-tight)}  /* the gradient reaches the last glyph (components.css, .page-title .accent) */
+      .slide-title .accent{display:block;width:fit-content;margin-inline-end:0;padding-block-end:var(--s-6);margin-block-end:calc(-1 * var(--s-6))}  /* two tones: one line if the title fits, else a line each (components.css, .page-title .accent) */
+      .slide-title:has(> .accent){display:flex;flex-wrap:wrap;column-gap:.25em}
       .slide-copy{font-size:30px;line-height:var(--lh-loose);color:var(--text-muted);max-width:44ch}
       .slide-copy + .slide-copy{margin-top:30px}
       .slide-copy strong{color:var(--text);font-weight:var(--fw-bold)}
@@ -8036,13 +8219,13 @@ flowchart TD
                   <div class="slide-brand"><img class="mark" src="assets/logo.svg" alt=""/><span class="wm">Amaca</span></div>
                   <div class="slide-body">
                     <div class="slide-eyebrow">Case study · CS-017</div>
-                    <h2 class="slide-title">Rebuilding Arc's <span class="accent">in-car</span> interface.</h2>
+                    <h2 class="slide-title">Rebuilding Arc's <span class="accent">in-car interface.</span></h2>
                     <p class="slide-lead">A next-generation automotive HMI — one glance at a time.</p>
                   </div>
                   <div class="slide-foot"><span>Amaca · Case study</span><span class="pg"><b>01</b> / 08</span></div>
                 </div>
               </div>
-              <p class="slide-caption">Opening slide. Title carries the single accent word; eyebrow and footer set context.</p>
+              <p class="slide-caption">Opening slide. The end of the title carries the single accent, on a line of its own when the title takes more than one; eyebrow and footer set context.</p>
             </div>
 
             <!-- 02 · Divider -->
@@ -8373,21 +8556,21 @@ flowchart TD
               <svg viewBox="0 0 160 160" style="width:100%;height:100%;display:block">
                 <defs>
                   <linearGradient id="princ-decel" x1="0" y1="1" x2="1" y2="0">
-                    <stop offset="0%" stop-color="#F051D5" stop-opacity="0.3"/>
-                    <stop offset="100%" stop-color="#F051D5"/>
+                    <stop offset="0%" style="stop-color:var(--primary-500);stop-opacity:0.3"/>
+                    <stop offset="100%" style="stop-color:var(--primary-500)"/>
                   </linearGradient>
                 </defs>
-                <rect x="20" y="20" width="120" height="120" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1" rx="2"/>
-                <line x1="20" y1="140" x2="140" y2="140" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
-                <line x1="20" y1="20" x2="20" y2="140" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
-                <path id="princ-decel-path" d="M20,140 C20,140 56,20 140,20" stroke="url(#princ-decel)" stroke-width="2.5" fill="none" data-princ-curve/>
-                <circle r="5" fill="#F051D5" data-princ-dot>
+                <rect x="20" y="20" width="120" height="120" fill="none" style="stroke:var(--border);stroke-width:var(--bw-1)" rx="2"/>
+                <line x1="20" y1="140" x2="140" y2="140" style="stroke:var(--border-strong);stroke-width:var(--bw-1)"/>
+                <line x1="20" y1="20" x2="20" y2="140" style="stroke:var(--border-strong);stroke-width:var(--bw-1)"/>
+                <path id="princ-decel-path" d="M20,140 C20,140 56,20 140,20" stroke="url(#princ-decel)" style="stroke-width:var(--bw-2)" fill="none" data-princ-curve/>
+                <circle r="5" style="fill:var(--primary-500)" data-princ-dot>
                   <animateMotion dur="2.4s" repeatCount="indefinite" keyTimes="0;0.7;1" keySplines="0.16 1 0.3 1;0 0 1 1" calcMode="spline" keyPoints="0;1;0">
                     <mpath href="#princ-decel-path"/>
                   </animateMotion>
                 </circle>
-                <text x="67" y="156" fill="#5B6573" font-family="Satoshi" font-size="9" letter-spacing="1">TIME</text>
-                <text x="8" y="98" fill="#5B6573" font-family="Satoshi" font-size="9" letter-spacing="1" transform="rotate(-90 8 98)">VALUE</text>
+                <text x="66" y="156" style="fill:var(--text-muted);font-family:var(--font-sans);font-size:var(--t-micro);letter-spacing:var(--tr-label)">TIME</text>
+                <text x="8" y="99" style="fill:var(--text-muted);font-family:var(--font-sans);font-size:var(--t-micro);letter-spacing:var(--tr-label)" transform="rotate(-90 8 99)">VALUE</text>
               </svg>
             </div>
           </div>
@@ -8415,7 +8598,7 @@ flowchart TD
         <div class="subsection">
           <div class="subsection-head"><h2 class="subsection-title">The registry</h2><span class="subsection-num">§ 52.1</span></div>
           <p class="subsection-desc">Each convention carries a severity and the kind of check that can hold it, from a closed catalogue of check kinds. The full code rules live in DESIGN.md § Code conventions.</p>
-          <table class="table table-registry"><thead><tr><th>Id</th><th>Convention</th><th>Severity</th><th>Check</th></tr></thead><tbody><tr><td class="num"><code>C1</code></td><td>Token names: <code>--{family}-{step}</code> for primitives, <code>--{role}-{variant}</code> for semantics; a closed vocabulary of modifiers; no value inside a role name<div class="muted">§ Colors · semantic</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>none</code></td></tr><tr><td class="num"><code>C2</code></td><td>Classes BEM-ish and pragmatic: <code>.card</code>, <code>.card-meta</code>; no deep nesting; state on ARIA or a pseudo-class when one exists, otherwise <code>.is-*</code><div class="muted">§ Code conventions · CSS</div></td><td><span class="badge badge-warn"><span class="dot"></span>Warn</span></td><td class="muted"><code>lint</code> (check_compliance <code>class-off-registry</code>)</td></tr><tr><td class="num"><code>C3</code></td><td><code>data-*</code> for state hooks (<code>data-fade</code>, <code>data-reveal</code>, <code>data-replay</code>)<div class="muted">§ Code conventions · HTML</div></td><td><span class="badge badge-warn"><span class="dot"></span>Warn</span></td><td class="muted"><code>none</code></td></tr><tr><td class="num"><code>C4</code></td><td>Canonical, semantic HTML: every tag closed, every attribute double-quoted, <code>&lt;button&gt;</code> for actions, <code>&lt;a&gt;</code> for navigation, never <code>&lt;div onclick&gt;</code>; ARIA only when HTML can't say it<div class="muted">§ Code conventions · HTML</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>lint</code></td></tr><tr><td class="num"><code>C5</code></td><td>Files: <code>tokens.css</code> → <code>components.css</code>, a third file only past 150 lines; kebab-case, named after the role (<code>card.css</code>, not <code>box.css</code>)<div class="muted">§ Code conventions · CSS, File naming</div></td><td><span class="badge badge-warn"><span class="dot"></span>Warn</span></td><td class="muted"><code>none</code></td></tr><tr><td class="num"><code>C6</code></td><td>Media queries mobile-first, scoped inside the component block, only at the <code>--bp-*</code> widths<div class="muted">§ Code conventions · CSS · check 53</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>lint</code></td></tr><tr><td class="num"><code>C7</code></td><td><code>!important</code> only on the closed list<div class="muted">§ Code conventions · CSS · check 50</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>count</code></td></tr><tr><td class="num"><code>C8</code></td><td>Browser chrome: four surfaces styled, everything else native<div class="muted">§ Code conventions · Browser chrome</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>count</code></td></tr><tr><td class="num"><code>C9</code></td><td>Code patterns by name: replay, staggered reveal, anchor-link routing, SVG attribute transforms, runtime-token anti-drift, collapse-to-zero<div class="muted">§ Code conventions · JavaScript</div></td><td><span class="badge"><span class="dot"></span>Info</span></td><td class="muted"><code>none</code></td></tr><tr><td class="num"><code>C10</code></td><td>One number: a site section and its DESIGN.md § 3 entry share it<div class="muted">§ Components</div></td><td><span class="badge"><span class="dot"></span>Info</span></td><td class="muted"><code>parity</code></td></tr><tr><td class="num"><code>C11</code></td><td>A component reaches for the role by meaning: text on <code>--text-*</code>, a border on <code>--border-*</code>; the ramp only where no role holds the meaning<div class="muted">§ Colors · semantic</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>lint</code> (check_compliance <code>raw-ramp-in-component</code>, check 133)</td></tr></tbody></table>
+          <table class="table table-registry"><thead><tr><th>Id</th><th>Convention</th><th>Severity</th><th>Check</th></tr></thead><tbody><tr><td class="num"><code>C1</code></td><td>Token names: <code>--{family}-{step}</code> for primitives, <code>--{role}-{variant}</code> for semantics; a closed vocabulary of modifiers; no value inside a role name<div class="muted">§ Colors · semantic</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>none</code></td></tr><tr><td class="num"><code>C2</code></td><td>Classes BEM-ish and pragmatic: <code>.card</code>, <code>.card-meta</code>; no deep nesting; state on ARIA or a pseudo-class when one exists, otherwise <code>.is-*</code><div class="muted">§ Code conventions · CSS</div></td><td><span class="badge badge-warn"><span class="dot"></span>Warn</span></td><td class="muted"><code>lint</code> (check_compliance <code>class-off-registry</code>)</td></tr><tr><td class="num"><code>C3</code></td><td><code>data-*</code> for state hooks (<code>data-fade</code>, <code>data-reveal</code>, <code>data-replay</code>)<div class="muted">§ Code conventions · HTML</div></td><td><span class="badge badge-warn"><span class="dot"></span>Warn</span></td><td class="muted"><code>none</code></td></tr><tr><td class="num"><code>C4</code></td><td>Canonical, semantic HTML: every tag closed, every attribute double-quoted, <code>&lt;button&gt;</code> for actions, <code>&lt;a&gt;</code> for navigation, never <code>&lt;div onclick&gt;</code>; ARIA only when HTML can't say it<div class="muted">§ Code conventions · HTML</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>lint</code></td></tr><tr><td class="num"><code>C5</code></td><td>Files: <code>tokens.css</code> → <code>components.css</code>, a third file only past 150 lines; kebab-case, named after the role (<code>card.css</code>, not <code>box.css</code>)<div class="muted">§ Code conventions · CSS, File naming</div></td><td><span class="badge badge-warn"><span class="dot"></span>Warn</span></td><td class="muted"><code>none</code></td></tr><tr><td class="num"><code>C6</code></td><td>Media queries mobile-first, scoped inside the component block, only at the <code>--bp-*</code> widths<div class="muted">§ Code conventions · CSS · check 53</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>lint</code></td></tr><tr><td class="num"><code>C7</code></td><td><code>!important</code> only on the closed list<div class="muted">§ Code conventions · CSS · check 50</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>count</code></td></tr><tr><td class="num"><code>C8</code></td><td>Browser chrome: four surfaces styled, everything else native<div class="muted">§ Code conventions · Browser chrome</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>count</code></td></tr><tr><td class="num"><code>C9</code></td><td>Code patterns by name: replay, staggered reveal, anchor-link routing, SVG attribute transforms, runtime-token anti-drift, collapse-to-zero<div class="muted">§ Code conventions · JavaScript</div></td><td><span class="badge"><span class="dot"></span>Info</span></td><td class="muted"><code>none</code></td></tr><tr><td class="num"><code>C10</code></td><td>One number: a site section and its DESIGN.md § 3 entry share it<div class="muted">§ Components</div></td><td><span class="badge"><span class="dot"></span>Info</span></td><td class="muted"><code>parity</code></td></tr><tr><td class="num"><code>C11</code></td><td>A component reaches for the role by meaning: text on <code>--text-*</code>, a border on <code>--border-*</code>; the ramp only where no role holds the meaning<div class="muted">§ Colors · semantic</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>lint</code> (check_compliance <code>raw-ramp-in-component</code>, check 133)</td></tr><tr><td class="num"><code>C12</code></td><td>Headings take <code>text-wrap: balance</code>, running text <code>text-wrap: pretty</code>; a page with its own <code>:root</code> carries both<div class="muted">§ Typography · Line breaks</div></td><td><span class="badge badge-danger"><span class="dot"></span>Error</span></td><td class="muted"><code>lint</code> (check_compliance <code>line-breaks</code>)</td></tr><tr><td class="num"><code>C13</code></td><td>A separation between two words is a character in the source, not only a gap<div class="muted">§ Code conventions · HTML</div></td><td><span class="badge badge-warn"><span class="dot"></span>Warn</span></td><td class="muted"><code>lint</code> (check_compliance <code>joined-words</code>)</td></tr></tbody></table>
         </div>
       </section>
 
@@ -8539,7 +8722,7 @@ This section sets the rules for the editorial register. The DESIGN.md handles it
       <section class="section" id="accessibility">
         <div class="page-header">
           <div class="page-eyebrow">§ 55 · Guidelines / Accessibility</div>
-          <h1 class="page-title">Contrast <span class="accent">by intent, not accident.</span></h1>
+          <h1 class="page-title">Contrast by intent, <span class="accent">not accident.</span></h1>
           <p class="page-lede">Every text/surface pair in the system is verified against WCAG 2.2. The system is dark-first, not dark-only — every token has a light-mode equivalent resolved at build time. Motion, focus, and touch targets follow the same rule: specified, not assumed.</p>
         </div>
         <div class="subsection">
@@ -8596,6 +8779,8 @@ This section sets the rules for the editorial register. The DESIGN.md handles it
               <tr><td><code>.card-media</code></td><td class="muted">Media tiles on hover and focus-within</td><td class="muted">Strip <code>transform: scale</code> on both triggers — no zoom</td></tr>
               <tr><td><code>.cs-img</code></td><td class="muted">Case-study imagery</td><td class="muted">Strip caption <code>transform: scale</code> on hover/focus</td></tr>
               <tr><td><code>.tab-indicator,<br>.tab-panel</code></td><td class="muted">Tab switcher</td><td class="muted">No indicator slide, no panel translate — instant swap</td></tr>
+              <tr><td><code>[data-diagram-measure],<br>.diagram svg</code></td><td class="muted">Diagrams, while Mermaid measures them</td><td class="muted"><code>transition: none</code> — at <code>0.01ms</code> it reads the old box and spaces the nodes too far apart</td></tr>
+              <tr><td><code>.stepper</code></td><td class="muted">A step that changes</td><td class="muted">Line, dot and check in place at once, forward and back; the ring still</td></tr>
               <tr><td><code>.lightbox</code></td><td class="muted">Image overlay</td><td class="muted">No transition on open/close</td></tr>
               <tr><td><code>window.__motion</code> gate</td><td class="muted">Motion One — cards, data viz, counters</td><td class="muted">JS animations jump to final state; counters land on target</td></tr>
             </tbody>
@@ -8628,9 +8813,33 @@ This section sets the rules for the editorial register. The DESIGN.md handles it
           <p class="subsection-desc">Latest first. Each entry documents what was added, refined, or fixed — and where unchanged, says so. Click a row to expand.</p>
           <div class="accordion" data-accordion>
 
-            <!-- v6.2.0 -->
+            <!-- v6.3.0 -->
             <div class="acc-item is-open">
-              <button type="button" class="acc-trigger" aria-expanded="true" aria-controls="cl-620">
+              <button type="button" class="acc-trigger" aria-expanded="true" aria-controls="cl-630">
+                <span class="acc-chevron" aria-hidden="true"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3l5 5-5 5"/></svg></span>
+                <span class="acc-label">v6.3.0 &mdash; Lines break well, a step goes back, names are understood</span>
+                <span class="acc-num">2026-12-19</span>
+              </button>
+              <div class="acc-panel" id="cl-630" role="region">
+                <div class="acc-panel-inner"><div class="acc-panel-body">
+                  <p>MINOR. A line breaks where it should, a stepper goes back as clearly as it goes forward, and the server finds a thing by what people call it.</p>
+                  <h4 style="font-size:var(--t-body);margin:var(--s-6) 0 var(--s-3);letter-spacing:var(--tr-snug)">Added</h4><ul style="margin:0;padding-left:var(--s-5);display:flex;flex-direction:column;gap:var(--s-3)"><li><strong style="color:var(--text)">How a line breaks.</strong> <code>tokens.css</code> gives headings <code>text-wrap: balance</code> and running text <code>text-wrap: pretty</code>, at zero specificity, so a <code>nowrap</code> written anywhere wins. The titles of Modal, Drawer, Popover, Toast and Alert take <code>balance</code> in their own rule. A page that loads <code>tokens.css</code> has it with no change to its code, and some of its lines will break at another word (Typography › Line breaks, convention C12).</li><li><strong style="color:var(--text)"><code>line-breaks</code>, a new error of <code>check_compliance</code>,</strong> for a page that carries its own <code>:root</code> instead of loading <code>tokens.css</code>: see Changed, a page that passed can now stop.</li><li><strong style="color:var(--text)"><code>joined-words</code>, a new warning of <code>check_compliance</code>.</strong> Two inline elements that touch in the source, <code>&lt;span&gt;Orders&lt;/span&gt;&lt;b&gt;42&lt;/b&gt;</code>, are one word for a screen reader, a copy and a search, however far apart a gap draws them. The fix is a space between them. It never stops a page. A unit after its number, punctuation, an <code>aria-hidden</code> element and the parts of an Amaca component are left alone (convention C13).</li><li><strong style="color:var(--text)">Headings in the contract.</strong> A heading is text, not a component: one table gives each level its size, line height, tracking and weight. In a dashboard the page title is <code>--t-h3</code>, its <code>&lt;h2&gt;</code> <code>--t-h5</code>, its <code>&lt;h3&gt;</code> <code>--t-h6</code>. <code>resolve_request</code> answers <em>heading</em> with those tokens; a page header, a title composed with actions, still asks.</li><li><strong style="color:var(--text)"><code>.badge-text</code>, the status as text.</strong> Inside a card or a table cell it joins a status badge, drops the fill, the edge and the padding, and keeps the hue: the status lines up with its column. The lowest contrast is danger, 5.7:1 on a card.</li><li><strong style="color:var(--text)">The Stepper moves in both directions.</strong> Back, the line withdraws to the dot it came from and the check becomes the number again; forward, it grows. <code>.stepper-num</code> and <code>.stepper-ring</code> keep the number and the ring in every dot, so there is something to fade. A stepper written before still shows the same states. A flow whose steps change leaves <code>data-reveal</code> out, or removes it when the reveal has ended: the new demo does the second, and each of its two cards is a flow with its own Back and Continue.</li><li><strong style="color:var(--text)">Check 142 and behaviours B14 to B20:</strong> the skill and the server give one answer on the two new rules; a diagram&rsquo;s edge labels are whole, its arrows enter square, and it is the same drawing under reduced motion; a step goes back; a dialog takes the focus, closes on Esc and gives the focus back; a title in two tones stays on one line when it fits, and otherwise mixes them on none; no block sits inside another of its own kind, and a Do and Don&rsquo;t holds one width.</li></ul>
+                  <h4 style="font-size:var(--t-body);margin:var(--s-6) 0 var(--s-3);letter-spacing:var(--tr-snug)">Changed</h4><ul style="margin:0;padding-left:var(--s-5);display:flex;flex-direction:column;gap:var(--s-3)"><li><strong style="color:var(--text)">A page that passed <code>check_compliance</code> can now stop on <code>line-breaks</code>: a deliberate exception to SemVer.</strong> An error that stops pages which passed is a breaking change, and this release stays MINOR by explicit decision. The exception covers two rules, <code>line-breaks</code> and <code>token-unknown</code>, in this version; the Versioning rules do not change. What can stop: a page with its own <code>:root</code> that does not load <code>tokens.css</code> and does not say how its lines break, checked by <code>check_compliance</code> or by the amaca-frontend skill. How to fix it: load <code>tokens.css</code>, or add two lines to the base styles, <code>h1,h2,h3,h4,h5,h6{text-wrap:balance}</code> and <code>p,li,dd,blockquote,figcaption,td{text-wrap:pretty}</code>. They have to reach the headings and the running text; on a caption alone they do not count. Three of the clean fixtures of the compliance tests stopped on it, and now carry the two lines.</li><li><strong style="color:var(--text)"><code>token-unknown</code> flags every <code>var()</code> that nobody declares: the second rule of the same exception.</strong> A page that passed can now stop on it. A name outside the token families, <code>--bg</code>, passed in silence, with a fallback or without; now it is an error, with the nearest tokens. How to fix it: use the nearest token it proposes or, if the variable is your project&rsquo;s own, pass the code that declares it too. A name of the Tailwind theme, or a component&rsquo;s optional hook read with its fallback, is not flagged.</li><li><strong style="color:var(--text)"><code>resolve_request</code> reads names as people use them.</strong> A part is found by its own name: <em>sidebar</em> was off-system and is the Navigation&rsquo;s, <em>btn-icon</em> is the Button&rsquo;s and no longer an Icon. A navigation bar is the Navigation, a progress bar the Progress, a radio button the Radio, a gantt chart the Timeline. A name that ends like a component and means another thing asks: an image slider is a carousel, a file input a file upload.</li><li><strong style="color:var(--text)">The sidebar is for an app, a dashboard or documentation;</strong> it said documentation only.</li><li><strong style="color:var(--text)">A title in two tones breaks between them.</strong> The gradient part of a page title or a slide title, <code>.page-title .accent</code> and <code>.slide-title .accent</code>, starts a line of its own when the title takes more than one: the white lines first, then the gradient lines. A title that fits on one line stays on it, in its two colours: on this site 18 of 58 at 1440px and 7 at 390px. Of the others, 7 take one more line than before at 1440px and 6 at 390px. The accent is always the last part of the title; one in the middle of a sentence would cut the title in three, so the cover slide moves it to <em>in-car interface.</em> (Typography › Headings).</li><li><strong style="color:var(--text)">The amaca-frontend skill, v1.6.0,</strong> applies the two text rules to what it writes: <code>line-breaks</code> stops the output, <code>joined-words</code> is shown as a warning.</li></ul>
+                  <h4 style="font-size:var(--t-body);margin:var(--s-6) 0 var(--s-3);letter-spacing:var(--tr-snug)">Fixed</h4><ul style="margin:0;padding-left:var(--s-5);display:flex;flex-direction:column;gap:var(--s-3)"><li><strong style="color:var(--text)">Diagrams under reduced motion.</strong> The nodes came out about ten times too far apart: the 0.01ms transition of the reduced-motion rule made Mermaid read each node&rsquo;s old box. What it measures has no transition now, and the drawing is the same with and without motion.</li><li><strong style="color:var(--text)">Diagram labels and arrows.</strong> A label beside its edge was cut in a top-down flowchart: the drawing now grows to hold it. Where edges converged, the arrowhead pointed sideways: the last leg enters the node square to its side.</li><li><strong style="color:var(--text)"><code>raw-weight</code> no longer flags the first <code>@font-face</code> after a <code>&lt;style&gt;</code> tag.</strong></li><li><strong style="color:var(--text)">The last two drawings with a hex by hand.</strong> The presentation letterbox paints <code>--obsidian-950</code> instead of black, and the Principles easing curve is drawn on tokens. Check 138 has no exception left.</li><li><strong style="color:var(--text)">The visual pass draws each page afresh before the shot:</strong> a block at a fraction of a pixel rounded one way or the other with what had been painted before it, so two runs of the same page could differ.</li></ul>
+                  <h4 style="font-size:var(--t-body);margin:var(--s-6) 0 var(--s-3);letter-spacing:var(--tr-snug)">Unchanged</h4><ul style="margin:0;padding-left:var(--s-5);display:flex;flex-direction:column;gap:var(--s-3)"><li>No token is renamed or changes its value, and no class is removed.</li><li>Modal and Drawer are as they were. One automated run had found the first dialog of a page without the focus; it does not happen again in the runs made to find it, so nothing was corrected, and B18 watches it.</li></ul>
+                  <div style="display:flex;flex-wrap:wrap;gap:var(--s-4) var(--s-6);margin-top:var(--s-6);padding-top:var(--s-5);border-top:var(--bw-1) solid var(--border-subtle);font-family:var(--font-sans);font-size:var(--t-caption);letter-spacing:var(--tr-label);color:var(--text-muted)">
+                    <span><span style="color:var(--text-muted)">RELEASED &middot; </span>2026-12-19</span>
+                    <span><span style="color:var(--text-muted)">LIVE &middot; </span><a href="https://amaca.design" target="_blank" rel="noopener">amaca.design</a></span>
+                    <span><span style="color:var(--text-muted)">SPEC &middot; </span><a href="https://amaca.design/DESIGN.md" target="_blank" rel="noopener">design.md</a></span>
+                    <span><span style="color:var(--text-muted)">COMPARE &middot; </span><a href="https://github.com/angelomacaione/amaca-design/compare/v6.2.0...v6.3.0" target="_blank" rel="noopener">v6.2.0&hellip;v6.3.0</a></span>
+                  </div>
+                </div></div>
+              </div>
+            </div>
+
+            <!-- v6.2.0 -->
+            <div class="acc-item">
+              <button type="button" class="acc-trigger" aria-expanded="false" aria-controls="cl-620">
                 <span class="acc-chevron" aria-hidden="true"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3l5 5-5 5"/></svg></span>
                 <span class="acc-label">v6.2.0 &mdash; The server stops on what is not in the system</span>
                 <span class="acc-num">2026-12-16</span>
@@ -10119,14 +10328,14 @@ if ('IntersectionObserver' in window) {
 // go in reading order, --d-instant apart. Nested cards ride with their parent. Under reduced motion
 // nothing moves and every number shows its final value.
 (function(){
-  const SEL = '.card,.chart-card,.cs-card';
+  const HOST = '.card,.chart-card,.cs-card', SEL = HOST + ',.grid > .card ~ .table';   // a table in a row of cards enters as one of them
   const root = document.documentElement;
   const css = getComputedStyle(root);
   const ms = (v) => parseFloat(css.getPropertyValue(v)) || 0;
   const tok = (v) => css.getPropertyValue(v).trim();
   const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const STEP = ms('--d-instant'), MAX_STEPS = 8;
-  const cards = [...document.querySelectorAll(SEL)].filter((c) => !c.parentElement.closest(SEL) && !c.closest('.kit-stage'));   // an anatomy never moves
+  const cards = [...document.querySelectorAll(SEL)].filter((c) => !c.parentElement.closest(HOST) && !c.closest('.kit-stage'));   // an anatomy never moves
   const fmt = (el, v) => (el.dataset.prefix || '') + Math.abs(v).toFixed(parseInt(el.dataset.decimals || '0', 10)) + (el.dataset.suffix || '');
   const curve = (tok('--ease-decel').match(/[\d.]+/g) || [0.16, 1, 0.3, 1]).map(Number);
   const ease = (t) => { // the count rides --ease-decel (Chart card, stat reveal), solved for x by bisection
@@ -12725,6 +12934,12 @@ const useElk = false;
     try { await document.fonts.ready; } catch (e) {}
   }
 
+  // Mermaid measures in a scratch of our own: under reduced motion the global 0.01ms transition would be read
+  // at its start, and the CSS takes it off here by this attribute (v6.3.0).
+  const scratch = document.createElement('div');
+  scratch.setAttribute('data-diagram-measure', '');
+  document.body.appendChild(scratch);
+
   let n = 0;
   for (const fig of figs){
     const canvas = fig.querySelector('.diagram-canvas');
@@ -12732,7 +12947,7 @@ const useElk = false;
     if (!canvas || !tpl) continue;
     const src = (tpl.content.textContent || '').trim() + '\n' + classDefs;
     try {
-      const { svg } = await mermaid.render('amaca-dg-' + (n++), src);
+      const { svg } = await mermaid.render('amaca-dg-' + (n++), src, scratch);
       tpl.remove();
       canvas.insertAdjacentHTML('beforeend', svg);
       const renderedSvg = fig.querySelector('svg');
@@ -12753,14 +12968,24 @@ const useElk = false;
         div.style.background = bg;
         div.style.padding = '2px ' + tok('--s-2');
         div.style.borderRadius = tok('--r-sm');
+        // The foreignObject was measured before the padding: grow it by the padding and re-centre it, so its box is
+        // the chip a reader sees (v6.3.0). Placing and fitting the label read this box.
+        const fo = div.parentElement, lab = fo && fo.parentElement;
+        if (!fo || fo.tagName.toLowerCase() !== 'foreignobject') return;
+        const w = (+fo.getAttribute('width') || 0) + 2 * (parseFloat(div.style.paddingLeft) || 0);
+        const h = (+fo.getAttribute('height') || 0) + 2 * (parseFloat(div.style.paddingTop) || 0);
+        fo.setAttribute('width', w); fo.setAttribute('height', h);
+        if (lab && lab.matches('g.label')) lab.setAttribute('transform', 'translate(' + (-w / 2) + ', ' + (-h / 2) + ')');
       });
       placeEdgeLabels(renderedSvg);
+      fitWhenShown(fig);
       prep(fig);
     } catch (err) {
       // Leave the figure empty rather than crash the page; surface in console.
       console.error('[diagrams] render failed', err);
     }
   }
+  scratch.remove();
 
   // Round the corners of orthogonal edge paths — turns ELK's sharp right-angle
   // polylines into soft FigJam-style elbows. Pure string math on the `d`
@@ -12820,6 +13045,36 @@ const useElk = false;
         a[k] = b[k] = to;
         break;
       }
+    }
+  }
+
+  // The last leg of an edge enters its node square to the side it lands on (v6.3.0). Orthogonalizing continues the
+  // previous axis, so an edge converging on a node's top could end with a leg lying along that border, and Mermaid's
+  // arrowhead, which follows the last leg, pointed sideways. Such a leg turns 2 × gap before the side (halfway, when the
+  // previous bend is closer), crosses inside the side's span (gap from its corners) and drops straight onto it.
+  // Mermaid stops a line short of the border to leave room for the arrowhead: an end within --s-2 of a side counts as
+  // on it, and the new end keeps the room Mermaid left, at least --s-1. An edge coming from the far side is left alone.
+  function squareArrival(cl, boxes, gap){
+    if (cl.length < 3 || !gap) return;
+    const near = parseFloat(tok('--s-2')) || 0, room = parseFloat(tok('--s-1')) || 0;
+    const b = cl[cl.length - 1], a = cl[cl.length - 2], p = cl[cl.length - 3];
+    const tgt = boxes.filter(bx => b.x >= bx.x0 - near && b.x <= bx.x1 + near && b.y >= bx.y0 - near && b.y <= bx.y1 + near)
+                     .sort((q, r) => (q.x1 - q.x0) * (q.y1 - q.y0) - (r.x1 - r.x0) * (r.y1 - r.y0))[0];
+    if (!tgt) return;
+    // k: the axis across the side (y for top and bottom); o: the axis along it
+    for (const [k, o, lo, hi, s0, s1] of [['y', 'x', tgt.y0, tgt.y1, tgt.x0, tgt.x1], ['x', 'y', tgt.x0, tgt.x1, tgt.y0, tgt.y1]]){
+      if (Math.abs(a[k] - b[k]) >= 0.5 || b[o] <= s0 || b[o] >= s1) continue;   // the leg does not lie along this side
+      const dLo = Math.abs(b[k] - lo), dHi = Math.abs(b[k] - hi);
+      if (Math.min(dLo, dHi) > near) continue;
+      const first = dLo <= dHi, edge = first ? lo : hi, dir = first ? -1 : 1;
+      if ((p[k] - edge) * dir <= 0) return;
+      const along = s1 - s0 > 2 * gap ? Math.min(Math.max(b[o], s0 + gap), s1 - gap) : (s0 + s1) / 2;
+      const end = edge + dir * Math.max(Math.abs(edge - b[k]), room);
+      let turn = edge + dir * 2 * gap;
+      if ((p[k] - turn) * dir < 0) turn = (p[k] + end) / 2;
+      const pt = (kv, ov) => ({ [k]: kv, [o]: ov });
+      cl.splice(cl.length - 2, 2, pt(turn, a[o]), pt(turn, along), pt(end, along));
+      return;
     }
   }
 
@@ -12887,6 +13142,8 @@ const useElk = false;
       // 3b) An elbow never falls on a box's line (v5.3.0): an interior segment that runs within --s-4 of a node's or a
       //     group's border moves --s-4 outside it, so the bend reads as a bend and not as part of the box.
       clearBoxes(cl, boxes, gap);
+      // 3c) The arrow enters its node square to the side it lands on (v6.3.0).
+      squareArrival(cl, boxes, gap);
       if (cl.length < 3){ path.setAttribute('d', 'M' + cl.map(p => p.x + ',' + p.y).join('L')); return; }
 
       // 4) Round each interior corner with a quadratic bend.
@@ -12919,6 +13176,8 @@ const useElk = false;
     if (!paths.length) return;
     const labels = [...svg.querySelectorAll('g.edgeLabels g.edgeLabel')]
       .filter(g => g.querySelector('foreignObject') && g.textContent.trim());
+    // The foreignObject is the chip (padding included), so the clear space runs from the chip's edge to the line.
+    const gap = parseFloat(tok('--s-3')) || 0;
     labels.forEach(g => {
       const tr = g.transform.baseVal.consolidate();
       if (!tr) return;
@@ -12942,13 +13201,54 @@ const useElk = false;
       const a = bestP.getPointAtLength(Math.max(0, bestS - 4));
       const b = bestP.getPointAtLength(Math.min(L, bestS + 4));
       const tx = Math.abs(b.x - a.x), ty = Math.abs(b.y - a.y);
-      const pad = 10;  // chip padding the foreignObject width doesn't include
-      const gap = 12;  // clear space between the label box edge and the line
       let dx = 0, dy = 0;
-      if (tx <= ty) dx = (lx < centerX ? -1 : 1) * (hw + pad + gap); // vertical line → push outward
-      else dy = -(hh + pad + gap);                                  // horizontal line → push up
+      if (tx <= ty) dx = (lx < centerX ? -1 : 1) * (hw + gap); // vertical line → push outward
+      else dy = -(hh + gap);                                  // horizontal line → push up
       g.setAttribute('transform', 'translate(' + (lx + dx) + ',' + (ly + dy) + ')');
     });
+  }
+
+  // Fit the viewBox to what the figure draws (v6.3.0). Mermaid sizes the viewBox before placeEdgeLabels moves the
+  // labels beside their edge, so a label near the border fell outside it and was cut ("definisce" read "defini").
+  // The viewBox grows, never shrinks, to hold every node, group, edge and label chip: a side that something crosses
+  // moves to --s-4 past it, and the svg's max-width follows the new width. It is measured in the svg's own units through getBBox and the CTM, which need
+  // layout: a figure in a hidden section or tab panel is measured when its canvas first takes a size.
+  function fitView(svg){
+    if (!svg) return true;
+    if (svg.dataset.fit) return true;
+    const sm = svg.getScreenCTM();
+    if (!sm || !svg.getBoundingClientRect().width) return false;
+    const inv = sm.inverse(), vb = svg.viewBox.baseVal;
+    if (!vb || !vb.width) return true;
+    const air = parseFloat(tok('--s-4')) || 0;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    svg.querySelectorAll('g.node, g.cluster, g.edgeLabel, .edgePaths path, path.flowchart-link').forEach(el => {
+      if (el.matches('g.edgeLabel') && !el.textContent.trim()) return;
+      const b = el.getBBox(), m = el.getScreenCTM();
+      if (!m || !(b.width || b.height)) return;
+      const t = inv.multiply(m);
+      [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].forEach(([x, y]) => {
+        const q = new DOMPoint(x, y).matrixTransform(t);
+        x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y);
+      });
+    });
+    if (x0 === Infinity) return true;
+    // Only a side something crosses moves, to --s-4 past it: a figure whose drawing already fits keeps Mermaid's box.
+    const ex = vb.x + vb.width, ey = vb.y + vb.height, e = 0.5;
+    const nx = x0 < vb.x - e ? x0 - air : vb.x, ny = y0 < vb.y - e ? y0 - air : vb.y;
+    const nw = (x1 > ex + e ? x1 + air : ex) - nx, nh = (y1 > ey + e ? y1 + air : ey) - ny;
+    if (nx !== vb.x || ny !== vb.y || nw !== vb.width || nh !== vb.height){
+      svg.setAttribute('viewBox', [nx, ny, nw, nh].join(' '));
+      svg.style.maxWidth = nw + 'px';
+    }
+    svg.dataset.fit = '1';
+    return true;
+  }
+  function fitWhenShown(fig){
+    const svg = fig.querySelector('svg'), canvas = fig.querySelector('.diagram-canvas');
+    if (fitView(svg) || !canvas || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => { if (fitView(svg)) ro.disconnect(); });
+    ro.observe(canvas);
   }
 
   // Collect the animatable groups from a rendered figure.
@@ -13033,6 +13333,7 @@ const useElk = false;
   }
 
   function reveal(fig){
+    fitView(fig.querySelector('svg'));
     if (fig._revealed) return;
     const g = fig._g;
     if (!g) { fig._revealed = true; return; }
@@ -14039,6 +14340,38 @@ document.querySelectorAll('[data-slider]').forEach(function(w){
       else if(a === next){ cur = Math.min(total, cur + 1); draw(next); }
       else { cur = +a.textContent; draw('current'); }
     });
+  });
+})();
+</script>
+<script>
+// Stepper § 35.5, forward and back (v6.3.0): each card is a flow of its own. The page changes the state, the hidden word
+// and nothing else; the CSS moves it. The reveal owns the motion while [data-reveal] is on, so it leaves the stepper when
+// the entrance has ended, or at the first click; it comes back when the reader leaves the page, for the next entrance.
+(function(){
+  document.querySelectorAll('[data-step-flow]').forEach(card => {
+    const nav = card.querySelector('[data-step-demo]'), go = [...card.querySelectorAll('[data-step-go]')], steps = [...nav.querySelectorAll('.stepper-step')];
+    const last = steps.length - 1; let at = 1;
+    const settle = () => nav.removeAttribute('data-reveal');
+    const paint = () => {
+      steps.forEach((li, i) => {
+        li.classList.toggle('is-done', i < at);
+        if (i === at) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+        li.querySelector('.stepper-sr-only').textContent = i < at ? 'Completed: ' : i === at ? 'Current: ' : '';
+      });
+      const held = document.activeElement;
+      go.forEach(b => { b.disabled = +b.dataset.stepGo < 0 ? at === 0 : at === last; });
+      if (held && held.disabled && go.includes(held)) go.find(b => !b.disabled).focus();   // at either end the focus goes to the button still in use
+      card.querySelector('[data-step-status]').textContent = 'Step ' + (at + 1) + ' of ' + (last + 1);
+    };
+    go.forEach(b => b.addEventListener('click', () => { settle(); nav.offsetWidth; at = Math.min(last, Math.max(0, at + +b.dataset.stepGo)); paint(); }));
+    new MutationObserver(() => {
+      if (!nav.hasAttribute('data-reveal') || !nav.classList.contains('is-in')) return;
+      const entrance = nav.getAnimations({ subtree: true }).filter(a => a instanceof CSSTransition);
+      Promise.all(entrance.map(a => a.finished)).then(() => { if (nav.classList.contains('is-in')) settle(); }, () => {});   // a replay cancels it and starts again
+    }).observe(nav, { attributes: true, attributeFilter: ['class'] });
+    const page = card.closest('.section');
+    new MutationObserver(() => { if (!page.classList.contains('active')){ nav.classList.remove('is-in'); nav.setAttribute('data-reveal', ''); } })
+      .observe(page, { attributes: true, attributeFilter: ['class'] });
   });
 })();
 </script>

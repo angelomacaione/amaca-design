@@ -1451,14 +1451,9 @@ def c137():
                 fails.append(f"{rel}: a browser context is opened without offline(ctx)")
     return fails
 
-# Painted hex the site still carries, waiting for a decision. Each names what it paints; tolerated until the 6.3.0
-# frontmatter, then they block. A new one is never added here to make the check pass.
-SITE_PENDING_HEX = {
-    r"\.slide-frame\{[^}]*\}": "#000, the letterbox of the presentation demo: --obsidian-950 is a visible change, "
-                               "Angelo's call",
-    r"<svg\b(?:(?!</svg>)[\s\S])*?id=\"princ-decel\"[\s\S]*?</svg>": "the Principles easing drawing: stops, dot and "
-        "axis labels in palette hex, with its rgba, 9px labels and 2.4s loop; redrawn whole, not token by token",
-}
+# Painted hex waiting for a decision, by pattern -> what it paints. Emptied in v6.3.0: the slide letterbox paints
+# --obsidian-950, the Principles easing drawing is redrawn on tokens. A new one is never added to make the check pass.
+SITE_PENDING_HEX = {}
 
 
 @check("138", "The site paints no hex outside the token file: no <style>, SVG paint or script colour by hand",
@@ -1466,7 +1461,7 @@ SITE_PENDING_HEX = {
        "A card-media gradient wrote three primary steps by value in an inline style (the swatch exemption let a palette "
        "hex through), the <style> blocks of index.html and the SVG paint attributes were read by nothing, and a canvas "
        "had painted #fff in a script. Hex shown as text (code, swatch labels, the token tables, prose) is content. "
-       "Two drawings wait for a decision in SITE_PENDING_HEX, dated 6.3.0.")
+       "The two drawings that waited for a decision were redrawn on tokens in v6.3.0.")
 def c138():
     html, fails = read(INDEX), []
     # a bundler's thumbnail, never rendered: blanked so line numbers stay true
@@ -3095,7 +3090,7 @@ R_FULL_RATIFIED = {
     ".switch input::after", ".radio input", ".radio input:checked::after", ".replay-btn",
     ".avatar", ".avatar-dot", ".skeleton-circle", ".slider-input::-webkit-slider-runnable-track", ".slider-input::-moz-range-track",
     ".slider-input::-webkit-slider-thumb", ".slider-input::-moz-range-thumb", ".slider-pair::before", ".swatch-tile-pos::after", ".swatch-tile-rail", ".swatch-tile-ball", ".chat-waveform .bar", ".diagram-legend-swatch.is-ok", ".hexmap-card .hc-dot", ".deck-dot", ".cs-point::before",
-    ".stepper-dot", '.stepper-step[aria-current="step"] .stepper-dot::after', ".progress-track",
+    ".stepper-dot", '.stepper-step[aria-current="step"] .stepper-dot::after', ".stepper-ring::after", ".progress-track",
     ".navbar-floating", ".navbar-floating .navbar-nav",
     ".segmented", ".segmented-item", ".segmented-thumb", ".kit-num",
     ".chat-attach-bar", ".chat-attach-remove", ".chat-drop-icon",   # 6.2.0: the chat's upload bar, the remove glyph's circle, the drop disc
@@ -5343,6 +5338,54 @@ def list_checks(as_json=False):
     n_debt = sum(1 for r in rows if r["debt"])
     print(f"  {len(rows)} checks · {n_debt} with a declared debt\n")
     return 0
+
+
+@check("142", "The skill's verifier and the MCP server give one answer on line breaks and joined words",
+       "v6.3.0: the server stopped a page whose text-wrap reached no title, and the skill's verify-output.py called the same "
+       "page deliverable: it did not know the rule. The skill runs where there is no Node and no network, so its two rules are "
+       "a port, and a port drifts in silence. Both read the same cases here: tests/fixtures/text-rules.json, the fixtures of "
+       "check_compliance and the site itself. An error on the server stops the output; a warning is shown and does not.")
+def c142():
+    import json, shutil, subprocess, tempfile
+    node = shutil.which("node")
+    if not node:
+        return ["node is not installed: the server's answers cannot be read"]
+    fixtures = ROOT / "tests" / "fixtures"
+    cases = [(c["name"], c["source"]) for c in json.loads(read(fixtures / "text-rules.json"))]
+    cases += [(str(f.relative_to(ROOT)), read(f)) for f in sorted((fixtures / "compliance").glob("*/*"))] + [("index.html", read(INDEX))]
+    js = ("const R=process.cwd(),c=require(R+'/api/_mcp/compliance'),repo=require(R+'/api/_mcp/core').load(R);"
+          "console.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0,'utf8')).map((s)=>{const f=c.check(repo,s).findings;"
+          "const of=(r)=>f.filter((x)=>x.rule===r);return [of('line-breaks').flatMap((x)=>['balance','pretty'].filter((v)=>x.found.includes(v))),"
+          "of('joined-words').map((x)=>[x.line,x.found])]})))")
+    r = subprocess.run([node, "-e", js], input=json.dumps([s for _, s in cases]), capture_output=True, text=True, cwd=ROOT, timeout=120)
+    if r.returncode:
+        return [f"the server's scan failed: {r.stderr.strip()[-300:]}"]
+    server, fails = json.loads(r.stdout), []
+    with tempfile.TemporaryDirectory() as tmp:
+        with zipfile.ZipFile(ROOT / "downloads" / "amaca-frontend.skill") as z:
+            z.extractall(tmp)
+        bundle = Path(tmp) / "amaca-frontend"
+        space = {"__name__": "verify_output", "__file__": str(bundle / "scripts" / "verify-output.py")}
+        exec(compile(read(bundle / "scripts" / "verify-output.py"), "verify-output.py", "exec"), space)
+        known = space["inventory"](read(bundle / "DESIGN.md"))
+        for (name, src), (breaks, joined) in zip(cases, server):
+            mine = []
+            for n, a, b in space["joined_words"](src, known):
+                if [n, f"{a}|{b}"] not in mine:
+                    mine.append([n, f"{a}|{b}"])
+            if space["line_breaks"](src) != breaks:
+                fails.append(f"{name}: line-breaks, the skill says {space['line_breaks'](src)}, the server {breaks}")
+            if mine != joined:
+                fails.append(f"{name}: joined-words, only the skill {[x for x in mine if x not in joined][:3]}, only the server {[x for x in joined if x not in mine][:3]}")
+        # the rules reach the verdict: one stops the output, the other is only shown
+        css = ":root{--s-6:24px}h1,p{text-wrap:%s}"
+        for name, wrap, gap, code, mark in (("a page with no pretty", "balance", " ", 1, "[FAIL] line-breaks"), ("two joined words", "balance;text-wrap:pretty", "", 0, "[WARN] joined-words")):
+            page = Path(tmp) / "page.html"
+            page.write_text(f"<style>{css % wrap}</style><main><h1>A title</h1> <p><b>one</b>{gap}<i>two</i></p></main>", encoding="utf-8")
+            run = subprocess.run([sys.executable, str(bundle / "scripts" / "verify-output.py"), str(page)], capture_output=True, text=True)
+            if run.returncode != code or mark not in run.stdout:
+                fails.append(f"verify-output.py on {name}: exit {run.returncode}, wanted {code} with {mark}")
+    return fails
 
 
 def main():

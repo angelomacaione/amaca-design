@@ -181,6 +181,13 @@
    the right edge of the final letter came out transparent. The padding gives the gradient back the tracking the box
    loses, the margin takes it back from the line, so nothing moves (v6.0.0, the 'e' of future). */
 .page-title .accent,.chart-big.accent{padding-inline-end:calc(-1 * var(--tr-tight));margin-inline-end:var(--tr-tight)}
+/* Two tones (v6.3.0): a title that fits on one line stays on one, in its two colours; otherwise the accent starts a line
+   of its own and no line is mixed. The parts are two flex items: an item goes to the next line whole. The gap is the space
+   between the words, which a flex row drops, so it is in em and grows with the type. Nothing follows the accent on its
+   line, so there is no tracking to take back. A block is as tall as its lines, and a tight line ends above the tail of a g:
+   the padding paints it, the margin moves nothing. */
+.page-title:has(> .accent){display:flex;flex-wrap:wrap;column-gap:.25em}
+.page-title .accent{display:block;width:fit-content;margin-inline-end:0;padding-block-end:var(--s-4);margin-block-end:calc(-1 * var(--s-4))}
 .page-lede{
   font-size:var(--t-lead);
   line-height:var(--lh-loose);
@@ -978,6 +985,9 @@
 .badge-info{--tint-hue:var(--info);color:var(--info)}
 .badge-brand{--tint-hue:var(--primary-500);color:var(--primary-400)}
 .badge-solid{background:var(--primary-500);color:var(--obsidian-050);border-color:var(--primary-500)}
+/* Text only (v6.3.0): inside a card or a table cell the pill's inset pushes the status off the content edge. The text
+   keeps its hue and takes the label register of .card-meta; fill, edge and padding go. */
+.badge-text{padding:0;border:0;border-radius:0;background:none;font-size:var(--t-micro);letter-spacing:var(--tr-label);text-transform:uppercase}
 
 /* ─────────── CHIPS ─────────── */
 /* § 3.15 — a value a person put there. Status the system computed is a .badge. */
@@ -1347,7 +1357,7 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
 }
 .alert .tag{font-family:var(--font-sans);font-size:var(--t-micro);letter-spacing:var(--tr-label);color:var(--primary-400);text-transform:uppercase}
 .alert-icon{grid-column:1;grid-row:1;width:16px;height:16px;color:var(--primary-400)}
-.alert-title{grid-column:2;grid-row:1;font-weight:var(--fw-bold);color:var(--text);min-width:0}
+.alert-title{text-wrap:balance;grid-column:2;grid-row:1;font-weight:var(--fw-bold);color:var(--text);min-width:0}
 /* Single-line alert: the body sits beside the icon.
    Titled alert: the body drops to its own row and returns to the icon's
    left edge — the title is what the icon labels, not the paragraph. */
@@ -1406,6 +1416,11 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
      transitions. The 0.01ms above gives every property a transition, and the
      script read the start of one and opened the panel off screen (v5.0.0). */
   .select-menu{transition:none !important}
+  /* The same for a diagram: Mermaid writes each node's box and reads it back, and
+     the read landed on the start of a 0.01ms transition, so the nodes were laid out
+     ten times too far apart. Neither the scratch it measures in nor the drawing
+     transitions (v6.3.0). */
+  [data-diagram-measure] *,.diagram svg,.diagram svg *{transition:none !important}
 }
 
 
@@ -3118,7 +3133,7 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
 }
 .popover-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);margin-bottom:var(--s-3)}
 .popover-head .btn-icon{flex:none}
-.popover-title{margin:0;font-size:var(--t-body);font-weight:var(--fw-bold);line-height:var(--lh-snug)}
+.popover-title{text-wrap:balance;margin:0;font-size:var(--t-body);font-weight:var(--fw-bold);line-height:var(--lh-snug)}
 .popover-body{display:grid;gap:var(--s-3);color:var(--text-secondary)}
 .popover-foot{display:flex;justify-content:flex-end;gap:var(--s-2);margin-top:var(--s-4)}
 
@@ -3151,7 +3166,7 @@ button.chip:disabled{opacity:var(--opacity-disabled);cursor:not-allowed}
 .drawer-head{flex:none; display:flex; align-items:center; justify-content:space-between; gap:var(--s-4); padding:var(--pad) var(--pad) var(--s-4)}
 .drawer-head .btn-icon{flex:none}
 .drawer-head .btn-icon:focus-visible{outline-offset:calc(-1 * var(--focus-width)); box-shadow:none}
-.drawer-title{margin:0; font-size:var(--t-h6); font-weight:var(--fw-bold); line-height:var(--lh-snug)}
+.drawer-title{text-wrap:balance;margin:0; font-size:var(--t-h6); font-weight:var(--fw-bold); line-height:var(--lh-snug)}
 .drawer-body{flex:1; min-height:0; overflow:auto; padding:0 var(--pad) var(--pad); display:grid; gap:var(--s-4); align-content:start; color:var(--text-secondary); font-size:var(--t-body)}
 .drawer-body > p{margin:0}
 .drawer-nav .drawer-body{gap:var(--s-2)}
@@ -3736,7 +3751,7 @@ body:has(.drawer:modal){overflow:hidden}  /* as the modal: only one opened with 
   .toast.is-collapsing{transition:none}
 }
 .toast-icon{grid-column:1;grid-row:1;width:var(--icon-sm);height:var(--icon-sm);color:var(--primary-400)}
-.toast-title{grid-column:2;grid-row:1;font-weight:var(--fw-bold);color:var(--text);min-width:0}
+.toast-title{text-wrap:balance;grid-column:2;grid-row:1;font-weight:var(--fw-bold);color:var(--text);min-width:0}
 .toast-body{grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere}
 .toast:has(.toast-title) .toast-body{grid-column:1 / -1;grid-row:2}
 .toast-action{
@@ -3861,7 +3876,7 @@ body:has(.modal:modal){overflow:hidden}  /* only a modal opened with showModal()
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);margin-bottom:var(--s-4)}
 .modal-head .btn-icon{flex:none}  /* the glyph sits on the content edge, level with the title; the 32px target reaches into the padding */
 .modal-head .btn-icon:focus-visible{outline-offset:calc(-1 * var(--focus-width));box-shadow:none}  /* the ring stays inside the button, without the halo: the one place the ring leaves the standard offset */
-.modal-title{margin:0;font-size:var(--t-h6);font-weight:var(--fw-bold);line-height:var(--lh-snug)}
+.modal-title{text-wrap:balance;margin:0;font-size:var(--t-h6);font-weight:var(--fw-bold);line-height:var(--lh-snug)}
 .modal-body{margin:0;color:var(--text-secondary);font-size:var(--t-body)}
 .modal-foot{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-6)}
 @media (max-width:480px){.modal-foot .btn{flex:1 1 100%}}
@@ -3999,13 +4014,26 @@ a.list-item:focus-visible,button.list-item:focus-visible{outline:var(--focus-wid
 .stepper-list{list-style:none;margin:0;padding:0;display:flex}
 .stepper-step{flex:1 1 0;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s-2)}
 .stepper-step::after{content:"";position:absolute;top:calc(var(--stp-cur) / 2);left:50%;width:100%;height:var(--bw-2);background:repeating-linear-gradient(90deg,var(--obsidian-300) 0 var(--s-1),transparent var(--s-1) var(--s-2));transform:translateY(-50%)}
-.stepper-step:last-child::after{display:none}
-.stepper-step.is-done::after{height:var(--bw-2);border:0;border-radius:var(--r-xs);background:var(--grad-progress);box-shadow:var(--sh-glow-soft)}
-.stepper-dot{position:relative;z-index:1;flex-shrink:0;width:var(--stp-dot);height:var(--stp-dot);margin:calc((var(--stp-cur) - var(--stp-dot)) / 2) 0;border-radius:var(--r-full);display:grid;place-items:center;font-size:var(--t-caption);font-weight:var(--fw-bold);color:var(--text-muted);background:var(--obsidian-800);box-shadow:inset 0 0 0 var(--bw-1) var(--obsidian-300)}
+/* the done line lies over the dashed one and scales from the dot it leaves (v6.3.0): forward it grows, back it withdraws */
+.stepper-step::before{content:"";position:absolute;z-index:1;top:calc(var(--stp-cur) / 2);left:50%;width:100%;height:var(--bw-2);border-radius:var(--r-xs);background:var(--grad-progress);box-shadow:var(--sh-glow-soft);transform:translateY(-50%) scaleX(0);transform-origin:left}
+.stepper-step.is-done::before{transform:translateY(-50%) scaleX(1)}
+.stepper-step:last-child::before,.stepper-step:last-child::after{display:none}
+.stepper-dot{position:relative;z-index:2;flex-shrink:0;width:var(--stp-dot);height:var(--stp-dot);margin:calc((var(--stp-cur) - var(--stp-dot)) / 2) 0;border-radius:var(--r-full);display:grid;place-items:center;font-size:var(--t-caption);font-weight:var(--fw-bold);color:var(--text-muted);background:var(--obsidian-800);box-shadow:inset 0 0 0 var(--bw-1) var(--obsidian-300)}
+/* number and check share one cell and cross-fade; the gradient and the ring are layers, so their opacity can travel */
+.stepper-dot > *{grid-area:1/1}
 .stepper-dot .icon{width:var(--icon-xs);height:var(--icon-xs)}
+.stepper-num ~ .icon,.stepper-step.is-done .stepper-num{opacity:0}
+.stepper-step.is-done .stepper-num ~ .icon{opacity:1}
+.stepper-dot::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--grad-progress);box-shadow:var(--sh-glow);opacity:0}
+.stepper-step[aria-current="step"] .stepper-dot::before{opacity:1}
 .stepper-step.is-done .stepper-dot{background:var(--primary-500);box-shadow:none;color:var(--obsidian-950)}
-.stepper-step[aria-current="step"] .stepper-dot{width:var(--stp-cur);height:var(--stp-cur);margin:0;background:var(--grad-progress);box-shadow:var(--sh-glow);color:var(--obsidian-950);font-weight:var(--fw-bold)}
+.stepper-step[aria-current="step"] .stepper-dot{width:var(--stp-cur);height:var(--stp-cur);margin:0;background:var(--primary-500);box-shadow:none;color:var(--obsidian-950);font-weight:var(--fw-bold)}
 .stepper-step[aria-current="step"] .stepper-dot::after{content:"";position:absolute;inset:calc(-1 * var(--s-1));border-radius:var(--r-full);box-shadow:0 0 0 var(--bw-1) var(--primary-500);animation:stepper-pulse 2400ms var(--ease-standard) infinite}
+/* .stepper-ring is the same ring as an element that stays in every dot, so it fades in and out; a dot without it keeps ::after */
+.stepper-step[aria-current="step"] .stepper-dot:has(> .stepper-ring)::after{content:none}
+.stepper-ring{position:absolute;inset:0;opacity:0}
+.stepper-step[aria-current="step"] .stepper-ring{opacity:1}
+.stepper-ring::after{content:"";position:absolute;inset:calc(-1 * var(--s-1));border-radius:var(--r-full);box-shadow:0 0 0 var(--bw-1) var(--primary-500);animation:stepper-pulse 2400ms var(--ease-standard) infinite}
 @keyframes stepper-pulse{0%,100%{transform:scale(1);opacity:0.6}50%{transform:scale(1.33);opacity:0}}
 .stepper-text{display:flex;flex-direction:column;align-items:inherit;gap:var(--s-0-5)}
 .stepper-sr-only{position:absolute;width:var(--s-px);height:var(--s-px);padding:0;margin:calc(-1 * var(--s-px));overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -4014,6 +4042,14 @@ a.list-item:focus-visible,button.list-item:focus-visible{outline:var(--focus-wid
 .stepper-step.is-done .stepper-label{font-weight:var(--fw-bold);color:var(--text)}
 .stepper-step[aria-current="step"] .stepper-label{font-weight:var(--fw-bold);color:var(--primary-200)}
 .stepper-step[aria-current="step"] .stepper-meta{color:var(--primary-200)}
+/* a step changes, forward or back (v6.3.0): the line travels, so it rides --d-base; size and paint answer the click on --d-quick */
+.stepper:not([data-reveal]) .stepper-step::before{transition:transform var(--d-base) var(--ease-standard)}
+.stepper:not([data-reveal]) .stepper-dot{transition-property:width,height,margin,background-color,box-shadow,color;transition-duration:var(--d-quick);transition-timing-function:var(--ease-standard)}
+.stepper:not([data-reveal]) .stepper-dot::before,.stepper:not([data-reveal]) .stepper-dot > *{transition:opacity var(--d-quick) var(--ease-standard)}
+.stepper:not([data-reveal]) .stepper-label,.stepper:not([data-reveal]) .stepper-meta{transition:color var(--d-quick) var(--ease-standard)}
+/* while [data-reveal] is on, the dashed connector itself turns into the done line, as it draws: the layer above waits unseen */
+.stepper[data-reveal] .stepper-step::before{opacity:0}
+.stepper[data-reveal] .stepper-step.is-done::after{border-radius:var(--r-xs);background:var(--grad-progress);box-shadow:var(--sh-glow-soft)}
 /* reveal on view (site JS adds .is-in): connectors fade, dots spring in, text rises 10px, the done connector draws */
 .stepper[data-reveal] .stepper-step::after{opacity:0;transform:translateY(-50%) scaleX(0);transform-origin:left}
 .stepper[data-reveal] .stepper-dot{opacity:0;transform:scale(0)}
@@ -4029,7 +4065,9 @@ a.list-item:focus-visible,button.list-item:focus-visible{outline:var(--focus-wid
 .stepper-vertical .stepper-text{align-items:flex-start;min-height:var(--stp-cur)}
 .stepper-vertical .stepper-dot{margin:calc((var(--stp-cur) - var(--stp-dot)) / 2)}
 .stepper-vertical .stepper-step::after{top:calc(var(--stp-cur) / 2);left:calc(var(--stp-cur) / 2);width:var(--bw-2);height:calc(100% + var(--s-8));background:repeating-linear-gradient(180deg,var(--obsidian-300) 0 var(--s-1),transparent var(--s-1) var(--s-2));transform:translateX(-50%)}
-.stepper-vertical .stepper-step.is-done::after{width:var(--bw-2);border:0;background:linear-gradient(180deg,var(--primary-200),var(--primary-500))}
+.stepper-vertical .stepper-step::before{left:calc(var(--stp-cur) / 2);width:var(--bw-2);height:calc(100% + var(--s-8));background:linear-gradient(180deg,var(--primary-200),var(--primary-500));transform:translateX(-50%) scaleY(0);transform-origin:top}
+.stepper-vertical .stepper-step.is-done::before{transform:translateX(-50%) scaleY(1)}
+.stepper-vertical[data-reveal] .stepper-step.is-done::after{background:linear-gradient(180deg,var(--primary-200),var(--primary-500))}
 .stepper-vertical[data-reveal] .stepper-step::after{transform:translateX(-50%) scaleY(0);transform-origin:top}
 .stepper-vertical[data-reveal].is-in .stepper-step::after{transform:translateX(-50%) scaleY(1)}
 @container (max-width: 480px){
@@ -4038,7 +4076,9 @@ a.list-item:focus-visible,button.list-item:focus-visible{outline:var(--focus-wid
   .stepper-text{align-items:flex-start;min-height:var(--stp-cur)}
   .stepper-dot{margin:calc((var(--stp-cur) - var(--stp-dot)) / 2)}
   .stepper-step::after{top:calc(var(--stp-cur) / 2);left:calc(var(--stp-cur) / 2);width:var(--bw-2);height:calc(100% + var(--s-8));background:repeating-linear-gradient(180deg,var(--obsidian-300) 0 var(--s-1),transparent var(--s-1) var(--s-2));transform:translateX(-50%)}
-  .stepper-step.is-done::after{width:var(--bw-2);height:calc(100% + var(--s-8));border:0;background:linear-gradient(180deg,var(--primary-200),var(--primary-500))}
+  .stepper-step::before{left:calc(var(--stp-cur) / 2);width:var(--bw-2);height:calc(100% + var(--s-8));background:linear-gradient(180deg,var(--primary-200),var(--primary-500));transform:translateX(-50%) scaleY(0);transform-origin:top}
+  .stepper-step.is-done::before{transform:translateX(-50%) scaleY(1)}
+  .stepper[data-reveal] .stepper-step.is-done::after{background:linear-gradient(180deg,var(--primary-200),var(--primary-500))}
   .stepper[data-reveal] .stepper-step::after{transform:translateX(-50%) scaleY(0);transform-origin:top}
   .stepper[data-reveal].is-in .stepper-step::after{transform:translateX(-50%) scaleY(1)}
 }
@@ -4047,7 +4087,8 @@ a.list-item:focus-visible,button.list-item:focus-visible{outline:var(--focus-wid
   .stepper[data-reveal] .stepper-dot,.stepper[data-reveal] .stepper-text{transform:none}
   .stepper[data-reveal] .stepper-step::after,.stepper[data-reveal].is-in .stepper-step::after{transform:translateY(-50%);transition:none}
   .stepper-vertical[data-reveal] .stepper-step::after,.stepper-vertical[data-reveal].is-in .stepper-step::after{transform:translateX(-50%)}
-  .stepper-step[aria-current="step"] .stepper-dot::after{animation:none;transform:none;opacity:var(--opacity-disabled)}
+  .stepper:not([data-reveal]) .stepper-step::before,.stepper:not([data-reveal]) .stepper-dot,.stepper:not([data-reveal]) .stepper-dot::before,.stepper:not([data-reveal]) .stepper-dot > *,.stepper:not([data-reveal]) .stepper-label,.stepper:not([data-reveal]) .stepper-meta{transition:none}
+  .stepper-ring::after,.stepper-step[aria-current="step"] .stepper-dot::after{animation:none;transform:none;opacity:var(--opacity-disabled)}
 }
 
 /* § 3.18 Progress — how far a task with a known end has come. role="progressbar" with a name, a value, a min and a max.

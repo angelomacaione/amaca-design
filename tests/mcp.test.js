@@ -10,6 +10,7 @@ const { Readable } = require('stream');
 
 const ROOT = path.resolve(__dirname, '..');
 const core = require('../api/_mcp/core');
+const compliance = require('../api/_mcp/compliance');
 const handler = require('../api/mcp');
 const repo = core.load(ROOT);
 
@@ -264,6 +265,48 @@ test('check_compliance holds every font-weight to the --fw-* scale, and leaves @
   assert.ok(find(jsx, 'raw-weight', 'font-weight: 500'), 'a JSX number is a weight, not a px');
 });
 
+test('check_compliance flags every var() nobody declares, with the nearest tokens (v6.3.0)', () => {
+  const unknown = (code) => scan(code).findings.filter((f) => f.rule === 'token-unknown');
+  const r = unknown('.x{background:var(--bg);color:var(--fg-main)}');
+  assert.deepEqual(r.map((f) => [f.found, f.severity]), [['--bg', 'error'], ['--fg-main', 'error']]);
+  assert.match(r[0].fix, /nearest are --surface,/);
+  assert.match(r[1].fix, /nearest are --text,/);
+  for (const f of unknown('.x{gap:var(--space-4);margin:var(--zork);border-color:var(--line)}')) {
+    for (const n of f.fix.match(/nearest are ([^.]*)\./)[1].split(', ')) assert.ok(repo.tokensCss.includes(n + ':'), `${f.found}: ${n} is a token`);
+  }
+  assert.equal(unknown('<div className="bg-[var(--bg)]"></div>').length, 1, 'a Tailwind arbitrary value');
+  assert.equal(unknown('.x{color:var(--bg, red)}').length, 1, 'a fallback does not make a name exist');
+  assert.equal(unknown('.x{top:var(--float-top)}').length, 1, 'a hook of a component is optional: read bare, it is not set');
+  for (const ok of ['.a{--i:1;order:var(--i)}', '<i style="--stp-dot:8px"></i><style>.a{width:var(--stp-dot)}</style>', "<li style={{ '--i': 2 }} /><style>{`.a{order:var(--i)}`}</style>",
+    "<li style={{ ['--i' as string]: 2 }} /><style>{`.a{order:var(--i)}`}</style>", "el.style.setProperty('--k', 1); css`.b{order:var(--k)}`", '@property --p{syntax:"*";inherits:false}.b{order:var(--p)}',
+    '.a{color:var(--color-primary-500)}', '.a{top:var(--float-top, 0px)}', '/* var(--bg) */', '<p>Write it as var(--token).</p>', '<pre>.x{color:var(--bg)}</pre>']) {
+    assert.deepEqual(unknown(ok).map((f) => f.found), [], ok);
+  }
+});
+
+test('check_compliance finds no unknown token in the repo: its stylesheets, its page, its examples', () => {
+  const files = ['styles/tokens.css', 'styles/theme.css', 'styles/components.css', 'index.html'].map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]);
+  for (const it of REGISTRY.items) for (const f of JSON.parse(fs.readFileSync(path.join(ROOT, 'r', `${it.name}.json`), 'utf8')).files) files.push([f.path, f.content]);
+  for (const f of ['DESIGN.md', 'README.md', 'downloads/amaca.md', 'downloads/AGENTS.md', 'downloads/AI-INSTRUCTIONS.md']) {
+    const md = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    for (const m of md.matchAll(/```(?:html|css|jsx|tsx)\n([\s\S]*?)```/g)) files.push([f, m[1]]);
+  }
+  for (const [f, code] of files) {
+    const r = compliance.check(repo, code); // the page is past the size the tool accepts, not past the rule
+    assert.deepEqual((r.findings || r).filter((x) => x.rule === 'token-unknown').map((x) => `${x.line} ${x.found}`), [], f);
+  }
+});
+
+test('raw-weight leaves @font-face alone wherever it stands, and nothing else', () => {
+  const face = '@font-face{font-family:Satoshi;src:url(a.woff2);font-weight:400}';
+  const weights = (code) => scan(code).findings.filter((f) => f.rule === 'raw-weight').length;
+  for (const code of [face, `<style>${face}</style>`, `<!DOCTYPE html><html><head><style type="text/css">\n  ${face}\n${face}</style>`, `<style>{\`${face}\`}</style>`]) {
+    assert.equal(weights(code), 0, code);
+  }
+  assert.equal(weights('<style>h1{font-weight:700}</style>'), 1, 'the first rule after <style> is still read');
+  assert.equal(weights(`<style>${face}h1{font-weight:700}</style>`), 1, 'and so is the one after a @font-face');
+});
+
 // ---------------------------------------------------------------- the two rules a client without instructions needs (v6.0.0)
 
 test('the tool descriptions carry the off-system rule and the self-check, for clients that never read the instructions', () => {
@@ -360,6 +403,137 @@ test('resolve_request names a component by its head: a pricing card is a Card, a
   assert.equal(skip.spec, '§ 3.4');
 });
 
+// The benchmark on 6.2.0: ten runs of twelve asked for "sidebar", were told it is off-system, and six left it out.
+test('resolve_request finds a part by its own name: the sidebar is the Navigation', () => {
+  for (const q of ['sidebar', 'Sidebar', 'side bar', 'sidebars', 'sidebar navigation', 'navigation', 'navbar', 'top bar', 'app sidebar', 'sidebar-footer']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'on-system', q);
+    assert.equal(r.component, 'navigation', q);
+    assert.equal(r.spec, '§ 3.26', q);
+  }
+  const bar = one({ components: ['sidebar'] });
+  assert.equal(bar.part, '.sidebar');
+  assert.equal(bar.action, 'build');
+  assert.match(bar.note, /part of Navigation/);
+  assert.equal(one({ components: ['btn-icon'] }).component, 'button', 'a part before the head of the phrase');
+  assert.equal(one({ components: ['chat-attach'] }).component, 'chat', 'a family written .chat-*');
+  assert.equal(one({ components: ['hexmap'] }).spec, '§ 3.43', 'a component with no registry item');
+  assert.match(text(call('get_component', { name: 'sidebar' })), /Call get_component "navigation"/);
+});
+
+test('resolve_request: every class a canonical row of § 3.0 lists is on-system, at that row', () => {
+  const rows = DESIGN.split('\n').filter((l) => /\| canonical \|/.test(l) && /`\./.test(l)).map((l) => l.split('|').map((c) => c.trim()));
+  assert.ok(rows.length > 40);
+  for (const [, label, classes, , spec] of rows) {
+    for (const m of classes.replace(/\([^)]*\)/g, '').matchAll(/`\.([a-z0-9-]+)`/g)) {
+      const r = one({ components: [m[1]] });
+      assert.equal(r.verdict, 'on-system', `${label}: ${m[1]}`);
+      assert.equal(r.spec, spec.split(' — ')[0], `${label}: ${m[1]}`);
+    }
+  }
+});
+
+test('resolve_request: a thing is found by what people call it, not by its last word (v6.3.0)', () => {
+  const to = { navigation: ['navigation bar', 'Navigation Bar', 'nav bar', 'top bar', 'menu bar', 'sticky navigation bar'], progress: ['progress bar'], radio: ['radio button', 'radio buttons'],
+    skeleton: ['skeleton loader'], breadcrumb: ['breadcrumb navigation'], tabs: ['tab navigation'], segmented: ['segmented button'], diagram: ['flow chart', 'flowchart'], chart: ['bar chart', 'line chart'], button: ['icon button'] };
+  for (const [name, asks] of Object.entries(to)) for (const q of asks) assert.equal(one({ components: [q] }).component, name, q);
+  assert.equal(one({ components: ['navigation bar'] }).part, '.navbar');
+  assert.equal(one({ components: ['page top bar'] }).part, '.topbar');
+  assert.equal(one({ components: ['pie chart'] }).spec, '§ 3.41');
+  assert.equal(one({ components: ['gantt chart'] }).spec, '§ 3.42');
+});
+
+test('resolve_request: a name that ends like a component and means another thing is off-system (v6.3.0)', () => {
+  for (const q of ['testimonial slider', 'testimonials slider', 'image slider', 'card slider', 'hero slider', 'Image Sliders', 'full width hero slider']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'off-system', q);
+    assert.equal(r.action, 'ask_user', q);
+    assert.match(r.question.message, /no carousel/, q);
+    assert.ok(!(r.near || []).includes('slider'), `${q}: the Slider is not what the user meant`);
+  }
+  assert.match(text(call('get_component', { name: 'image-slider' })), /no carousel/);
+  for (const q of ['slider', 'range slider', 'volume slider', 'price range slider', 'image opacity slider']) assert.equal(one({ components: [q] }).component, 'slider', q);
+  for (const q of ['before after slider', 'quantity stepper', 'heat map', 'file input', 'org chart', 'sequence diagram', 'data grid']) assert.equal(one({ components: [q] }).verdict, 'off-system', q);
+  assert.match(one({ components: ['file input'] }).reason, /File upload/);
+  for (const q of ['form stepper', 'region map', 'search input', 'flowchart diagram', 'image grid']) assert.equal(one({ components: [q] }).verdict, 'on-system', q);
+});
+
+test('resolve_request: before "slider" only a value or a control word means the Slider; any other word asks which (v6.3.0)', () => {
+  for (const q of ['slider', 'sliders', 'a slider', 'single slider', 'slider pair', 'range slider', 'dual range slider', 'volume slider', 'price slider', 'price range slider', 'opacity slider',
+    'image opacity slider', 'brightness slider', 'zoom slider', 'speed slider', 'temperature slider', 'font size slider', 'min-max slider']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'on-system', q);
+    assert.equal(r.component, 'slider', q);
+  }
+  for (const q of ['brand slider', 'avatar slider', 'Brand Sliders', 'book slider', 'homepage slider']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'off-system', q);
+    assert.equal(r.action, 'ask_user', q);
+    assert.equal(r.component, undefined, q);
+    assert.match(r.question.message, /a control that picks a value, or content that slides past\?/, q);
+    assert.doesNotMatch(r.question.message + r.reason, /carousel/, `${q}: the server does not know that it is one`);
+    assert.match(r.question.options[r.question.options.length - 1], /^Stop/);
+    assert.match(r.next, /get_component "slider"/);
+  }
+  assert.match(one({ components: ['logo slider'] }).question.message, /no carousel/, 'a known word keeps the carousel question');
+  assert.equal(one({ components: ['onboarding stepper'] }).component, 'stepper', 'the other names still read their head');
+  assert.match(text(call('get_component', { name: 'brand-slider' })), /ask_user/);
+});
+
+test('resolve_request: a rule answers to its section name too', () => {
+  const shell = one({ components: ['page shell'] });
+  assert.equal(shell.verdict, 'on-system');
+  assert.equal(shell.state, 'rule');
+});
+
+test('resolve_request: a heading is text, on-system with the tokens of its level; a page header still asks', () => {
+  for (const q of ['page title', 'h1', 'H1', 'heading 1']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'on-system', q);
+    assert.equal(r.state, 'text', q);
+    assert.deepEqual(r.headings.map((h) => h.element), ['h1', 'h1'], q);
+    assert.deepEqual(r.headings.map((h) => h.tokens['font-size']), ['--t-h1', '--t-h3'], 'a page, then a dashboard');
+    assert.match(r.headings[1].use, /dashboard/);
+  }
+  for (const q of ['dashboard title', 'page title in a dashboard']) {
+    const r = one({ components: [q] });
+    assert.deepEqual(r.headings.map((h) => [h.element, h.tokens['font-size'], h.tokens['font-size below 860px']]), [['h1', '--t-h3', '--t-h3-fluid']], q);
+  }
+  const px = (t) => Number(fs.readFileSync(path.join(ROOT, 'styles/tokens.css'), 'utf8').match(new RegExp(`${t}:\\s*(\\d+)px`))[1]);
+  const dash = ['h1', 'h2', 'h3'].map((q) => one({ components: [q] }).headings.find((h) => /dashboard/.test(h.use)).tokens['font-size']);
+  assert.deepEqual(dash, ['--t-h3', '--t-h5', '--t-h6']);
+  assert.ok(px(dash[0]) > px(dash[1]) && px(dash[1]) > px(dash[2]), 'no heading of a dashboard is larger than the one above it');
+  assert.equal(one({ components: ['h4'] }).headings.length, 1);
+  for (const q of ['heading', 'headings']) {
+    assert.deepEqual([...new Set(one({ components: [q] }).headings.map((h) => h.element))], ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], q);
+  }
+  const css = fs.readFileSync(path.join(ROOT, 'styles/components.css'), 'utf8');
+  const tokens = fs.readFileSync(path.join(ROOT, 'styles/tokens.css'), 'utf8');
+  for (let n = 1; n <= 6; n++) {
+    const { element, tokens: t } = one({ components: ['h' + n] }).headings[0];
+    assert.equal(element, 'h' + n);
+    for (const v of Object.values(t)) assert.ok(tokens.includes(v + ':'), v);
+    const drawn = css.match(new RegExp(`\\n\\.ty-h${n}\\{([^}]*)\\}`))[1];
+    for (const p of ['font-size', 'line-height', 'font-weight']) assert.ok(drawn.includes(`${p}:var(${t[p]})`), `h${n} ${p}: the site draws it the same`);
+  }
+  assert.match(text(call('get_design_section', { query: 'Headings' })), /^### Headings/);
+  for (const q of ['page header', 'header', 'title bar', 'h7', 'hero']) assert.equal(one({ components: [q] }).action, 'ask_user', q);
+});
+
+test('the Navigation contract offers the sidebar to an app and a dashboard', () => {
+  const c = JSON.parse(text(call('get_component', { name: 'navigation' })));
+  assert.match(c.description, /sidebar for an app, a dashboard or documentation/);
+  assert.doesNotMatch(JSON.stringify(c.contract.usage), /sidebar for documentation|nav\*\* for documentation/i);
+});
+
+test('resolve_request: the parts open no door to what is absent, nor to the site chrome', () => {
+  for (const q of ['carousel', 'card carousel', 'sidebar carousel', 'hero', 'tree view', 'command palette', 'file upload', 'empty state', 'active', 'chat-demo', 'chat-anatomy', 'law-pct-num', 'ai-rules']) {
+    const r = one({ components: [q] });
+    assert.equal(r.verdict, 'off-system', q);
+    assert.equal(r.action, 'ask_user', q);
+  }
+});
+
 test('resolve_request: a value between two steps is off-scale, with both steps and a stop, read against its property', () => {
   const pad = one({ values: ['padding: 14px'] });
   assert.equal(pad.verdict, 'off-scale');
@@ -406,7 +580,7 @@ test('every finding cites a section that opens and a law whose Check column name
   const seen = new Map();
   for (const src of all) for (const f of scan(src).findings) seen.set(`${f.rule}|${f.cite}|${f.law}`, f);
   const rules = new Set([...seen.values()].map((f) => f.rule));
-  for (const r of ['colour-literal', 'raw-px', 'raw-duration', 'raw-easing', 'spring-on-effect', 'loop-clock', 'raw-delay', 'one-primary', 'reduced-motion', 'class-off-registry', 'raw-weight', 'raw-ramp-in-component']) {
+  for (const r of ['colour-literal', 'raw-px', 'raw-duration', 'raw-easing', 'spring-on-effect', 'loop-clock', 'raw-delay', 'one-primary', 'reduced-motion', 'class-off-registry', 'raw-weight', 'raw-ramp-in-component', 'line-breaks', 'joined-words']) {
     assert.ok(rules.has(r), `no sample produces ${r}`);
   }
   for (const f of seen.values()) {
@@ -414,6 +588,67 @@ test('every finding cites a section that opens and a law whose Check column name
     assert.ok(LAWS[f.law], `${f.rule}: law ${f.law} is not in the Law or Conventions table`);
     assert.ok(LAWS[f.law].includes('`' + f.rule + '`'), `${f.rule}: the Check column of ${f.law} does not name it`);
   }
+});
+
+// ---------------------------------------------------------------- v6.3.0: line breaks, joined words, the text badge
+
+test('check_compliance stops a page with its own :root and no text-wrap, and nothing else (v6.3.0)', () => {
+  const page = (css, head = '') => `${head}<style>:root{--s-6:24px}${css}</style><main><h1>A title</h1> <p>Text.</p></main>`;
+  const none = find(scan(page('')), 'line-breaks');
+  assert.equal(none.severity, 'error');
+  assert.equal(none.law, 'C12');
+  assert.match(none.fix, /h1,h2,h3,h4,h5,h6\{text-wrap:balance\} p,li,dd,blockquote,figcaption,td\{text-wrap:pretty\}/);
+  const half = find(scan(page('h1{text-wrap:balance}')), 'line-breaks');
+  assert.ok(/pretty/.test(half.found) && !/balance/.test(half.found), 'it names only the one that is missing');
+  for (const ok of [page('h1{text-wrap:balance}p{text-wrap:pretty}'), page('h1{text-wrap-style:balance}p{text-wrap-style:pretty}'),
+    page('', '<link rel="stylesheet" href="styles/tokens.css">'), '<style>.a{color:var(--text)}</style><p>No :root.</p>',
+    ':root{--s-6:24px}', '<style>:root{--s-6:24px}</style>']) assert.equal(find(scan(ok), 'line-breaks'), undefined, ok);
+});
+
+test('check_compliance warns where only the layout keeps two words apart, and leaves alone what is meant to touch (v6.3.0)', () => {
+  const joined = (h) => scan(h).findings.filter((f) => f.rule === 'joined-words');
+  const origin = joined('<div>\n<span>MCP di Amaca</span><b>42,3k</b></div>');
+  assert.equal(origin.length, 1, 'the case it was written for');
+  assert.deepEqual([origin[0].severity, origin[0].line, origin[0].found, origin[0].law], ['warning', 2, 'MCP di Amaca|42,3k', 'C13']);
+  for (const bad of ['<p><b>a</b><!-- gap --><i>b</i></p>', '<p><span>Total:</span><b>12</b></p>', '<p><b>one<i>two</i></b><span>three</span></p>',
+    '<div className="row"><span>{label}</span><b>{value}</b></div>', '<p><span title="a > b">one</span><b>two</b></p>', '<ul><li><b>a</b><i>b</i><li>c</ul>']) assert.equal(joined(bad).length, 1, bad);
+  for (const ok of ['<p><b>a</b> <i>b</i></p>', '<p><b>a</b>\n<i>b</i></p>', '<p><b>a</b>&nbsp;<i>b</i></p>', '<p><b>a </b><i>b</i></p>', '<p><b>a</b><br><i>b</i></p>',
+    '<p><b>42</b><span>%</span></p>', '<p><b>350</b><small>ms</small></p>', '<p><b>H</b><sub>2</sub></p>',
+    '<p><span>(</span><b>a</b><span>)</span></p>', '<p><b>styles</b><span>/tokens</span></p>', '<p><b>a</b><span>&middot; b</span></p>',
+    '<p><span aria-hidden="true">1</span><b>Cart</b></p>', '<div><button>Back</button><button>Next</button></div>',
+    '<li class="stepper-step"><span class="stepper-label">Cart</span><span class="stepper-meta">Done</span></li>',
+    '<pre><b>a</b><i>b</i></pre>', '<code><b>a</b><i>b</i></code>', '<script>const t = "<b>a</b><i>b</i>";</script>', '<p><b>a</b>{" "}<i>b</i></p>']) assert.equal(joined(ok).length, 0, ok);
+});
+
+// the shared cases: the skill's verify-output.py answers the same file, and check 142 of verify-ds.py compares the two
+test('line-breaks looks at the elements the rule reaches, joined-words knows a unit from a word (v6.3.0)', () => {
+  const cases = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/text-rules.json'), 'utf8'));
+  assert.ok(cases.length >= 80);
+  for (const c of cases) {
+    const f = scan(c.source).findings;
+    assert.deepEqual(f.filter((x) => x.rule === 'line-breaks').flatMap((x) => ['balance', 'pretty'].filter((v) => x.found.includes(v))), c['line-breaks'], c.name);
+    assert.deepEqual(f.filter((x) => x.rule === 'joined-words').map((x) => [x.line, x.found]), c['joined-words'], c.name);
+  }
+});
+
+test('the registry and every example of DESIGN.md carry neither finding', () => {
+  const files = REGISTRY.items.flatMap((it) => JSON.parse(fs.readFileSync(path.join(ROOT, 'r', `${it.name}.json`), 'utf8')).files.map((f) => [it.name + ' ' + f.path, f.content]));
+  const examples = [...DESIGN.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => ['DESIGN.md:' + DESIGN.slice(0, m.index).split('\n').length, m[1]]);
+  for (const [name, src] of [...files, ...examples]) {
+    assert.deepEqual(scan(src).findings.filter((f) => /line-breaks|joined-words/.test(f.rule)).map((f) => f.found), [], name);
+  }
+});
+
+test('the text badge is a variant of the Badge, found by its class and by what people call it (v6.3.0)', () => {
+  const r = one({ components: ['badge-text'] });
+  assert.equal(r.verdict, 'on-system');
+  assert.equal(r.component, 'badge');
+  assert.equal(one({ components: ['text badge'] }).component, 'badge');
+  const got = JSON.parse(text(call('get_component', { name: 'badge' })));
+  assert.ok(got.contract.classes.includes('badge-text'));
+  assert.match(JSON.stringify(got.contract.variants), /badge-text/);
+  assert.match(JSON.stringify(got), /\.badge-text\s*\{/);
+  assert.deepEqual(scan('<td><span class="badge badge-text badge-success">Shipped</span></td>').findings, []);
 });
 
 // ---------------------------------------------------------------- Part D: real agent outputs (v5.3.0)
@@ -524,6 +759,8 @@ test('vercel.json serves the published URL /mcp from the function', () => {
 test('vercel.json bundles every file the server reads', () => {
   const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
   const inc = v.functions['api/mcp.js'].includeFiles;
+  const src = fs.readFileSync(path.join(ROOT, 'api/_mcp/core.js'), 'utf8');
+  for (const m of src.matchAll(/\bread\('([^']+)'\)/g)) assert.ok(core.FILES.includes(m[1]), `${m[1]} is read and not in FILES`);
   for (const f of core.FILES) {
     const covered = inc.includes(f) || (f.startsWith('r/') && inc.includes('r/*.json'));
     assert.ok(covered, `vercel.json does not bundle ${f}`);

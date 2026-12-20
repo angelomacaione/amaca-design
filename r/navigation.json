@@ -3,7 +3,7 @@
   "name": "navigation",
   "type": "registry:item",
   "title": "Navigation",
-  "description": "The sidebar for documentation; the top bar for marketing.",
+  "description": "The sidebar for an app, a dashboard or documentation; the top bar for a marketing site.",
   "registryDependencies": [
     "https://www.amaca.design/r/amaca-tokens.json",
     "https://www.amaca.design/r/button.json",
@@ -25,17 +25,17 @@
   ],
   "meta": {
     "amaca": {
-      "version": "6.2.0",
+      "version": "6.3.0",
       "source": "DESIGN.md § 3.26 Navigation",
       "site": "https://www.amaca.design/#navigation",
       "usage": {
         "use_it_when": [
-          "The sidebar for documentation; the top bar for marketing.",
+          "The sidebar for an app, a dashboard or documentation; the top bar for a marketing site.",
           "The sidebar when there are more than five destinations."
         ],
         "use_something_else_when": [
           "A linear journey with an order → Stepper.",
-          "**Sidebar nav** for documentation. Items use `.nav-item`. The sidebar wears the Bar material, so an item never fills: hover lightens the label to `--obsidian-050`, pressed dims it to `--obsidian-300`, as on the top bar. Active state: text `--obsidian-100` + magenta indicator bar (single shared `.nav-indicator` per group, animated via `transform: translateY()`). When the active item moves to another group, the new group's bar starts where the old one stands and the old one hides at once: one bar travels from the last position.",
+          "**Sidebar nav** for apps, dashboards and documentation. Items use `.nav-item`. The sidebar wears the Bar material, so an item never fills: hover lightens the label to `--obsidian-050`, pressed dims it to `--obsidian-300`, as on the top bar. Active state: text `--obsidian-100` + magenta indicator bar (single shared `.nav-indicator` per group, animated via `transform: translateY()`). When the active item moves to another group, the new group's bar starts where the old one stands and the old one hides at once: one bar travels from the last position.",
           "**A sidebar label fits on one line (RIGID).** At most two nouns joined by `&`, at most 16 characters — the length of *Chat & Messaging*, the longest label that fit when the rule was written. A section that needs a third noun either names its family (the group *Feedback* names badges, chips, alerts and toasts as one family) or becomes two sections. A label that wraps turns the nav into a list of paragraphs and breaks the one-row rhythm the indicator bar rides.",
           "**Top nav** for marketing only."
         ]

@@ -23,7 +23,7 @@ const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const MAX_TEXT = 60000;
 
 // every file the server reads, relative to the repo root; vercel.json bundles the same list
-const FILES = ['DESIGN.md', 'llms.txt', 'r/registry.json', 'r/*.json', 'styles/tokens.css', 'downloads/tokens.dtcg.json'];
+const FILES = ['DESIGN.md', 'llms.txt', 'r/registry.json', 'r/*.json', 'styles/tokens.css', 'styles/theme.css', 'styles/components.css', 'downloads/tokens.dtcg.json'];
 
 const INSTRUCTIONS =
   'Amaca is a dark-first, token-only design system. Before building what the user asked for, pass the components ' +
@@ -63,6 +63,8 @@ function load(root) {
     registry,
     items,
     tokensCss: read('styles/tokens.css'),
+    themeCss: read('styles/theme.css'),
+    componentsCss: read('styles/components.css'),
     dtcg: JSON.parse(read('downloads/tokens.dtcg.json')),
     llms: read('llms.txt'),
   };
@@ -152,20 +154,112 @@ function registryTable(repo) {
     const cells = lines[i].split('|').slice(1, -1).map((c) => c.trim());
     if (cells.length < 4) continue;
     const label = cells[0].replace(/\*/g, '');
+    const state = cells[2].replace(/`/g, '');
+    const names = label.split(' — ')[0].split('·').map(normName);
+    // the rules keep their old section names in the Spec cell: "§ 3.3 (Page shell)"
+    if (state === 'rule') names.push(...[...cells[3].matchAll(/§ [\d.]+ \(([^)]+)\)/g)].map((m) => normName(m[1])));
     rows.push({
       label,
-      names: label.split(' — ')[0].split('·').map(normName).filter(Boolean),
+      names: names.filter(Boolean),
       classes: [...cells[1].matchAll(/`\.([a-z0-9-]+)`/g)].map((m) => m[1]),
-      state: cells[2].replace(/`/g, ''),
+      // a class in brackets is a note on the markup ("its current page `.active`"), not a part
+      parts: [...cells[1].replace(/\([^)]*\)/g, '').matchAll(/`\.([a-z0-9*-]+)`/g)].map((m) => m[1]),
+      state,
       spec: cells[3].split(' — ')[0].trim(),
     });
   }
   return (repo._table = rows);
 }
 
+// the headings of DESIGN.md § Typography › Headings: text, with the tokens that set each level
+function headingsTable(repo) {
+  if (repo._headings) return repo._headings;
+  const lines = repo.design.split('\n');
+  const at = lines.findIndex((l) => /^\|\s*Heading\s*\|\s*Element\s*\|\s*Size\s*\|/.test(l));
+  const out = [];
+  for (let i = at + 2; at >= 0 && i < lines.length && lines[i].startsWith('|'); i++) {
+    const cells = lines[i].split('|').slice(1, -1).map((c) => c.trim().replace(/[`<>]/g, ''));
+    const [size, small, lineHeight, tracking, weight] = cells.slice(2).map((c) => (c.startsWith('--') ? c : null));
+    out.push({ use: cells[0], names: [...cells[0].split('·').map(normName), cells[1]], element: cells[1],
+      tokens: { 'font-size': size, ...(small ? { 'font-size below 860px': small } : {}), 'line-height': lineHeight, 'letter-spacing': tracking, 'font-weight': weight } });
+  }
+  return (repo._headings = out);
+}
+
+// What people call a thing, where the last word alone would miss it or name something else: a "navigation bar" ends in
+// "bar", a "radio button" is a Radio and not a Button. Read at the end of the phrase, so "sticky navigation bar" counts.
+const ALIASES = {
+  'page top bar': 'topbar', 'navigation bar': 'navbar', 'nav bar': 'navbar', 'menu bar': 'navbar', 'top bar': 'navbar',
+  'progress bar': 'progress', 'radio button': 'radio', 'segmented button': 'segmented', 'skeleton loader': 'skeleton',
+  'breadcrumb navigation': 'breadcrumb', 'tab navigation': 'tabs', 'pie chart': 'pie', 'gantt chart': 'timeline', 'gantt': 'timeline',
+  'flow chart': 'diagram', 'flowchart': 'diagram',
+};
+const ALIAS_KEYS = Object.keys(ALIASES).sort((a, b) => b.length - a.length);
+const unalias = (f) => {
+  const k = ALIAS_KEYS.find((a) => f === a || f.endsWith(' ' + a));
+  return k ? f.slice(0, f.length - k.length) + ALIASES[k] : f;
+};
+
+// The head of a phrase names the component, unless the word before it makes it another thing: an "image slider" is a
+// carousel, not the Slider that picks a value on a track. Only that word counts: an "image opacity slider" is a Slider.
+const OTHER_THING = [
+  { head: 'slider', kind: 'carousel', words: 'testimonial review quote image photo picture card hero banner content product logo gallery media video slide post article news blog project portfolio team partner client customer feature story case event autoplay autoplaying' },
+  { head: 'slider', kind: 'before/after comparison', words: 'comparison compare after before/after' },
+  { head: 'stepper', kind: 'number stepper', words: 'number numeric quantity qty amount value' },
+  { head: 'input', kind: 'file upload', words: 'file upload document attachment image photo' },
+  { head: 'map', words: 'heat tree mind site story journey road' },
+  { head: 'chart', words: 'org organization organisation organizational' },
+  { head: 'diagram', words: 'sequence tree er relationship' },
+  { head: 'grid', words: 'data' },
+].map((o) => ({ ...o, words: new Set(o.words.split(' ')) }));
+// The Slider is the one head read the other way round: content that slides can be made of anything, a value cannot. So
+// only a word that names a value or the control itself leaves it a Slider; a word in neither list asks which is meant.
+const SLIDER_WORDS = new Set(('a an the one two my your our range value values number numeric numerical amount quantity percent percentage ratio score rating min max minimum maximum ' +
+  'volume sound audio gain balance pan bass treble pitch tempo bpm price cost budget salary income loan mortgage rate tax tip discount ' +
+  'opacity alpha transparency brightness contrast saturation hue lightness exposure gamma temperature warmth tint color colour blur sharpness intensity strength ' +
+  'zoom scale size width height length depth radius spacing gap padding margin angle rotation distance position offset weight thickness ' +
+  'speed velocity delay duration time timeline progress seek playback age year date day hour minute step level threshold tolerance limit capacity density frequency power energy voltage pressure humidity altitude confidence probability creativity ' +
+  'input control form filter setting parameter single double dual thumb handle pair track horizontal vertical native discrete continuous stepped disabled basic simple default custom').split(' '));
+const singular = (w) => w.replace(/ies$/, 'y').replace(/s$/, '');
+function otherThing(q) {
+  const w = q.split(' ');
+  if (w.length < 2) return null;
+  const head = singular(w[w.length - 1]), before = w[w.length - 2];
+  const o = OTHER_THING.find((x) => x.head === head && (x.words.has(before) || x.words.has(singular(before))));
+  if (o) return { head, kind: o.kind || `${before} ${head}` };
+  return head === 'slider' && !SLIDER_WORDS.has(before) && !SLIDER_WORDS.has(singular(before)) ? { head, kind: q, unsure: true } : null;
+}
+
+const contractOf = (repo, name) => (repo.items[name] && repo.items[name].meta && repo.items[name].meta.amaca) || {};
+
+// Every part the inventory names, with the component that owns it. § 3.0 lists the classes of each canonical row: a
+// part asked for by its class name is in the system. A family written `.chat-*` is read from the contract's own
+// classes, less the ones a site-only row claims. `kind`: a part with parts of its own (the sidebar has a footer and a
+// scrim) is a thing people ask for by kind, so it can also be the head of a phrase; a label or a field is not.
+function partsTable(repo) {
+  if (repo._parts) return repo._parts;
+  const table = registryTable(repo);
+  const covers = (row, c) => row.parts.some((p) => new RegExp(`^${p.replace(/\*/g, '.*')}$`).test(c));
+  const site = table.filter((r) => r.state === 'site-only');
+  const out = [];
+  for (const row of table.filter((r) => r.state === 'canonical' || r.state === 'css-only')) {
+    const owners = repo.registry.items.filter((it) => row.names.includes(normName(it.name)) || row.names.includes(normName(it.title)));
+    const has = (it, c) => (contractOf(repo, it.name).classes || []).includes(c);
+    const listed = row.parts.filter((p) => !p.includes('*'));
+    const family = owners.flatMap((it) => contractOf(repo, it.name).classes || [])
+      .filter((c) => !listed.includes(c) && covers(row, c) && !site.some((r) => covers(r, c) || covers(r, c + '-')));
+    const all = [...new Set([...listed, ...family])];
+    for (const c of all) {
+      out.push({ cls: c, name: normName(c), row, item: owners.find((it) => has(it, c)) || owners[0],
+        kind: all.some((o) => o.startsWith(c + '-')) && !all.some((o) => c.startsWith(o + '-')) });
+    }
+  }
+  return (repo._parts = out);
+}
+
 function resolveComponent(repo, asked) {
   const q = normName(asked);
-  const forms = [...new Set([q, q.replace(/es$/, ''), q.replace(/s$/, '')])].filter(Boolean);
+  const forms = [...new Set([q, q.replace(/es$/, ''), q.replace(/s$/, '')].map(unalias))].filter(Boolean);
   // a name matches whole first; failing that, as the head of the phrase, its last word(s) in English: a "pricing
   // card" is a Card, a "card carousel" is a carousel, and a "skip link" is the Skip link, not a Link
   const exact = (name) => { const n = normName(name); return !!n && forms.includes(n); };
@@ -176,11 +270,25 @@ function resolveComponent(repo, asked) {
   });
   let { item, row } = pick(exact);
   let headOnly = false;
-  if (!item && !row) { ({ item, row } = pick(head)); headOnly = !!item; }
+  // then a part by its own name, before any head: "btn-icon" is the Button's, not an Icon. A class is written
+  // without its spaces, so they do not count: "side bar" is the sidebar
+  const tight = (x) => x.replace(/ /g, '');
+  let part = !item && !row ? partsTable(repo).find((p) => forms.some((f) => tight(f) === tight(p.name))) : null;
+  const other = !item && !row && !part ? otherThing(q) : null;
+  if (other) return offSystem(repo, asked, q, registryTable(repo).find((r) => r.names.includes(other.kind)), other);
+  if (!item && !row && !part) { ({ item, row } = pick(head)); headOnly = !!item; }
+  if (!item && !row && !part) part = partsTable(repo).find((p) => p.kind && head(p.name));
+  if (part) ({ item, row } = part);
   if (item && !row) row = registryTable(repo).find((r) => r.names.some((n) => n === normName(item.title) || n === normName(item.name)));
   const on = (extra) => ({ asked, verdict: 'on-system', action: 'build', ...extra });
   if (row && row.state === 'rule') {
     return on({ state: 'rule', spec: row.spec, note: 'A layout rule, not a component: it arranges and draws nothing.', next: 'get_design_section "Containers"' });
+  }
+  if (part) {
+    const owner = item ? item.title : row.label.split(' — ')[0];
+    return on({ ...(item ? { component: item.name } : {}), part: '.' + part.cls, state: row.state, spec: row.spec,
+      next: item ? `get_component "${item.name}"` : `get_design_section "${owner}"`,
+      note: `\`.${part.cls}\` is part of ${owner}, not a component of its own: build it from the ${owner} contract. A part the contract does not name is not invented.` });
   }
   if (item) return on({ component: item.name, state: (row && row.state) || 'canonical', spec: row ? row.spec : null, next: `get_component "${item.name}"`,
     ...(headOnly ? { note: `Built as a ${item.title}: what it holds is yours, its parts, classes and variants are the ${item.title}'s. A part the contract does not name is not invented.` } : {}) });
@@ -188,22 +296,49 @@ function resolveComponent(repo, asked) {
     return on({ state: row.state, spec: row.spec, next: `get_design_section "${row.label.split(' — ')[0].split('·')[0].trim()}"`,
       ...(row.state === 'css-only' ? { note: 'Use its classes as they are: never extend it, never add variants.' } : {}) });
   }
+  if (!row) {
+    const levels = headingsTable(repo);
+    const named = levels.filter((h) => h.names.some((n) => exact(n) || head(n)));
+    // a level with two settings answers with both: in a page and in a dashboard
+    const wide = named.some((h) => h === levels.find((l) => l.element === h.element));
+    const hit = wide ? levels.filter((l) => named.some((h) => h.element === l.element)) : named.length ? named : exact('heading') || head('heading') ? levels : [];
+    if (hit.length) {
+      return on({ state: 'text', spec: 'Typography › Headings', headings: hit.map(({ use, element, tokens }) => ({ use, element, tokens })),
+        note: 'Text, not a component: write the element and set it with the tokens of its use, in --text. One h1 per page. A page header, a title composed with actions, is off-system: ask.',
+        next: 'get_design_section "Headings"' });
+    }
+  }
+  return offSystem(repo, asked, q, row, null);
+}
+
+// other: the name ends like a component and means another thing, so the question is about that thing, and the
+// component it ends like is not offered as what the user meant
+function offSystem(repo, asked, q, row, other) {
   const near = q.length < 3 ? [] : repo.registry.items.map((it) => it.name)
-    .filter((n) => n !== 'amaca-tokens' && (q.split(' ').includes(n.replace(/-/g, ' ')) || q.includes(n.replace(/-/g, ' ')) && n.length >= 4));
+    .filter((n) => n !== 'amaca-tokens' && !(other && n === other.head) && (q.split(' ').includes(n.replace(/-/g, ' ')) || q.includes(n.replace(/-/g, ' ')) && n.length >= 4));
   return {
     asked,
     verdict: 'off-system',
     action: 'ask_user',
-    reason: row
+    reason: other && other.unsure
+      ? `"${asked}" can be two things: a control that picks a value on a track, the Slider of DESIGN.md § 3.9, or content that slides past, which is not in the component registry. The name does not say which.`
+      : other && !row
+      ? `"${asked}" is a ${other.kind}, not the ${other.head} of DESIGN.md § 3.0: the name ends the same, the thing is another. Not in the component registry, so it is off-system.`
+      : row
       ? `§ 3.0 lists "${row.label}" as ${row.state}: ${row.state === 'site-only' ? 'documentation-site chrome, treated as off-system' : 'not in the system'}.`
       : `Not in the component registry (DESIGN.md § 3.0). A component not listed there is off-system.`,
     do_not: DO_NOT_COMPONENT,
-    question: {
-      message: `Amaca has no ${asked}. How do you want to go on?`,
-      options: ['Use something Amaca already has instead: I will propose the options', `Stop: ask the owner of the design system to add "${asked}"`],
+    question: other && other.unsure ? {
+      message: `What is the "${asked}": a control that picks a value, or content that slides past?`,
+      options: ['A control that picks a value on a track: that is the Slider, build it', 'Content that slides past: Amaca has no carousel, I will propose what it has instead',
+        'Stop: ask the owner of the design system'],
+    } : {
+      message: `Amaca has no ${other ? other.kind : asked}. How do you want to go on?`,
+      options: ['Use something Amaca already has instead: I will propose the options', `Stop: ask the owner of the design system to add "${other ? other.kind : asked}"`],
     },
     ...(near.length ? { near, near_note: 'If the user meant one of these, call again with its name: a component is asked for by its kind, not by what it holds.' } : {}),
-    next: 'To propose what Amaca has instead, read list_components. Propose; do not build until the user chooses.',
+    next: other && other.unsure ? 'Ask which one the user means. For the control, call get_component "slider"; for the content, read list_components and propose. Do not build until the user chooses.'
+      : 'To propose what Amaca has instead, read list_components. Propose; do not build until the user chooses.',
   };
 }
 
@@ -547,7 +682,7 @@ const TOOLS = [
   {
     name: 'check_compliance',
     title: 'Check code against Amaca',
-    description: 'The 30-second scan of the spec, run on code you wrote: HTML with <style> and style="", CSS, React with className and style={{}}, Tailwind arbitrary values. Returns, line by line, colour literals, px off the spacing / radius / type / border scales, raw durations and easings, spring on effect properties, px inside a transform, a var() of a token that does not exist or that a page using its own :root forgot to declare, Amaca-looking classes that are not in the registry, more than one .btn-primary, motion without a reduced-motion override, a font-weight written by hand, and a text or border colour on an obsidian step its role names, each with the token that fixes it. Code shown to a reader, inside <pre> or <code>, is not read. Reports, never rewrites; a clean scan is not a design review.',
+    description: 'The 30-second scan of the spec, run on code you wrote: HTML with <style> and style="", CSS, React with className and style={{}}, Tailwind arbitrary values. Returns, line by line, colour literals, px off the spacing / radius / type / border scales, raw durations and easings, spring on effect properties, px inside a transform, a var() of a token that does not exist or that a page using its own :root forgot to declare, Amaca-looking classes that are not in the registry, more than one .btn-primary, motion without a reduced-motion override, a font-weight written by hand, a text or border colour on an obsidian step its role names, a page with its own :root and no text-wrap, and two words that only the layout keeps apart, each with the token that fixes it. Code shown to a reader, inside <pre> or <code>, is not read. Reports, never rewrites; a clean scan is not a design review.',
     inputSchema: {
       type: 'object',
       properties: { code: { type: 'string', description: 'The code to check, as written. Up to 200,000 characters.' } },
